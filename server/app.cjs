@@ -212,13 +212,13 @@ async function buildApp(options = {}) {
     return makeupPlanResponseSchema.parse({ ok: true, plan })
   })
 
-  const faceResearchOnly = config.nodeEnv === 'development' && ['127.0.0.1', '::1', 'localhost'].includes(config.host)
-  const faceProvider = options.providers?.face || createFaceReconstructionProvider({ enabled: faceResearchOnly })
-  await registerFaceRoutes(app, { provider: faceProvider, researchOnly: faceResearchOnly })
+  const faceReconstructionEnabled = config.faceReconstructionEnabled === true
+  const faceProvider = options.providers?.face || createFaceReconstructionProvider({ enabled: faceReconstructionEnabled })
+  await registerFaceRoutes(app, { provider: faceProvider, enabled: faceReconstructionEnabled })
   app.addHook('onClose', async () => faceProvider.close?.())
-  if (faceResearchOnly && process.env.YAS_FACE_COMPARISON !== '0') {
-    const decaProvider = options.providers?.deca || createFaceReconstructionProvider({ enabled: faceResearchOnly, engine: 'DECA' })
-    await registerFaceRoutes(app, { provider: decaProvider, researchOnly: faceResearchOnly, prefix: '/api/face-reconstruction/deca' })
+  if (config.nodeEnv !== 'production' && process.env.YAS_FACE_COMPARISON !== '0') {
+    const decaProvider = options.providers?.deca || createFaceReconstructionProvider({ enabled: faceReconstructionEnabled, engine: 'DECA' })
+    await registerFaceRoutes(app, { provider: decaProvider, enabled: faceReconstructionEnabled, prefix: '/api/face-reconstruction/deca' })
     app.addHook('onClose', async () => decaProvider.close?.())
   }
 

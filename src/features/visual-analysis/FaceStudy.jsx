@@ -165,10 +165,10 @@ export default function FaceStudy({ onBack, onOpenProduct }) {
       <button className="face-button" aria-pressed={engine === '3DDFA_V2'} disabled={busy || !available} onClick={() => switchEngine('3DDFA_V2')}>3DDFA_V2</button>
       <button className="face-button" aria-pressed={engine === 'DECA'} disabled={busy || !decaAvailable} onClick={() => switchEngine('DECA')}>DECA</button>
     </div>{decaAvailable === false && <p role="status">DECA 尚未就绪，暂不能进行双模型对照。现有 3DDFA_V2 仍可使用。</p>}</div>}
-    <div className="face-privacy"><p>本机科研体验 · 照片会发送到本机 YasPretty 后端用于本次重建，不发送第三方、不写入日志或持久保存。处理结束后释放照片；删除或离开页面会清除预览和结果，并取消未完成请求。</p>
-      <label><input type="checkbox" checked={consented} onChange={(event) => { setConsented(event.target.checked); if (!event.target.checked) clearPhoto() }} />我同意将照片交由本机后端进行本次分析</label>
+    <div className="face-privacy"><p>照片会发送到 YasPretty 面部分析服务用于本次处理，不发送第三方、不写入日志或持久保存。处理结束后释放照片；删除或离开页面会清除预览和结果，并取消未完成请求。</p>
+      <label><input type="checkbox" checked={consented} onChange={(event) => { setConsented(event.target.checked); if (!event.target.checked) clearPhoto() }} />我同意将照片交由 YasPretty 面部分析服务进行本次处理</label>
     </div>
-    {ready === false && <p className="face-error" role="status">本机面部重建服务尚未准备好，暂时无法开始分析。</p>}
+    {ready === false && <p className="face-error" role="status">面部分析服务尚未准备好，暂时无法开始分析。</p>}
     <div className="face-actions">
       <label className={`face-button${!consented || !ready ? ' is-disabled' : ''}`}><ImagePlus size={17} />选择照片<input aria-label="选择人脸照片" type="file" accept="image/jpeg,image/png,image/webp" disabled={!consented || !ready} onChange={(event) => { const file = event.target.files?.[0]; if (file) selectFile(file); event.target.value = '' }} /></label>
       <button className="face-button" type="button" disabled={!consented || !ready} onClick={openCamera}><Camera size={17} />打开相机</button>

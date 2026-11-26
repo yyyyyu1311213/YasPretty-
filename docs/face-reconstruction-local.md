@@ -1,4 +1,4 @@
-# 本机面部表面重建（待人工验收）
+# YasPretty 面部表面重建
 
 2026-11-21，北京时间。分支 dev；基线 `144e942f75ffa0213987b75a07adb0cf75c62455`。独立产品阶段 4 范围，不新建 ARCH 阶段，未提交、未推送、未公开上线。
 
@@ -7,6 +7,14 @@
 负责人要求移除小Y中的照片入口，从首页末尾进入独立模块，结果不带入小Y。负责人明确同意“先按本机后端开发验证”，用途为“仅非商业科研或教育验证，不公开上线”。随后明确要求无需 FLAME 注册下载流程时切换至 3DDFA_V2。实际采用 **FaceBoxes + 3DDFA_V2 + ONNX Runtime + Three.js**，没有安装或运行 DECA。
 
 以上是本次任务对原浏览器本地照片方案的明确调整。AGENTS.md、FINAL-PROMPT.md 原文保留，不据此修改其他约束或授权商业上线。
+
+## 当前部署状态（2026-11-26）
+
+负责人已将项目切换为正式上线与学习迭代模式。上文“仅本机”描述是实现当时的历史事实；当前代码已移除 loopback 来源检查，并通过 `FACE_RECONSTRUCTION_ENABLED` 配置控制后端重建 API。开发环境默认开启以保留本地验证；生产环境默认关闭，部署在具有模型运行环境的可信后端并完成许可核对后，须显式设置为 true。用户同意、8 MiB 上限、每分钟 8 次限流、no-store、照片清理及不记录照片内容仍保留。
+
+本次开放的是 Node API 的远程接入门禁，不包含 Python/模型资源的托管适配。Netlify Function 当前不包含 Python 常驻 worker 和模型环境，不能据此认为 Netlify 上的重建已可用。下一项已确认方向是评估浏览器端 MediaPipe 等轻量识别，当前未实施；目标改为可本地推理后，可避免将照片发送到推理服务器。
+
+3DDFA/BFM、DECA、FLAME 的具体权重和数据许可不因项目模式切换而变化。公开托管或允许公众调用既有模型前，仍须逐项核对许可；本记录不授予商业权利。
 
 ## 使用与真实处理
 
@@ -39,9 +47,9 @@ npm run dev
 
 ## 接口与隐私
 
-- `GET /api/face-reconstruction/status` 只返回本机能力状态，不暴露模型路径。
-- `POST /api/face-reconstruction` 使用 `application/octet-stream`、`X-Face-Consent: local-research-v1`，最大 8 MiB。后端独立解码并验证格式、尺寸、2400 万像素上限、无人脸与多人脸。
-- 只在 development 且绑定回环地址时启用，连接源也必须是回环地址；生产环境、外部连接均拒绝。不存在第三方照片上传、数据库、照片文件或人脸内容日志。
+- `GET /api/face-reconstruction/status` 返回服务启用与模型可用状态，不暴露模型路径。
+- `POST /api/face-reconstruction` 使用 `application/octet-stream`、`X-Face-Consent: face-analysis-v1`，最大 8 MiB。后端独立解码并验证格式、尺寸、2400 万像素上限、无人脸与多人脸。
+- 由 `FACE_RECONSTRUCTION_ENABLED` 控制；开发环境默认启用，生产环境默认关闭，显式启用后可以服务远程客户端。部署者须提供受控的模型运行环境、核对模型许可并配置 HTTPS、可信代理和网络层访问保护。Netlify Function 当前适配器未提供 Python worker/模型运行环境，也没有配置照片二进制透传，不能直接承载此流程。不存在第三方照片上传、数据库、照片文件或人脸内容日志。
 - 每分钟最多 8 次照片请求，单个 worker 同时只处理一张，不排队。60 秒超时；取消/超时结束进程，后续可重新启动。成功/失败均清空 Node 照片缓冲区，Python 释放本次照片与结果引用。释放内存不等同于操作系统级物理擦除。
 - 离页、撤回同意或删除时中止请求、停止相机、释放 object URL/WebGL 资源。接口 no-store，支持 gzip；不将网格、照片或摘要带入小Y。
 - 既有接口仍限 64 KiB，仅照片路由单独限 8 MiB。CSP 增加 blob 图片/媒体用于预览，保留脚本及同源约束。
@@ -72,7 +80,7 @@ git diff --check
 
 worker 集成测试使用真实模型验证并发拒绝、取消后结束进程、再次启动、非法图片、超时、不同照片产生不同几何。浏览器脚本默认读取已有 `.qa/playwright` 和 Edge，可用 `YAS_QA_PLAYWRIGHT_MODULE`、`YAS_QA_BROWSER_EXECUTABLE`、`YAS_QA_BASE_URL` 调整。旧 `tests/browser/visual-analysis.mjs` 是旧 MediaPipe/小Y流程历史脚本，当前流程改用上述新脚本。
 
-尚未验证真实手机相机、其他浏览器、多用户负载和准确率数据集；不是商业上线交付。待负责人完成人工验收，不提交、不推送、不打标签。
+尚未验证真实手机相机、其他浏览器、多用户负载、公网后端部署和准确率数据集；当前接口门禁开放不等于生产部署验收。模型权重和数据的上游许可限制仍适用；本机技术实现和负责人将项目切换为上线/学习模式均不构成新的模型授权。
 
 最终补充检查：真实浏览器禁用 WebGL 后，保留可读照片、显示明确错误且不生成成功标签；Windows 进程树关闭补强后，真实 worker 生命周期测试、368 项全量测试、生产构建和 diff 检查再次通过。
 

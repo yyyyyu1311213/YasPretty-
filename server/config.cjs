@@ -23,6 +23,7 @@ const envSchema = z.object({
   API_RATE_LIMIT_MAX: z.coerce.number().int().min(1).max(10000).default(60),
   AI_RATE_LIMIT_MAX: z.coerce.number().int().min(1).max(1000).default(20),
   AI_DAILY_LIMIT: z.coerce.number().int().min(1).max(100000).default(200),
+  FACE_RECONSTRUCTION_ENABLED: booleanFromEnv.optional(),
   TRUST_PROXY: booleanFromEnv.default(false),
 }).passthrough()
 
@@ -47,6 +48,7 @@ function loadConfig(overrides = {}) {
     apiRateLimitMax: env.API_RATE_LIMIT_MAX,
     aiRateLimitMax: env.AI_RATE_LIMIT_MAX,
     aiDailyLimit: env.AI_DAILY_LIMIT,
+    faceReconstructionEnabled: env.FACE_RECONSTRUCTION_ENABLED ?? env.NODE_ENV === 'development',
     trustProxy: env.TRUST_PROXY,
   }
 }

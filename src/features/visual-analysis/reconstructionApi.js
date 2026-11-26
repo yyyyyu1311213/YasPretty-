@@ -29,9 +29,9 @@ export async function reconstructFace(blob, signal, engine = '3DDFA_V2') {
   const started = performance.now()
   const response = await fetch(`/api/face-reconstruction${engine === 'DECA' ? '/deca' : ''}`, {
     method: 'POST', signal, cache: 'no-store',
-    headers: { 'Content-Type': 'application/octet-stream', 'X-Face-Consent': 'local-research-v1' }, body: blob,
+    headers: { 'Content-Type': 'application/octet-stream', 'X-Face-Consent': 'face-analysis-v1' }, body: blob,
   })
   const body = await response.json().catch(() => null)
-  if (!response.ok || !body?.ok) throw new Error(body?.error?.message || '本机重建服务暂时不可用，请稍后重试。')
+  if (!response.ok || !body?.ok) throw new Error(body?.error?.message || '面部分析服务暂时不可用，请稍后重试。')
   return { ...body.result, requestMs: Math.round(performance.now() - started) }
 }

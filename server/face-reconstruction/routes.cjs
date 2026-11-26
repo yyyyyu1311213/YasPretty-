@@ -24,14 +24,9 @@ function validateResult(result) {
   return result
 }
 
-async function registerFaceRoutes(app, { provider, researchOnly = true, prefix = '/api/face-reconstruction' }) {
-  const local = (request) => ['127.0.0.1', '::1', '::ffff:127.0.0.1'].includes(request.raw.socket.remoteAddress)
-  const requireLocal = (request) => {
-    if (!researchOnly || !local(request)) throw new AppError('FACE_RESEARCH_ONLY', '此功能当前仅供本机科研验证。', 403)
-  }
+async function registerFaceRoutes(app, { provider, enabled = false, prefix = '/api/face-reconstruction' }) {
   app.get(`${prefix}/status`, async (request) => {
-    requireLocal(request)
-    return { ok: true, available: Boolean(provider.configured), engine: provider.engine || '3DDFA_V2', purpose: 'local-research' }
+    return { ok: true, available: enabled && Boolean(provider.configured), engine: provider.engine || '3DDFA_V2', purpose: 'photo-analysis' }
   })
   await app.register(async (scope) => {
     scope.addContentTypeParser('application/octet-stream', { parseAs: 'buffer', bodyLimit: 8 * 1024 * 1024 }, (request, body, done) => done(null, body))
@@ -39,9 +34,8 @@ async function registerFaceRoutes(app, { provider, researchOnly = true, prefix =
       bodyLimit: 8 * 1024 * 1024,
       config: { rateLimit: { max: 8, timeWindow: '1 minute' } },
       onRequest: async (request) => {
-        requireLocal(request)
-        if (request.headers['x-face-consent'] !== 'local-research-v1') throw new AppError('FACE_CONSENT_REQUIRED', '请先同意本次照片处理。', 400)
-        if (!provider.configured) throw new AppError('FACE_UNAVAILABLE', '本机重建服务尚未准备好，请稍后重试。', 503)
+        if (request.headers['x-face-consent'] !== 'face-analysis-v1') throw new AppError('FACE_CONSENT_REQUIRED', '请先同意本次照片处理。', 400)
+        if (!enabled || !provider.configured) throw new AppError('FACE_UNAVAILABLE', '面部分析服务尚未准备好，请稍后重试。', 503)
       },
     }, async (request, reply) => {
       if (!Buffer.isBuffer(request.body) || request.body.length < 16) throw new AppError('INVALID_IMAGE', '请选择 JPG、PNG 或 WebP 照片。', 400)

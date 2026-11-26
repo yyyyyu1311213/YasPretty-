@@ -4,19 +4,19 @@ import routesModule from './routes.cjs'
 
 const apps = []
 const sample = () => ({ engine: '3DDFA_V2', width: 600, height: 800, vertices: Array.from({ length: 100 }, (_, i) => [i, i, i]), triangles: [[0, 1, 2]], landmarks: Array.from({ length: 68 }, () => [100, 200, 30]), inferenceMs: 60, detectionScore: .9, yaw: 0, qualityIssues: [] })
-async function app({ environment = 'development', host = '127.0.0.1', provider, deca } = {}) {
+async function app({ environment = 'development', host = '127.0.0.1', enabled = true, provider, deca } = {}) {
   const face = provider || { configured: true, reconstruct: vi.fn(async () => sample()), close: vi.fn() }
   const instance = await appModule.buildApp({ logger: false, serveStatic: false, products: [],
-    config: { nodeEnv: environment, host, zhipuApiKey: '', apiRateLimitMax: 100, aiRateLimitMax: 100, aiDailyLimit: 100, upstreamTimeoutMs: 1000 },
+    config: { nodeEnv: environment, host, faceReconstructionEnabled: enabled, zhipuApiKey: '', apiRateLimitMax: 100, aiRateLimitMax: 100, aiDailyLimit: 100, upstreamTimeoutMs: 1000 },
     providers: { face, deca },
   })
   apps.push(instance)
   return { instance, face }
 }
-const request = (extra = {}) => ({ method: 'POST', url: '/api/face-reconstruction', remoteAddress: '127.0.0.1', headers: { 'content-type': 'application/octet-stream', 'x-face-consent': 'local-research-v1' }, payload: Buffer.alloc(100, 42), ...extra })
+const request = (extra = {}) => ({ method: 'POST', url: '/api/face-reconstruction', remoteAddress: '127.0.0.1', headers: { 'content-type': 'application/octet-stream', 'x-face-consent': 'face-analysis-v1' }, payload: Buffer.alloc(100, 42), ...extra })
 afterEach(async () => { await Promise.all(apps.splice(0).map((instance) => instance.close())); vi.unstubAllEnvs() })
 
-describe('local reconstruction photo boundary', () => {
+describe('face reconstruction photo boundary', () => {
   it('requires explicit consent before invoking the provider', async () => {
     const { instance, face } = await app()
     const response = await instance.inject(request({ headers: { 'content-type': 'application/octet-stream' } }))
@@ -24,10 +24,18 @@ describe('local reconstruction photo boundary', () => {
     expect(response.json().error.code).toBe('FACE_CONSENT_REQUIRED')
     expect(face.reconstruct).not.toHaveBeenCalled()
   })
-  it.each([['production', '127.0.0.1', '127.0.0.1'], ['development', '0.0.0.0', '127.0.0.1'], ['development', '127.0.0.1', '192.168.1.8']])('rejects non-local research deployment %s/%s/%s', async (environment, host, address) => {
-    const { instance, face } = await app({ environment, host })
-    const response = await instance.inject(request({ remoteAddress: address }))
-    expect(response.statusCode).toBe(403)
+  it('allows an explicitly enabled production service to accept a remote client', async () => {
+    const { instance, face } = await app({ environment: 'production', host: '0.0.0.0', enabled: true })
+    const status = await instance.inject({ url: '/api/face-reconstruction/status', remoteAddress: '203.0.113.8' })
+    expect(status.json()).toMatchObject({ ok: true, available: true, purpose: 'photo-analysis' })
+    const response = await instance.inject(request({ remoteAddress: '203.0.113.8' }))
+    expect(response.statusCode).toBe(200)
+    expect(face.reconstruct).toHaveBeenCalledOnce()
+  })
+  it('keeps production inference disabled unless explicitly enabled', async () => {
+    const { instance, face } = await app({ environment: 'production', host: '0.0.0.0', enabled: false })
+    const response = await instance.inject(request({ remoteAddress: '203.0.113.8' }))
+    expect(response.statusCode).toBe(503)
     expect(face.reconstruct).not.toHaveBeenCalled()
   })
   it('returns real provider output and clears the received photo buffer', async () => {
@@ -78,13 +86,14 @@ describe('local reconstruction photo boundary', () => {
     expect(deca.reconstruct).not.toHaveBeenCalled()
     expect((await instance.inject(request())).statusCode).toBe(200)
   })
-  it('applies consent and local-only restrictions to the DECA endpoint', async () => {
+  it('applies consent and rate limits to the DECA endpoint', async () => {
     vi.stubEnv('YAS_FACE_COMPARISON', '1')
-    const deca = { engine: 'DECA', configured: true, reconstruct: vi.fn() }
+    const result = sample(); result.engine = 'DECA'
+    const deca = { engine: 'DECA', configured: true, reconstruct: vi.fn(async () => result) }
     const { instance } = await app({ deca })
     expect((await instance.inject(request({ url: '/api/face-reconstruction/deca', headers: { 'content-type': 'application/octet-stream' } }))).statusCode).toBe(400)
-    expect((await instance.inject(request({ url: '/api/face-reconstruction/deca', remoteAddress: '192.168.1.4' }))).statusCode).toBe(403)
-    expect(deca.reconstruct).not.toHaveBeenCalled()
+    expect((await instance.inject(request({ url: '/api/face-reconstruction/deca', remoteAddress: '192.168.1.4' }))).statusCode).toBe(200)
+    expect(deca.reconstruct).toHaveBeenCalledOnce()
   })
   it('rejects a mislabeled engine and clears the photo on validation failure', async () => {
     vi.stubEnv('YAS_FACE_COMPARISON', '1')

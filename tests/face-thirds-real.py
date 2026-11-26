@@ -25,7 +25,7 @@ cases.append(('cropped', cropped.getvalue(), 'reject'))
 base = os.getenv('YAS_QA_FACE_API', 'http://127.0.0.1:8788/api/face-reconstruction')
 for suffix in ['', '/deca']:
     for name, photo, status in cases:
-        req = Request(base + suffix, data=photo, headers={'Content-Type':'application/octet-stream', 'X-Face-Consent':'local-research-v1'})
+        req = Request(base + suffix, data=photo, headers={'Content-Type':'application/octet-stream', 'X-Face-Consent':'face-analysis-v1'})
         with urlopen(req, timeout=70) as response:
             result = json.load(response)['result']
         thirds = result['thirds']

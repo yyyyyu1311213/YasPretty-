@@ -12,7 +12,7 @@ try {
   page.on('request', (request) => { if (request.method() === 'POST') posted.push(request.url()) })
   let ready = false
   await page.route('**/api/face-reconstruction/deca/status', (route) => route.fulfill({ json: { ok: true, available: ready, engine: 'DECA' } }))
-  await page.route('**/api/face-reconstruction/deca', (route) => route.fulfill({ status: 503, json: { ok: false, error: { code: 'FACE_UNAVAILABLE', message: '本机重建服务尚未准备好，请稍后重试。' } } }))
+  await page.route('**/api/face-reconstruction/deca', (route) => route.fulfill({ status: 503, json: { ok: false, error: { code: 'FACE_UNAVAILABLE', message: '面部分析服务尚未准备好，请稍后重试。' } } }))
   await page.goto(`${baseURL}/face-study`)
   await page.getByText('DECA 尚未就绪，暂不能进行双模型对照。现有 3DDFA_V2 仍可使用。').waitFor()
   assert(await page.getByRole('button', { name: 'DECA', exact: true }).isDisabled())
