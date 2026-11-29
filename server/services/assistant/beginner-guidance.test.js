@@ -4,6 +4,7 @@ const { createAssistantService, intentRouter } = require('../assistant-service.c
 const { assistantRequestSchema } = require('../../schemas.cjs')
 const { extractGuidedParameters } = require('./parameters.cjs')
 const { createMakeupPlanService } = require('../makeup-plan-service.cjs')
+const { beginGuidedIntake } = require('./guided-intake.cjs')
 
 function conversation(profile = {}, provider = { configured: false }, extra = {}) {
   const api = createAssistantService({ products, zhipuProvider: provider, ...extra })
@@ -199,7 +200,12 @@ describe('路线选择承接入门需求', () => {
 
   it.each(['route-women', 'route-men', 'route-general'])('answers a known brow goal immediately on %s', async (route) => {
     const chat = conversation()
-    await chat.turn('眉毛怎么画自然')
+    // Explicit knowledge now answers on the first turn. Exercise compatibility
+    // with a route choice still pending in an older saved conversation.
+    const initialQuery = '眉毛怎么画自然'
+    const pending = beginGuidedIntake(initialQuery, chat.messages, 'beauty_knowledge')
+    chat.messages.push({ role: 'user', content: initialQuery })
+    chat.messages.push({ role: 'assistant', content: pending.answer, question: pending.question })
     const result = await chat.turn(route)
     finished(result)
     expect(result.answer).toContain('短而轻的笔触')

@@ -1,6 +1,6 @@
 const { assistantResponseSchema } = require('../schemas.cjs')
 const { AppError } = require('../errors.cjs')
-const { knowledgeSources, knowledgeEvidence, retrieveKnowledge } = require('../knowledge/beauty-knowledge.cjs')
+const { knowledgeSources, knowledgeEvidence, retrieveKnowledge, searchKnowledge } = require('../knowledge/beauty-knowledge.cjs')
 const { intentRouter, needsOnlineResearch, hasSkinDiscomfort, isCatalogSizeQuestion } = require('./assistant/intent-router.cjs')
 const { resolveProducts, questionForSelection } = require('./assistant/product-resolver.cjs')
 const { extractParameters, extractGuidedParameters, planInput } = require('./assistant/parameters.cjs')
@@ -139,7 +139,7 @@ function createAssistantService({ zhipuProvider: provider, weatherProvider, make
         : guidance?.kind === 'plan' ? 'makeup_plan'
           : ['knowledge', 'skin-knowledge', 'beginner', 'beginner-followup'].includes(guidance?.kind) ? 'beauty_knowledge'
             : guidance?.requestConditions?.skin ? 'catalog_recommendation'
-            : intentRouter(query, products, messages)
+            : intentRouter(query, products, messages, { taskState })
       const parameters = guidance?.initialQuery
         ? await extractGuidedParameters(guidance.initialQuery, guidance.updates, profile, products)
         : await extractParameters(query, profile, products, messages)
@@ -348,15 +348,17 @@ function createAssistantService({ zhipuProvider: provider, weatherProvider, make
           publisher: weather.source.publisher, accessedAt: weather.source.retrievedAt,
         }])
       }
-      if (!needsOnlineResearch(question, intent) && (intent === 'beauty_knowledge' || intent === 'external_question' && retrieveKnowledge(query, intent).length)) {
+      const retrieval = !needsOnlineResearch(question, intent) && ['beauty_knowledge', 'external_question'].includes(intent)
+        ? searchKnowledge(query, intent, { taskState, maxChars: Math.min(3200, context.budget?.knowledgeChars ?? 3200), maxEntries: context.budget?.knowledgeEntries ?? 6 }) : null
+      if (retrieval && (intent === 'beauty_knowledge' || retrieval.status !== 'no_match')) {
         if (isBeginnerRequest(query) || goalFromText(query) === 'goal-daily') {
           const result = beginnerAnswer(beginnerNext({ initialQuery: query, direct: true }), parameters.recommendation)
           return reply(result.answer, result.answerMode, result.sources, false, null, result)
         }
         // Check relevance independently of the remaining compound-question budget.
         // A relevant entry that cannot fit that budget must still report unavailable.
-        if (retrieveKnowledge(query, intent).length || context.skinDiscomfort) {
-          const result = await answerKnowledge({ query, intent, provider: zhipuProvider, budget: context.budget, products })
+        if (retrieval.status !== 'no_match' || context.skinDiscomfort) {
+          const result = await answerKnowledge({ query, intent, provider: zhipuProvider, budget: context.budget, products, retrieval })
           const safetyNote = context.skinDiscomfort ? '\n\n你提到当前皮肤有不适，不要在不适部位使用或测试工具，也不要继续上妆。' : ''
           return reply(`${result.answer}${safetyNote}`, result.answerMode, result.sources, false, result.model || null, result)
         }
@@ -425,7 +427,11 @@ function createAssistantService({ zhipuProvider: provider, weatherProvider, make
         if (continued) return answerOne(requestInput, { guided: continued })
       }
       const initialIntent = intentRouter(input.query, products, input.messages || [])
-      const initialGuidance = beginGuidedIntake(input.query, input.messages || [], initialIntent)
+      // A concrete knowledge request must reach retrieval, including its no-match
+      // fallback. Keep the existing intake for vague beginner/daily lessons.
+      const concreteKnowledge = initialIntent === 'beauty_knowledge'
+        && !isBeginnerRequest(input.query) && goalFromText(input.query) !== 'goal-daily'
+      const initialGuidance = concreteKnowledge ? null : beginGuidedIntake(input.query, input.messages || [], initialIntent)
       if (initialGuidance) return answerOne(requestInput, { guided: initialGuidance })
       const { questions, deferred } = decomposeQuestions(input.query, products, input.messages || [])
       if (questions.length <= 1 && !deferred.length) return answerOne(requestInput, { skipSkinGuidance })

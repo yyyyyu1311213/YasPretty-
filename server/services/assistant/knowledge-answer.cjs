@@ -1,21 +1,28 @@
 const { z } = require('zod')
-const { retrieveKnowledge, knowledgeSources, knowledgeEvidence, localKnowledgeAnswer, formatKnowledgeContext, entryContext } = require('../../knowledge/beauty-knowledge.cjs')
+const { searchKnowledge, knowledgeSources, knowledgeEvidence, localKnowledgeAnswer, formatKnowledgeContext, entryContext } = require('../../knowledge/beauty-knowledge.cjs')
 const { guidedBeautyPrompt } = require('./guided-beauty-prompt.cjs')
 
 const organizationSchema = z.object({ sections: z.array(z.object({
   id: z.string(), techniques: z.array(z.string()).min(1).max(8),
 }).strict()).min(1).max(8) }).strict()
 
-async function answerKnowledge({ query, intent, provider, budget, products = [] }) {
-  const entries = retrieveKnowledge(query, intent, { maxChars: Math.min(3200, budget?.knowledgeChars ?? 3200), maxEntries: budget?.knowledgeEntries ?? 6 })
+async function answerKnowledge({ query, intent, provider, budget, products = [], taskState, retrieval }) {
+  const result = retrieval || searchKnowledge(query, intent, { maxChars: Math.min(3200, budget?.knowledgeChars ?? 3200), maxEntries: budget?.knowledgeEntries ?? 6, taskState })
+  const entries = result.entries
   if (budget) {
     budget.knowledgeChars -= entries.reduce((sum, entry) => sum + entryContext(entry).length + 2, 0)
     budget.knowledgeEntries -= entries.length
   }
-  if (!entries.length) return {
-    answer: '这是美妆知识问题。现有资料没有足够相关的已整理内容，暂时无法可靠解答；请补充具体手法或问题。',
-    answerMode: 'clarification', sources: [], knowledgeEvidence: [], knowledgeIds: [], status: 'unavailable', missing: ['缺少足够相关的受控知识，或本轮知识上下文预算已用完。'],
-  }
+  const unavailable = result.status === 'budget_exceeded'
+    ? '找到了相关资料，但本轮知识上下文预算不足，无法完整装入；请缩小问题范围或单独提问。'
+    : result.status === 'failed' ? '本次知识检索处理失败，请稍后重试；这不代表知识库没有相关资料。'
+      : '现有资料没有足够相关的已整理内容，暂时无法可靠解答。'
+  if (!entries.length) return { answer: unavailable, answerMode: 'clarification', sources: [], knowledgeEvidence: [], knowledgeIds: [],
+    status: 'unavailable', missing: [unavailable], retrievalStatus: result.status }
+  const uncovered = result.coverage.filter((item) => item.status !== 'covered')
+  const missing = uncovered.slice(0, 23).map((item) =>
+    `“${item.question.slice(0, 220)}”：${item.status === 'budget_exceeded' ? '有相关资料，但本轮预算不足，尚未装入。' : '尚无足够相关的受控资料，未完成这一部分。'}`)
+  if (uncovered.length > 23) missing.push(`另有${uncovered.length - 23}项尚未完成，请分开发送。`)
   let ordered = entries
   let answerMode = 'knowledge'
   if (provider?.configured) {
@@ -44,9 +51,9 @@ async function answerKnowledge({ query, intent, provider, budget, products = [] 
     ? `\n\n站内可查看的局部遮瑕（真实产品资料，可点开详情；彩妆只能修饰，不治疗痘痘）：\n${relatedProducts.map((product) => `${product.brand} ${product.name} [[PRODUCT:${product.id}]]`).join('\n')}`
     : ''
   return {
-    answer: `${localKnowledgeAnswer(ordered)}${productNote}${answerMode === 'knowledge' ? '\n\n本次回答不构成医疗诊断。' : ''}`,
+    answer: `${localKnowledgeAnswer(ordered)}${productNote}${missing.length ? `\n\n尚未完成：\n${missing.join('\n')}` : ''}${answerMode === 'knowledge' ? '\n\n本次回答不构成医疗诊断。' : ''}`,
     answerMode, model: answerMode === 'model' ? provider.modelName || null : null,
-    sources: knowledgeSources(entries), knowledgeEvidence: knowledgeEvidence(entries), knowledgeIds: entries.map((entry) => entry.id), status: 'answered', missing: [],
+    sources: knowledgeSources(entries), knowledgeEvidence: knowledgeEvidence(entries), knowledgeIds: entries.map((entry) => entry.id), status: missing.length ? 'partial' : 'answered', missing, retrievalStatus: result.status,
   }
 }
 

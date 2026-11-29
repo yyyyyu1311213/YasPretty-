@@ -1,8 +1,10 @@
 const { intentRouter, isCatalogSizeQuestion } = require('./intent-router.cjs')
 const { namedProducts } = require('./product-resolver.cjs')
 const { factQuery } = require('./fact-query.cjs')
+const { isDiscussionExclusion } = require('../../knowledge/knowledge-query.cjs')
 
 function isQuestion(text) {
+  if (isDiscussionExclusion(text)) return false
   return /怎么|如何|什么|是否|能否|能不能|有(?:没有|几个|哪些)|多少|多大|多久|哪里|哪款|哪个|吗|么|呢|区别|差别|不同|顺序|先.*还是|教程|步骤|技巧|原理|怎么办|推荐|比较|对比|解释|介绍|教我|方案|完整妆容|起皮|卡粉|刺痛|红肿|破损|瘙痒/.test(text)
 }
 

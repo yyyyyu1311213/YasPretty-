@@ -1,5 +1,5 @@
 const { productContext, referencePattern, resolveProducts } = require('./product-resolver.cjs')
-const { retrieveKnowledge } = require('../../knowledge/beauty-knowledge.cjs')
+const { searchKnowledge } = require('../../knowledge/beauty-knowledge.cjs')
 const { isBeginnerRequest, goalFromText } = require('./beginner-guidance.cjs')
 const { requestsWebSearch } = require('./research-request.cjs')
 
@@ -23,7 +23,7 @@ const isOverview = (text) => /怎么样|好用|介绍|了解|评价|如何/.test
 const isCatalogSizeQuestion = (text) => /^(?:请问)?(?:你们(?:的)?|本站|站内|网站(?:上)?|产品库(?:里|中)?|库里)(?:产品库(?:里|中)?|收录|列出|展示|推荐|卖|的|这些|产品|商品|化妆品)*(?:全部|全|都)?(?:是|是不是|是指|收录)?(?:正装|小样|中样|试用装)(?:规格)?(?:吗|么|对吗)?[？?。！!\s]*$/.test(text)
 const isIdentityOnlyStatement = (text) => /^(?:我(?:(?:是|属于|只是|也是)?)(?:一名|一个)?(?:男生|男士|男性|男的|女生|女士|女性|女的|男孩子|女孩子)|本人(?:(?:是|属于)?)(?:一名|一个)?(?:男生|男士|男性|男的|女生|女士|女性|女的|男孩子|女孩子)|(?:男生|男士|男性|男的|女生|女士|女性|女的|男孩子|女孩子))[。！!？?\s]*$/.test(text)
 
-function intentRouter(query, products = [], messages = []) {
+function intentRouter(query, products = [], messages = [], knowledgeOptions = {}) {
   const text = String(query || '').trim()
   const context = productContext(text, products)
   const resolution = resolveProducts(text, products, messages)
@@ -50,7 +50,7 @@ function intentRouter(query, products = [], messages = []) {
     && !/原理|是什么意思|怎么选/.test(text)) return 'product_fact'
   if ((context || reference) && isFact(text) && !isKnowledge(text, context || reference)) return 'product_fact'
   if (!(specified || reference) && !isTimely(text) && (!isRecommendation(text) || isKnowledge(text, context) || /(?:工具|刷|海绵|色号)怎么选|(?:怎么|如何)选.*(?:工具|刷具|化妆刷|海绵|色号)/.test(text))
-    && retrieveKnowledge(text, 'beauty_knowledge', { maxEntries: 1 }).length) return /肤质.*(?:判断|分辨)|(?:判断|分辨).*肤质/.test(text) ? 'external_question' : 'beauty_knowledge'
+    && searchKnowledge(text, 'beauty_knowledge', { ...knowledgeOptions, maxEntries: 0 }).matchedIds.length) return /肤质.*(?:判断|分辨)|(?:判断|分辨).*肤质/.test(text) ? 'external_question' : 'beauty_knowledge'
   // A how-to task remains knowledge even when it mentions a product or a shade.
   if (isKnowledge(text, context || specified || reference)) return /肤质/.test(text) ? 'external_question' : 'beauty_knowledge'
   if ((context || reference) && isFact(text) || (specified || reference) && isTimely(text)) return 'product_fact'

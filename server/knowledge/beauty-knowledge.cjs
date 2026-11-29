@@ -1,6 +1,8 @@
 const { referenceSites } = require('./reference-sites.cjs')
 const entries = require('./beauty-entries.cjs')
 const { topicsForIntent, normalizeKnowledgeText, matchesQuestion } = require('./knowledge-topics.cjs')
+const { aliasVersion, matchingAliases } = require('./knowledge-aliases.cjs')
+const { analyzeKnowledgeQuery, permitsEntry } = require('./knowledge-query.cjs')
 const referenceById = new Map(referenceSites.map((site) => [site.id, site]))
 const knowledgeEntries = Object.freeze(entries)
 
@@ -12,11 +14,13 @@ const documents = new Map(entries.map((entry) => [entry.id, grams([entry.title, 
 const frequency = new Map()
 for (const tokens of documents.values()) for (const token of tokens) frequency.set(token, (frequency.get(token) || 0) + 1)
 
-function scoreEntry(entry, query, intent) {
+function lexicalScore(entry, query, intent) {
   const text = normalizeKnowledgeText(query)
   const exact = entry.keywords.filter((word) => normalizeKnowledgeText(word).length >= 4 && text.includes(normalizeKnowledgeText(word))).length
+  const title = text.includes(normalizeKnowledgeText(entry.title))
+  const alias = matchingAliases(entry.id, String(query).normalize('NFKC').toLowerCase()).length
   // Topic affinity and two-character overlap alone cannot create a hit.
-  if (!exact && !matchesQuestion(entry.id, query)) return 0
+  if (!exact && !title && !alias && !matchesQuestion(entry.id, query)) return 0
   const queryTokens = grams(query)
   let lexical = 0
   for (const token of queryTokens) if (documents.get(entry.id).has(token)) lexical += Math.log(1 + entries.length / (frequency.get(token) || 1))
@@ -26,7 +30,13 @@ function scoreEntry(entry, query, intent) {
   const wantsResearch = /研究|证据|实验|科学|原理/.test(text)
   const role = wantsResearch ? 'research' : /怎么|如何|教程|步骤|整理|入门/.test(text) ? 'tutorial' : ''
   const purpose = role && entry.retrievalRole === role ? 30 : 0
-  return exact * 5 + lexical + topic + purpose
+  return exact * 5 + Number(title) * 40 + alias * 20 + lexical + topic + purpose
+}
+
+function scoreEntry(entry, query, intent) {
+  const analysis = analyzeKnowledgeQuery(query)
+  return Math.max(0, ...analysis.questions.filter((question) => permitsEntry(entry, question, analysis))
+    .map((question) => lexicalScore(entry, question.matchText, intent)))
 }
 
 function entryContext(entry) {
@@ -36,20 +46,48 @@ function entryContext(entry) {
   }).join('；')}`
 }
 
-function retrieveKnowledge(query, intent = '', { maxChars = 3200, maxEntries = 6 } = {}) {
-  const ranked = entries.map((entry) => ({ entry, score: scoreEntry(entry, query, intent) }))
-    .filter(({ score }) => score > 0)
-    .sort((a, b) => b.score - a.score || b.entry.priority - a.entry.priority)
-  const selected = []
-  let remaining = Math.min(7200, Math.max(0, maxChars))
-  const limit = Math.min(8, Math.max(0, maxEntries))
-  for (const { entry } of ranked) {
-    const size = entryContext(entry).length + 2
-    if (size > remaining || selected.length >= limit) continue
-    selected.push(entry)
-    remaining -= size
+function searchKnowledge(query, intent = '', options = {}) {
+  const started = performance.now()
+  try {
+    const { maxChars = 3200, maxEntries = 6, taskState } = options
+    if (!Number.isFinite(maxChars) || !Number.isFinite(maxEntries)) throw new TypeError('Invalid knowledge budget')
+    const analysis = analyzeKnowledgeQuery(query, { taskState })
+    const rankedQuestions = analysis.questions.map((question) => ({ question,
+      ranked: entries.map((entry) => ({ entry, score: permitsEntry(entry, question, analysis) ? lexicalScore(entry, question.matchText, intent) : 0 }))
+        .filter(({ score }) => score > 0).sort((a, b) => b.score - a.score || b.entry.priority - a.entry.priority),
+    }))
+    // Give each subquestion a first choice before spending the remaining budget on supplements.
+    const firstChoices = rankedQuestions.flatMap(({ ranked }) => ranked.slice(0, 1))
+    const rest = rankedQuestions.flatMap(({ ranked }) => ranked.slice(1)).sort((a, b) => b.score - a.score || b.entry.priority - a.entry.priority)
+    const ranked = [...new Map([...firstChoices, ...rest].map((item) => [item.entry.id, item])).values()]
+    const selected = [], budgetSkippedIds = []
+    let remaining = Math.min(7200, Math.max(0, maxChars))
+    const limit = Math.min(8, Math.max(0, Math.floor(maxEntries)))
+    for (const { entry } of ranked) {
+      const size = entryContext(entry).length + 2
+      if (size > remaining || selected.length >= limit) { budgetSkippedIds.push(entry.id); continue }
+      selected.push(entry)
+      remaining -= size
+    }
+    const selectedIds = new Set(selected.map((entry) => entry.id))
+    const coverage = rankedQuestions.map(({ question, ranked: candidates }) => {
+      const ids = candidates.map(({ entry }) => entry.id)
+      const used = ids.filter((id) => selectedIds.has(id))
+      return { question: question.text, status: used.length ? 'covered' : ids.length ? 'budget_exceeded' : 'no_match',
+        matchedIds: ids, selectedIds: used }
+    })
+    const status = !ranked.length ? 'no_match' : !selected.length ? 'budget_exceeded'
+      : coverage.some((item) => item.status !== 'covered') ? 'partial' : 'usable'
+    return { status, entries: selected, matchedIds: ranked.map(({ entry }) => entry.id), budgetSkippedIds, coverage,
+      aliasVersion, analysis, elapsedMs: performance.now() - started }
+  } catch {
+    // No error details or user text are logged. Processing failure is not absence of knowledge.
+    return { status: 'failed', entries: [], matchedIds: [], budgetSkippedIds: [], coverage: [], aliasVersion, elapsedMs: performance.now() - started }
   }
-  return selected
+}
+
+function retrieveKnowledge(query, intent = '', options = {}) {
+  return searchKnowledge(query, intent, options).entries
 }
 
 function knowledgeSources(selected) {
@@ -86,4 +124,4 @@ function localKnowledgeAnswer(selected) {
   }).join('\n\n')
 }
 
-module.exports = { formatKnowledgeContext, knowledgeEntries, knowledgeSources, knowledgeEvidence, localKnowledgeAnswer, retrieveKnowledge, referenceSites, scoreEntry, entryContext }
+module.exports = { formatKnowledgeContext, knowledgeEntries, knowledgeSources, knowledgeEvidence, localKnowledgeAnswer, retrieveKnowledge, searchKnowledge, referenceSites, scoreEntry, entryContext }
