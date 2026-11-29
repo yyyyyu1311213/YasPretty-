@@ -337,11 +337,11 @@ describe('路线选择承接入门需求', () => {
     const chat = conversation()
     const original = '推荐个粉底，预算500元，不要NARS'
     const initial = await chat.turn(original)
-    expect(initial.guidedQuestion).toBeUndefined()
+    expect(initial.guidedQuestion).toBeDefined()
     expect(initial.answer).not.toContain('排除NARS')
     expect(initial.answer).not.toContain('[[PRODUCT:nars-light-reflecting]]')
     const corrected = await chat.turn('预算改为400元')
-    expect(corrected.guidedQuestion).toBeUndefined()
+    expect(corrected.guidedQuestion).toBeDefined()
     const result = await chat.turn('直接推荐吧')
     const ids = [...result.answer.matchAll(/\[\[PRODUCT:([^\]]+)\]\]/g)].map((match) => match[1])
     expect(ids.length).toBeGreaterThan(0)

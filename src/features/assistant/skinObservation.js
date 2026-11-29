@@ -1,6 +1,6 @@
 // Request-only observations shared by online guidance and offline fallback.
 // No storage, diagnosis, or new catalog skin labels belong in this module.
-export const SKIN_GUIDANCE_MAX_ROUNDS = 3
+export const SKIN_GUIDANCE_MAX_ROUNDS = 5
 export const normalizeSkinText = (text) => String(text || '').normalize('NFKC').toLowerCase().replace(/[\s，。！？、；：,.!?;:]/g, '')
 export const isSkinUncertain = (text) => /^(?:我)?(?:也|还|暂时|真的|真)?(?:不知道|不清楚|不确定|没注意(?:过)?|没留意(?:过)?|说不清|分不清|不懂)(?:啊|呀|呢|吧|哦)?$/.test(normalizeSkinText(text))
   || /^(还是想不起来|想不起来|仍然说不清)$/.test(normalizeSkinText(text))
@@ -9,15 +9,12 @@ export const isSkinUncertain = (text) => /^(?:我)?(?:也|还|暂时|真的|真)
 export const isSkinSkip = (text) => /跳过|不用(?:再)?问了?|别(?:再)?继续问了?|不问了|直接(?:推荐|选|回答|给我建议)|先按(?:原问题|这些条件回答)|你先说结论|不清楚的地方你自己假设/.test(text)
 export const isIdentityOnlyStatement = (text) => /^(?:我(?:(?:是|属于|只是|也是)?)(?:一名|一个)?(?:男生|男士|男性|男的|女生|女士|女性|女的|男孩子|女孩子)|本人(?:(?:是|属于)?)(?:一名|一个)?(?:男生|男士|男性|男的|女生|女士|女性|女的|男孩子|女孩子)|(?:男生|男士|男性|男的|女生|女士|女性|女的|男孩子|女孩子))[。！!？?\s]*$/.test(String(text || '').trim())
 export const asksSkinGuidance = (text) => /(?:肤质|皮肤类型).*(?:不知|不清楚|不确定|怎么看|怎么判断)|(?:不知|不清楚|不确定|怎么看|怎么判断|怎么知道|分不清|不懂).*(?:肤质|皮肤类型)|有时候油有时候干|有时油有时干|时油时干/.test(normalizeSkinText(text))
-export const isBaseSelection = (text) => /推荐|建议|选什么|怎么选|怎么挑|想买|想选|想挑|想找|想要|需要|要买|选个|选一|挑个|挑一|帮我选|帮我挑|购买/.test(text)
+export const isBaseSelection = (text) => /推荐|建议|选什么|怎么选|怎么挑|想买|想选|想挑|想找|想要|需要|要买|选个|选一|挑个|挑一|帮.{0,10}(?:选|挑)|帮我选|帮我挑|购买/.test(text)
   && /粉底|底妆|气垫|素颜霜|遮瑕|散粉|隔离|有色面霜/.test(text)
   && !/色号|怎么涂|怎么上|怎么用|教程|步骤|区别|顺序|先.{0,6}(?:粉底|遮瑕)|化妆刷|刷具/.test(text)
 export const needsBaseSkinGuidance = (text, profile = {}) => {
   if (!isBaseSelection(text) || profile.skin || profile.skinValues?.length || profile.skinSkipped || isSkinSkip(text)) return false
-  // Answer a clear selection request using known constraints. Skin observation
-  // is optional refinement unless the user explicitly asks how to identify it.
-  if (isBaseSelection(text) && !asksSkinGuidance(text)) return false
-  if (/(?:适合|给|为|推荐(?:一款|一个)?)\s*(?:混油皮|混干皮|敏感肌|油皮|干皮)/.test(String(text || ''))) return false
+  if (/(?:适合|给(?:我)?|为|推荐(?:一款|一个)?)\s*(?:混油皮|混干皮|敏感肌|油皮|干皮)/.test(String(text || ''))) return false
   return !assessSkin(readSkinObservation(text)).values.length
 }
 export const isSkinQuestion = (question) => question?.flowId === 'xiaoy-guided-intake-v1'
@@ -65,7 +62,7 @@ export function readSkinObservation(text, previous = {}) {
 
 function explicitSkinType(text) {
   const aliases = '(混合型偏油|混合偏油|混油皮|混合型偏干|混合偏干|混干皮|油敏肌|油性(?:皮肤|肌肤|肤质)?|偏油(?:性)?|大油皮|油皮|油|干敏肌|干性(?:皮肤|肌肤|肤质)?|偏干(?:性)?|大干皮|干皮|干燥|干)'
-  const prefix = '(?:我是|我属于|我偏向|我偏|我(?:最近|平时|通常|现在)?(?:的)?(?:肤质|皮肤|肌肤)(?:的话)?(?:是|为|属于|偏向|偏|比较|有点|挺|很)?|我|(?:肤质|皮肤|肌肤)(?:的话)?(?:是|为|属于|改为|偏向|偏|比较|有点|挺|很)?|是|为|改为|更正为)'
+  const prefix = '(?:她是|他是|朋友是|我是|我属于|我偏向|我偏|我(?:最近|平时|通常|现在)?(?:的)?(?:肤质|皮肤|肌肤)(?:的话)?(?:是|为|属于|偏向|偏|比较|有点|挺|很)?|我|(?:肤质|皮肤|肌肤)(?:的话)?(?:是|为|属于|改为|偏向|偏|比较|有点|挺|很)?|是|为|改为|更正为)'
   const clauses = String(text).normalize('NFKC').split(/[，,。；;]/)
     .filter((clause) => !/不是|不属于|不确定|不知道|如果|假设|适合|吗|\?/.test(clause))
   const match = clauses.map((clause) => clause.match(new RegExp(`^(?:${prefix})?${aliases}(?=$|\\s|皮肤|肌肤|肤质|的|了|想|预算|推荐|购买)`)))

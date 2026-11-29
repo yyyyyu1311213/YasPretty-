@@ -6,9 +6,10 @@ YasPretty 是一个面向普通消费者的个性化美妆决策项目。当前�
 
 ## 当前真实能力
 
-- 2026-11-29 小Y智能体优化第四阶段已在本地接入统一执行、确定性结果检查和排查编号，**已完成人工验收，待提交**。计划在原意图/条件确定后约束实际工具步骤，共享截止和物理调用预算；保留知识无匹配/预算不足/失败区别。成功与错误回复可展开“排查编号”并复制，刷新随原匿名消息保存；完整Trace仅在现有服务端脱敏日志。规则无法证明全部自由文本事实正确，未新增真实模型/联网质量验证；[执行架构与第四阶段报告](docs/xiaoy-agent-execution-phase-4.md)。第五阶段未启动，历史ARCH状态不变。
+- **2026-11-29 小Y优化第五阶段：自动整体验证及统一人工验收通过（done），已获 dev 提交和正常推送授权。** 当前修改前 `dev/HEAD/origin/dev` 为 `7a2a6690c2d2e5fa1c2f9ecfc0e273e252e7b4b4`，已包含第四阶段验收归档。连续修改条件、商品插问指代、教程续接/结束、明确切换恢复、帮助他人在线/离线主体隔离已补齐实际链路。缺肤质选品按负责人确认先问一项、最多5轮，跳过立即继续。原执行计划、预算、结果检查和Trace保留；加载期间可重新开始，旧请求不能恢复被清除的内容。当前源码986项、字面npm test 1812项（含旧快照826）、构建及桌面/360px共178项模拟provider页面通过。真实GLM/联网质量、实体手机仍未新增验证，不称总体准确率或生产就绪。见[第五阶段交付](docs/xiaoy-agent-final-phase-5.md)、[40组前后对照](docs/xiaoy-agent-final-comparison.md)、[14项人工清单](docs/xiaoy-agent-final-acceptance.md)。ARCH-14仍done，无新ARCH current或标签。
+- 第四阶段计划在工具调用前约束实际步骤，共享截止和物理调用预算；保留知识无匹配/预算不足/失败区别。成功、澄清、部分与错误回复可展开“排查编号”并复制，刷新随原匿名消息保存；完整Trace仅在现有服务端脱敏日志。规则无法证明全部自由文本事实正确；[当前执行架构及历史报告](docs/xiaoy-agent-execution-phase-4.md)。
 
-2026-11-29 11:10（北京时间）负责人确认第四阶段人工验收通过并授权在 `dev` 提交、推送 GitHub。该确认不升级真实模型、联网/天气、公网、真机、跨浏览器或自由文本事实质量验证；前序限制和产品素材风险继续保留。实际提交/远端 SHA以交付回执为准，不创建阶段标签或启动第五阶段。
+2026-11-29 11:10（北京时间）负责人确认第四阶段人工验收通过并授权在 `dev` 提交、推送 GitHub；第五阶段开始实查该归档为上述7a2a6690完整SHA。该确认不升级真实模型、联网/天气、公网、真机、跨浏览器或自由文本事实质量验证。第五阶段负责人已明确确认“人工验收完毕，提交到github上去”，本轮按已验收范围执行提交和正常推送，实际 SHA 与远端核对见归档回执；无新的优化 current，不开启后续阶段。以下带日期条目保留历史快照，当前小Y优化状态以上述交付为准。
 - React + Vite 单页主站。
 - 首页使用项目原创本地 Hero、字标与一次性品牌开幕。`dev` 待核验版本在原妆台位置提供 3D 美妆店：点击店内妆台进入八品类近景，返回可复原店铺；WebGL 不可用或店铺初始化失败时回退到 2D 品类桌。手机端在店景内支持单指竖向滑动推进页面过渡，横向拖动和双指缩放继续用于场景操作。品牌开幕期间预加载场景，已移除雨、积水反射和 Bloom 后处理；静止场景降低绘制频率，离开视口暂停绘制。品牌开幕支持跳过和减少动效偏好，实际设备流畅度仍待负责人核验。
 - 111 条彩妆资料：原 35 款加 `catalog-036`～`catalog-111` 的 76 款；产品库支持 14 类筛选，新增素颜霜、隔离、有色面霜、眉妆、眼线和修容。
@@ -83,6 +84,18 @@ npm start
 
 生产构建由同一个 Fastify 服务在 <http://127.0.0.1:8787/> 提供页面与 API。`npm run preview` 是 `npm start` 的别名，不会重新构建。
 
+小Y第五阶段复跑（已有依赖；浏览器脚本自建随机本机端口/隔离上下文，只用合成provider）：
+
+```powershell
+npm test -- --exclude '.qa/**'
+npm test
+npm run build
+$env:YAS_QA_BROWSER_EXECUTABLE='C:/Program Files/Google/Chrome/Application/chrome.exe'
+node tests/browser/assistant-integrated.mjs
+```
+
+完整六套页面与同环境基线对比命令见[最终报告](docs/xiaoy-agent-final-phase-5.md#5-最终实际验证与复跑)。默认 `npm test` 还发现既有 `.qa/assistant-upload-snapshot` 的826项旧测试，不能计作本轮新增覆盖；不要为测试清理已有快照。浏览器脚本仅关闭自己的进程，不占用或重启原开发服务。
+
 ### Netlify 部署
 
 仓库根目录的 `netlify.toml` 会使用 `npm run build` 构建前端，并将 `/api/*` 同源转发到 `netlify/functions/api.js`。该函数复用现有 Fastify 网关，不会把智谱请求或密钥暴露给浏览器。
@@ -99,9 +112,9 @@ npm start
 
 小Y当前本地受控知识库有28条、40个来源记录：既有18条涵盖肤质、安全、底妆/色号/遮瑕/刷具/定妆、风格、眉眼和明暗研究；2026-11-26增加10条男生自然妆及五官知识。每条包含适用条件、手法、限制、安全边界、来源、版本和复核日期；内容整理日期与实际来源访问日期分开。路由和回答共用相关性判断：完整关键词/标题、分组规则与独立版本化口语别名通过主题、用途和排除检查后，才进行轻量词片排序；正文不作全文召回。当前明确问题优先，仅对省略表达补入校验后的 active 任务品类，不从整段聊天拼关键词；单知识任务最多3200字符/6条，复合请求总预算7200字符/8条，不截断安全句。模型只可组织手法原句，缺失或无效时返回完整受控条目；不能创造商品事实、时效结论或医疗判断。新增来源包括AAD、DermNet、Charlotte Tilbury、Lisa Eldridge及论文；商业教程、学术评论、实验、全文与摘要核验深度分开记录，见[男生妆容来源台账](docs/mens-makeup-knowledge.md)，不把继承来源说成本轮全部重新核验。
 
-2026-11-29 小Y智能体优化第三阶段（YAS-2026-0069-D06/D07）：本地检索区分可用、部分覆盖、无匹配、有资料但预算不足及处理失败；按子问题优先装入完整条目，保留来源、条件和限制。真正无匹配继续原自然回答/澄清路径，预算不足不绕过预算。没有新增知识、产品事实、依赖或模型查询改写。当前源码926项测试与桌面/360px检索页面24项通过；旧扩展浏览器套件仍有基线同样失败的肤质任务切换场景，真实模型未验证。第三阶段于2026-11-29 09:31获负责人明确人工验收及正常提交、推送dev授权；已归档到ea35636078624d056a45598b8e4262169e32d104；第四阶段现为本地待人工验收，详见本文最新条目。第三阶段详见[第三阶段报告](docs/xiaoy-agent-retrieval-phase-3.md)与[41条同组对照](docs/xiaoy-agent-retrieval-samples.md)。
+2026-11-29 小Y智能体优化第三阶段（YAS-2026-0069-D06/D07）：本地检索区分可用、部分覆盖、无匹配、有资料但预算不足及处理失败；按子问题优先装入完整条目，保留来源、条件和限制。真正无匹配继续原自然回答/澄清路径，预算不足不绕过预算。没有新增知识、产品事实、依赖或模型查询改写。当前源码926项测试与桌面/360px检索页面24项通过；旧扩展浏览器套件仍有基线同样失败的肤质任务切换场景，真实模型未验证。第三阶段于2026-11-29 09:31获负责人明确人工验收及正常提交、推送dev授权；已归档到ea35636078624d056a45598b8e4262169e32d104；第四阶段已在7a2a6690归档，第五阶段待统一人工验收，详见本文最新条目。第三阶段详见[第三阶段报告](docs/xiaoy-agent-retrieval-phase-3.md)与[41条同组对照](docs/xiaoy-agent-retrieval-samples.md)。
 
-复合问题先拆成最多6项，分别取得商品事实、通用知识或联网证据，再按原问题合并并逐项列出缺口；超出数量、上下文或调用预算的内容明确未完成。第四阶段本地实现将所有助手请求统一为45秒截止、最多4次模型/3次检索/6次天气物理调用、外部总数最多10次，provider内部重试也扣同一预算；本地包装调用最多64次。包装器不增加重试层，天气保留原更短超时和一次共享重试。妆容方案复用同一知识模块的相关手法和独立knowledgeEvidence，原商品硬筛选、schema、一次结构修复和本地降级保持；工作台UI不变，独立工作台API不套用聊天执行器。知识新内容由已暴露缺口驱动且需人工整理来源与支持范围，不自动抓取入库。
+复合问题先拆成最多6项，分别取得商品事实、通用知识或联网证据，再按原问题合并并逐项列出缺口；超出数量、上下文或调用预算的内容明确未完成。第四阶段引入的执行机制将所有助手请求统一为45秒截止、最多4次模型/3次检索/6次天气物理调用、外部总数最多10次，provider内部重试也扣同一预算；本地包装调用最多64次。包装器不增加重试层，天气保留原更短超时和一次共享重试。妆容方案复用同一知识模块的相关手法和独立knowledgeEvidence，原商品硬筛选、schema、一次结构修复和本地降级保持；工作台UI不变，独立工作台API不套用聊天执行器。知识新内容由已暴露缺口驱动且需人工整理来源与支持范围，不自动抓取入库。
 
 助手 API 区分 model、knowledge、weather、search、clarification 和 local。稳定商品事实从既有产品及核验记录读取；没有 Key 也可返回这些本地资料。价格、成分、促销、上市和口碑先检索；商品检索材料仅在当前请求中使用，字段、产品 ID、数值和引用未通过检查时保留本地事实与明确缺口，不回退为无关推荐。商品来源可以是带原核验日期的内部记录（无公开链接），或已有身份依据的淘宝/天猫官方旗舰店直接商品页；短链接和内部文件路径不作为公开商品链接。库外问题原有搜索摘要降级、受控知识及天气行为保持。
 
@@ -116,6 +129,7 @@ npm start
 ## 数据与隐私边界
 
 - 收藏、小Y画像和最近对话目前保存在浏览器 `localStorage`；小Y画像和对话已使用版本化存储封装。
+- 小Y任务快照沿用阶段二独立版本键；聊天仍保留末20条，非服务端永久记忆。加载期间“重新开始”清除小Y聊天/画像/任务并拒绝迟到响应，不删除收藏或其他业务数据。未来未知存储版本保留原字节，当前会话暂不覆盖它；有效v1聊天/画像经实际第一阶段读取器验证可读，详见最终报告兼容边界。
 - 新网关不再提供 `/memory`，也不会读取旧 `server/memory/` 文件；旧数据原样保留在本机并继续被 Git 忽略。
 - 当前没有照片上传或照片分析能力。
 - 不要把真实用户照片、对话、画像、本地记忆或 API Key 加入代码、截图、比赛材料或 Git。
@@ -217,6 +231,11 @@ yaspretty/
 │   │   │   ├── assistantApi.js  小Y请求、响应适配与方案 API 复用
 │   │   │   ├── assistantApi.test.js
 │   │   │   ├── beginnerContext.js  入门追问进度读取、旧回答兼容与有限续接识别
+│   │   │   ├── task-context.js  路由前主体/切换/恢复及有界续接上下文
+│   │   │   ├── task-state.js  任务归一化、已检查结果接受与单层暂停快照
+│   │   │   ├── task-state.test.js
+│   │   │   ├── skinObservation.js  共享五轮肤质观察、跳过及自述倾向
+│   │   │   ├── profileUtils.js  自述画像与仅本次请求条件提取
 │   │   │   ├── assistantUtils.js  画像、推荐、本地回复与方案消息适配
 │   │   │   ├── assistantUtils.test.js
 │   │   │   ├── intentUtils.js  前端流程判断与共用产品提及匹配
@@ -300,7 +319,8 @@ yaspretty/
 │   │   │   ├── errors.js  原 Error/code 边界，无网络错误包装
 │   │   │   └── errors.test.js
 │   │   ├── storage/
-│   │   │   ├── clearUserData.js  仅清理两枚旧配置键，不新增全量删除
+│   │   │   ├── clearUserData.js  旧配置清理；显式重置小Y聊天/画像/任务（非全站清除）
+│   │   │   ├── rollback-compatibility.test.js  实际第一阶段读取器与未来版本保护验证
 │   │   │   ├── clearUserData.test.js
 │   │   │   ├── migrations.js  当前值读取与旧画像/消息迁移
 │   │   │   ├── migrations.test.js
@@ -346,7 +366,10 @@ yaspretty/
 │
 ├── scripts/
 │   └── sync-product-verification.mjs   从原始核验目录重复生成网页证据
+├── tests/baseline/                    原40组样本、41条检索评测及compare-xiaoy-phases.mjs对照工具
+├── tests/fixtures/xiaoy-phase1-storage/ 归档读取器与SHA256来源，仅供回退兼容测试
 ├── tests/browser/
+│   ├── assistant-integrated.mjs        第五阶段条件/指代/教程/朋友/离线/清除竞争整合回归
 │   ├── assistant-execution.mjs         第四阶段编号/复制/恢复/部分失败及商品卡生产页面回归
 │   ├── arch01-storage.mjs              独立浏览器存储回归，使用已有 Playwright
 │   ├── arch02-makeup-plan.mjs          方案页面回归；临时上下文与现有服务端规则
@@ -372,6 +395,9 @@ yaspretty/
 ├── netlify/
 │   └── functions/api.js                复用 Fastify 网关的 Functions 适配器
 ├── docs/
+│   ├── xiaoy-agent-final-phase-5.md     第五阶段最终证据、问题修复与回退边界
+│   ├── xiaoy-agent-final-comparison.md  同环境40组原始样本前后对照
+│   ├── xiaoy-agent-final-acceptance.md  14项待统一人工验收清单
 │   ├── frontend-architecture-migration-plan.md 当前架构迁移阶段、约束与执行记录
 │   ├── frontend-architecture-migration-inventory.md ARCH-00 源码引用、目标映射与测试缺口
 │   ├── arch-12-css-ownership.md        ARCH-12 全量 CSS 选择器/媒体条件/归属映射
@@ -475,6 +501,10 @@ ARCH-11（2026-11-17，北京时间，YAS-2026-0055）最终清理与验证：�
 
 ### 当前依赖边界与保留限制
 
+小Y第五阶段当前补充：`useAssistant → task-context / task-state / assistantApi / lib/storage`，服务端编排在路由前共享任务准备逻辑，按计划执行后接受已检查结果。同步发送锁和attempt门禁拦重复/迟到成功、失败与finally；“重新开始”在加载中可用，会清空小Y消息/画像/task并使旧请求失效，未发送草稿保持原行为。任务状态和有界continuation、编号/coverage/knowledgeEvidence分别随原任务键及消息保存，未来版本不覆盖。接口及数据兼容、降级与限制见[当前架构](docs/xiaoy-agent-execution-phase-4.md#11-第五阶段整合后的当前架构2026-11-29)。
+
+以下详细依赖描述保留ARCH-00～12归档时的结构快照，其中旧小Y“只由busy防重、重置不取消结果”等描述已由上述优化取代；首页店铺实际加载关系以本文当前实际结构及最新店景记录为准，不把旧快照当当前验收结果。
+
 当前真实入口为 `main.jsx → App.jsx → AppShell → TopHeader / MobileNavigation`；App 通过 children/opening/overlay 插槽连接原页面、开幕与抽屉，Shell 不负责领域状态、请求或持久化。App 组合 features/home 的 HomeView、features/guide-culture 的 GuideView/CultureView、features/assistant 中的小Y和 features/app-shell 中的品牌开幕，小Y再组合工作台；HomeView 直接组合既有视觉组件。产品库/详情展示与筛选状态已迁入 catalog；App 调用唯一 `useCollection()`，向首页、产品库、详情和收藏页传递同一份状态/操作。两个业务 API 的 fetch 共用 `lib/api/client.js`，参数、响应和具体错误映射仍在 features。小Y的 useAssistant 组合 `lib/storage/` 的版本读取/迁移、写入、Key 和旧凭据清理，消息保存仍在原 effect 中使用 `slice(-20)`。`migrations` 依赖 `storageClient` 和 `storageKeys`，`storageClient` 与 `clearUserData` 仅依赖 `storageKeys`；没有反向依赖 UI 或桶式转发。小Y原存储异常继续抛出；收藏读取异常仍回退、写入异常仍抛出，详细边界见下文。contracts 只有 JSDoc，没有运行时校验。下面的图表示本轮实际依赖方向；contracts 是 JSDoc 类型引用，不增加运行时校验。
 
 当前指南/文化依赖为 `App → GuideView / CultureView → Lucide ChevronRight`。GuideView保留内嵌三项指南及onApplyFilter，App连接原useCatalog筛选与导航；CultureView通过onNavigate进入产品库。页面不访问History、存储或网络，也不反向导入App。实际没有BeautyView、CultureSheet、MainBrowser或文化弹层；不创建useOverlay。App保留条件渲染及跨领域连接，导航/History/原详情和菜单状态与四Effect进入useAppNavigation。桌面“肤质指南/品牌文化”直接可见，手机沿用现有折叠菜单，按本次负责人确认保留实际基线。
@@ -544,6 +574,8 @@ ARCH-05～ARCH-11 按完整阶段连续实施，只处理唯一 current，不再
 依赖许可证以各项目自身许可证为准。仓库自己的 LICENSE 和完整第三方资源清单尚未补齐，因此当前仓库不可视为已具备公开发布条件。
 
 ## 验证状态
+
+小Y本轮最新验证为2026-11-29第五阶段：当前源码986/986、字面npm test1812/1812（含旧826）、构建与178项模拟provider页面通过，待统一人工验收；证据/命令及限制见[最终报告](docs/xiaoy-agent-final-phase-5.md)。下面按日期保留历史数据，不用旧通过结果替代本轮检查。
 
 2026-11-20 本次产品迁入：基线 337/337，迁入后 346/346（42 文件），生产构建通过；`node tests/browser/product-dev-migration.mjs` 验证 Edge 桌面 1440×900 与移动视口 360×800 的产品流程及保留场景返回，`node tests/architecture/arch11-production-routes.mjs` 的 225 项路由/封面检查通过。浏览器产物保存在忽略目录 `.qa/dev-product-migration/`。本次未验证真实手机和第三方在线模型，不将既有历史测试当作本次结果。
 

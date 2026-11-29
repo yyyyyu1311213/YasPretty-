@@ -14,6 +14,12 @@ const task = (patch = {}) => normalizeTaskState({ schemaVersion: 1, taskId: 'syn
   conditions: { category: '粉底', excludedBrands: ['合成品牌'] }, conditionMeta: {}, ...patch })
 
 describe('phase 3 retrieval relevance and evidence boundaries (0069-D06/D07)', () => {
+  it('repairs held-out H06 action wording without allowing unrelated painting or refused brows', () => {
+    const hit = knowledge.searchKnowledge('眉毛先别说了，我只想学怎么铺底妆', 'beauty_knowledge')
+    expect(hit.entries.map(e => e.id)).toContain('foundation-application-basics')
+    expect(hit.entries.map(e => e.id)).not.toContain('mens-natural-brows')
+    expect(knowledge.searchKnowledge('油画画布怎么铺底', 'beauty_knowledge').entries).toEqual([])
+  })
   it.each(retrievalScenarios.filter((s) => !s.heldout && !s.budgetExpected))('$id $query', (sample) => {
     const result = knowledge.searchKnowledge(sample.query, 'beauty_knowledge')
     const ids = result.entries.map((e) => e.id)

@@ -15,6 +15,10 @@ function next(previous, query, response = answer()) {
 }
 
 describe('小Y任务状态转换', () => {
+  it('does not turn a knowledge discussion exclusion into an excluded brand', () => {
+    const state = next(null, '不要讲眉毛，只问粉底怎么涂', answer({ intent: 'beauty_knowledge', coverage: [{ productIds: [] }] }))
+    expect(state.conditions.excludedBrands).toBeUndefined()
+  })
   it('keeps bounded revisions, condition provenance, and only validated product focus', () => {
     const first = next(null, '我想要通勤柔雾底妆，预算300元')
     const second = next(first, '预算改成200元')
@@ -58,7 +62,8 @@ describe('小Y任务状态转换', () => {
     const updated = next(friend, '预算改成150元，并解释柔雾是什么意思', answer({ intent: 'beauty_knowledge', answer: '柔雾是低反光妆效。', coverage: [{ productIds: [] }] }))
     expect(updated.subject).toBe('other')
     expect(updated.conditions.budget).toBe(150)
-    expect(updated.conditions.finish).toBe('柔雾')
+    // A definition question must not become a new finish preference.
+    expect(updated.conditions.finish).toBeUndefined()
   })
 
   it('rejects unsupported or recursive snapshots without clearing unrelated chat data', () => {

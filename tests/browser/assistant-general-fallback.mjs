@@ -31,7 +31,7 @@ const provider = {
       assert(messages.some(({ content }) => content === '有点烦，陪我聊聊'), 'missing recent context')
       return '刚才你说有点烦，我们可以从最困扰你的那件事聊起。'
     }
-    if (query === '测试回复格式') return '# 普通文本测试\n\n**重点内容**：只显示普通文本。\n- 保留来源编号 [1]\n1. 继续保留顺序。'
+    if (query === '测试回复格式') return '# 普通文本测试\n\n**重点内容**：只显示普通文本。\n- 保留普通文本顺序\n1. 继续保留顺序。'
     return '听起来今天有些累。愿意聊聊发生了什么吗？'
   },
   async search() { throw new Error('Unexpected search for non-timely fallback') },
@@ -67,6 +67,7 @@ try {
       await input.press('Enter')
       const reply = await responsePromise
       const body = await reply.json()
+      await fs.appendFile(path.join(output, 'turns.jsonl'), JSON.stringify({ width, query, status: reply.status(), body }) + '\n')
       assert.equal(reply.status(), expectedStatus, JSON.stringify(body))
       if (expectedIntent) assert.equal(body.intent, expectedIntent, JSON.stringify(body))
       await page.waitForFunction((count) => document.querySelectorAll('.xiaoy-message:not(.loading)').length === count + 2, messageCount)
@@ -77,7 +78,7 @@ try {
       if (expectPlainText) {
         assert(!/(?:\*\*|__|~~|^\s{0,3}#{1,6}\s|^\s*[-*+]\s|^\s*\d+[.)]\s|```)/m.test(last), last)
       }
-      const enabledGuidanceOptions = page.locator('.xiaoy-message.assistant:last-of-type .xiaoy-choice-group button:not([disabled])')
+      const enabledGuidanceOptions = page.locator('.xiaoy-message.assistant:last-of-type .xiaoy-choice-group[aria-label="小Y引导选项"] button:not([disabled])')
       assert.equal(await enabledGuidanceOptions.count() > 0, expectGuidance)
       const geometry = await page.evaluate(() => {
         const chat = document.querySelector('.xiaoy-messages')

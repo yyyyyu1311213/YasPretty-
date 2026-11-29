@@ -9,16 +9,17 @@ function checkAnswer({ answer, answerMode, sources, evidence, intent, query, pro
   const validIds = new Set(products.map((p) => p.id))
   const invalidProduct = ids.some((id) => !validIds.has(id) || !allowed.has(id))
   const invalidName = ['catalog_recommendation', 'product_comparison', 'product_fact'].includes(intent)
-    && products.some((p) => !allowed.has(p.id) && p.name.length > 2 && answer.includes(`${p.brand} ${p.name}`)
-      && !(allowedProducts || []).some((chosen) => `${chosen.brand} ${chosen.name}`.includes(`${p.brand} ${p.name}`)))
+    && products.some((p) => !allowed.has(p.id) && p.name.length > 2 && answer.includes(p.name)
+      && !(allowedProducts || []).some((chosen) => chosen.name.includes(p.name)))
   const invalidCitation = [...String(answer).matchAll(/\[(\d+)\]/g)].some((m) => Number(m[1]) < 1 || Number(m[1]) > sources.length)
   const citedUrls = new Set(sources.map((source) => source.url))
   const inventedUrl = [...String(answer).matchAll(/https?:\/\/[^\s<>()\[\]，。；！？”]+/g)].some(([url]) => !citedUrls.has(url))
   const invalidSource = sources.some((s) => sourceKeys && !sourceKeys.has(sourceKey(s))
     || s.url !== null && (() => { try { return !['https:', 'http:'].includes(new URL(s.url).protocol) } catch { return true } })())
   // Detect a small verifiable exclusion family; this is not a semantic truth oracle.
-  const rejectedLiner = /不(?:想|要|接受|喜欢).{0,4}(?:画)?眼线/.test(query)
-    && /(?:可以|建议|试试|改用|改成|用).{0,12}(?:内眼线|外眼线|眼影.{0,4}眼线)/.test(answer)
+  const actionText = String(answer).replace(/(?:不(?:必|用|需要|建议)?|无需|不要|不能|跳过|省略)[^，。；！？\n]{0,12}?(?:内眼线|外眼线|眼线)/g, '')
+  const rejectedLiner = (/不(?:想|要|接受|喜欢).{0,4}(?:画)?眼线/.test(query) || conditions.rejectedActions?.includes('眼线'))
+    && /(?:可以|建议|试试|改用|改成|用)[^，。；！？\n]{0,12}(?:眼线|内眼线|外眼线|眼影.{0,4}眼线)/.test(actionText)
   const invalid = !String(answer).trim() || invalidProduct || invalidName || invalidCitation || invalidSource || inventedUrl || rejectedLiner
   const issues = [[!String(answer).trim(), 'EMPTY_ANSWER'], [invalidProduct || invalidName, 'INVALID_PRODUCT'],
     [invalidCitation || invalidSource || inventedUrl, 'INVALID_SOURCE'], [rejectedLiner, 'REJECTED_ACTION']].filter(([invalid]) => invalid).map(([, code]) => code)

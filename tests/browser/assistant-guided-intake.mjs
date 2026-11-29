@@ -24,29 +24,28 @@ const browser = await chromium.launch({ headless: true, ...(process.env.YAS_QA_B
 const choice = (label) => ({ label })
 const cases = [
   { name: 'free-mixed', turns: ['推荐个粉底', '不知道自己啥肤质', '鼻子油两边干'], allowed: ['混油皮', '混干皮'], summary: '暂时偏向混合肤质' },
-  { name: 'cushion-skip', turns: ['想买气垫，两百以内', '没注意过', '先跳过'], skipped: true, category: '气垫', budget: 200 },
-  { name: 'known-oily', turns: ['推荐个粉底', '我是油皮'], allowed: ['油皮'] },
-  { name: 'occasional', turns: ['推荐个粉底', '不清楚', '偶尔起皮', '先跳过'], skipped: true },
-  { name: 'direct', turns: ['推荐个粉底', '不清楚', '不用问了，直接推荐'], skipped: true },
-  { name: 'safety', turns: ['推荐个粉底', '不清楚', '现在脸红，还刺痛'], safety: true },
-  { name: 'click-dry', turns: ['推荐个粉底，我不清楚肤质', choice('按需求选择，不区分性别'), choice('不太出油'), choice('经常会')], allowed: ['干皮', '混干皮'] },
-  { name: 'click-oily', turns: ['推荐个粉底，我不清楚肤质', choice('按需求选择，不区分性别'), choice('全脸都容易油')], allowed: ['油皮', '混油皮'] },
-  { name: 'click-mixed', turns: ['推荐个粉底，我不清楚肤质', choice('按需求选择，不区分性别'), choice('主要是额头和鼻子'), choice('经常会')], allowed: ['混油皮', '混干皮'] },
-  { name: 'balanced', turns: ['推荐个粉底，我不清楚肤质', choice('按需求选择，不区分性别'), choice('不太出油'), choice('基本不会')], skipped: true, summary: '较平衡' },
+  { name: 'cushion-skip', turns: ['想买气垫，两百以内，我不清楚肤质', '没注意过', '先跳过'], skipped: true, category: '气垫', budget: 200 },
+  { name: 'known-oily', turns: ['推荐个粉底，我不清楚肤质', '我是油皮'], allowed: ['油皮'] },
+  { name: 'occasional', turns: ['推荐个粉底，我不清楚肤质', '不清楚', '偶尔起皮', '先跳过'], skipped: true },
+  { name: 'direct', turns: ['推荐个粉底，我不清楚肤质', '不清楚', '不用问了，直接推荐'], skipped: true },
+  { name: 'safety', turns: ['推荐个粉底，我不清楚肤质', '不清楚', '现在脸红，还刺痛'], safety: true },
+  { name: 'click-dry', turns: ['推荐个粉底，我不清楚肤质', choice('不太出油'), choice('经常会')], allowed: ['干皮', '混干皮'] },
+  { name: 'click-oily', turns: ['推荐个粉底，我不清楚肤质', choice('全脸都容易油')], allowed: ['油皮', '混油皮'] },
+  { name: 'click-mixed', turns: ['推荐个粉底，我不清楚肤质', choice('主要是额头和鼻子'), choice('经常会')], allowed: ['混油皮', '混干皮'] },
+  { name: 'balanced', turns: ['推荐个粉底，我不清楚肤质', choice('不太出油'), choice('基本不会')], skipped: true, summary: '较平衡' },
   { name: 'knowledge', turns: ['怎么看肤质', choice('主要是额头和鼻子'), choice('经常会')], knowledge: true, summary: '暂时偏向混合肤质' },
-  { name: 'recall-mixed', turns: ['推荐个粉底，预算400元', '不知道自己啥肤质', choice('没注意过，换个问法'),
-    choice('鼻子额头油亮，两颊不明显'), choice('经常会')], allowed: ['混油皮', '混干皮'], budget: 400, summary: '暂时偏向混合肤质', expectedSteps: [1, 2, 3, 4] },
-  { name: 'fifth-dry', turns: ['推荐个粉底，预算500元', '不清楚', '不知道', choice('还是想不起来'),
-    choice('经常会'), choice('很少出油，两颊经常干')], allowed: ['干皮', '混干皮'], budget: 500, summary: '偏向干性肤质', expectedSteps: [1, 2, 3, 4, 5], reloadAtStep: 5 },
+  { name: 'recall-mixed', turns: ['推荐个粉底，预算400元，我不清楚肤质', choice('没注意过，换个问法'),
+    choice('鼻子额头油亮，两颊不明显'), choice('经常会')], allowed: ['混油皮', '混干皮'], budget: 400, summary: '暂时偏向混合肤质', expectedSteps: [1, 2, 3] },
+  { name: 'fifth-dry', turns: ['推荐个粉底，预算500元，我不清楚肤质', '不知道', choice('还是想不起来'),
+    '不知道', choice('常觉得干，笑起来有紧绷感'), choice('很少出油，两颊经常干')], allowed: ['干皮', '混干皮'], budget: 500, summary: '偏向干性肤质', expectedSteps: [1, 2, 3, 4, 5], reloadAtStep: 5 },
   { name: 'fifth-unknown', turns: ['我不知道我的肤质', '不知道', '不知道', '不知道', '不知道', '不知道'],
     knowledge: true, summary: '暂时无法可靠判断肤质', expectedSteps: [1, 2, 3, 4, 5] },
-  { name: 'conflict-resolved', turns: ['推荐个粉底，预算400元，有时候油有时候干', choice('按需求选择，不区分性别'),
-    choice('大部分脸常油，干燥只是偶尔')], allowed: ['油皮', '混油皮'], budget: 400, summary: '偏向油性肤质' },
+  { name: 'conflict-resolved', turns: ['推荐个粉底，预算400元，有时候油有时候干', choice('大部分脸常油，干燥只是偶尔')], allowed: ['油皮', '混油皮'], budget: 400, summary: '偏向油性肤质' },
   { name: 'cheek-recall', turns: ['怎么看肤质', choice('不太出油'), choice('说不清'), choice('常觉得干，笑起来有紧绷感')],
     knowledge: true, summary: '偏向干性肤质' },
-  { name: 'empty-dry', turns: ['推荐个粉底，预算200元', '不清楚', choice('不太出油'), choice('经常会')],
+  { name: 'empty-dry', turns: ['推荐个粉底，预算200元，我不清楚肤质', choice('不太出油'), choice('经常会')],
     empty: true, summary: '偏向干性肤质' },
-  { name: 'purchase-cap', turns: ['推荐个粉底', '不清楚', '不知道', '不知道', '不知道', '不知道'],
+  { name: 'purchase-cap', turns: ['推荐个粉底，我不清楚肤质', '不清楚', '不知道', '不知道', '不知道', '不知道'],
     skipped: true, summary: '暂时无法可靠判断肤质', expectedSteps: [1, 2, 3, 4, 5] },
 ]
 const seededProfile = { skin: '油皮', budget: 1000, finish: '柔雾' }
@@ -110,7 +109,7 @@ try {
       }
       const response = await responsePromise
       final = await response.json()
-      assert.equal(response.status(), 200, JSON.stringify(final))
+      assert.equal(response.status(), 200, `${scenario.name}/${JSON.stringify(turn)}: ${JSON.stringify(final)}`)
       await page.waitForFunction((count) => document.querySelectorAll('.xiaoy-message:not(.loading)').length === count + 2, before)
       await geometry(page, width)
       if (final.guidedQuestion) {
@@ -164,7 +163,7 @@ try {
       'observation replies and choices must not rewrite long-term profile')
     assert.equal(apiRequests.at(-1).profile.skin, '油皮')
     if (!scenario.safety) {
-      const detail = page.locator('.xiaoy-message.assistant').last().locator('details')
+      const detail = page.locator('.xiaoy-message.assistant').last().locator('details').filter({ has: page.locator('summary', { hasText: '观察依据与局限' }) })
       assert.equal(await detail.getAttribute('open'), null)
       await detail.locator('summary').focus()
       await detail.locator('summary').press('Enter')

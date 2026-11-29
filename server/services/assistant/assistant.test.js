@@ -147,8 +147,8 @@ describe('AI-R01 server orchestration', () => {
 
     const occasional = '我想选底妆，偶尔起皮'
     const next = await api.answer({ query: occasional, messages: [{ id: 'welcome', role: 'assistant', content: '先说需求' }] })
-    expect(next.guidedQuestion).toBeUndefined()
-    expect(next.intent).not.toBe('clarification')
+    expect(next.guidedQuestion.step).toBe(1)
+    expect(next.intent).toBe('clarification')
     expect(next.answer).not.toContain('请先告诉我你的肤质')
     expect(next.taskState.conditions.skinValues).toBeUndefined()
   })

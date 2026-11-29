@@ -18,7 +18,10 @@ export function readJsonValue(key, fallback) {
 }
 
 export function writeVersioned(key, value) {
+  const existing = readJsonValue(key, null)
+  if (existing?.version !== undefined && existing.version !== STORAGE_VERSION) return false
   writeJson(key, { version: STORAGE_VERSION, value })
+  return true
 }
 
 export function writeJson(key, value) {
@@ -32,5 +35,8 @@ export function readTaskState(key, fallback = null) {
 }
 
 export function writeTaskState(key, value) {
+  const existing = readJsonValue(key, null)
+  if (existing?.version !== undefined && existing.version !== TASK_STATE_STORAGE_VERSION) return false
   writeJson(key, { version: TASK_STATE_STORAGE_VERSION, value })
+  return true
 }

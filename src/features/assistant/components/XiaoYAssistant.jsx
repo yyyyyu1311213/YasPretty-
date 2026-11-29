@@ -42,7 +42,7 @@ export default function XiaoYAssistant({ onOpenProduct }) {
         </div>
         <div className="xiaoy-heading-actions">
           <span className={`xiaoy-mode ${mode}`}>{mode === 'weather' ? '天气数据' : mode === 'web' ? '联网思考' : mode === 'knowledge' ? activeModel ? `${activeModel} · 知识库` : '知识库参考' : mode === 'ai' ? activeModel || 'AI 对话' : mode === 'local' ? '资料库推荐' : mode === 'tool' ? '实时工具' : mode === 'error' ? '连接异常' : '已就绪'}</span>
-          <button onClick={resetConversation} disabled={busy} aria-label="重新开始" title="重新开始"><RefreshCw size={18} /></button>
+          <button onClick={resetConversation} aria-label="重新开始" title="重新开始"><RefreshCw size={18} /></button>
         </div>
       </div>
 

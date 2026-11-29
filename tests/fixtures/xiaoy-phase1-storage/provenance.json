@@ -1,0 +1,9 @@
+{
+  "commit": "248b525aabdee558445ad59a2073c84d5ff498b0",
+  "path": "src/lib/storage/",
+  "sha256": {
+    "storageClient.js": "3f873a715102c61eaaec9706aaf1c45d12289e0a92eddd1eb97e0a92819d69ac",
+    "storageKeys.js": "5651532fedf86427008b4ad589ceec331419859088a4cd2bfe5c9bb4eb1661da",
+    "migrations.js": "ba6c2670958853bdac6b3697f661ffe5f67f3af5f493275f0b346286f8397248"
+  }
+}

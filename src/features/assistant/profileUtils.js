@@ -40,12 +40,15 @@ export function extractRequestConditions(text, current = {}) {
   if (category) conditions.category = category === '粉底' ? '粉底液'
     : ['眉笔', '眉粉', '眉胶'].includes(category) ? '眉妆'
       : ['修容粉', '修容膏'].includes(category) ? '修容' : category
-  const skin = text.match(/(?:适合|给|为|推荐(?:一款|一个)?)\s*(混油皮|混干皮|敏感肌|油皮|干皮)/)?.[1]
+  const skin = text.match(/(?:适合|给(?:我)?|为|推荐(?:一款|一个)?|(?:朋友|她|他)(?:是|的肤质是))\s*(混油皮|混干皮|敏感肌|油皮|干皮)/)?.[1]
   if (skin) conditions.skin = skin
   const dailySkin = dailySkinCondition(text)
   const explicitSkin = readSkinObservation(text).explicit
-  if (explicitSkin && !conditions.skin && !conditions.skinValues?.length) {
+  if (explicitSkin) {
     conditions.skin = explicitSkin
+    delete conditions.skinValues
+    delete conditions.skinLabel
+    delete conditions.skinSkipped
   } else if (dailySkin) {
     delete conditions.skin
     conditions.skinValues = dailySkin.values

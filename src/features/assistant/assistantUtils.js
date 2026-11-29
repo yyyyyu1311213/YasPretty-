@@ -17,7 +17,7 @@ function brandMatches(left, right) {
   return Boolean(a && a === normalizeBrand(right))
 }
 
-function exclusionsFor(text, inherited = []) {
+export function exclusionsFor(text, inherited = []) {
   let excluded = [...new Set(inherited)]
   for (const product of products) {
     const aliases = [product.brand, ...(normalizeBrand(product.brand) === '雅诗兰黛' ? ['雅诗兰黛', 'Estée Lauder', 'Estee Lauder'] : [])]
@@ -115,7 +115,7 @@ export function recommendProducts(profile, text) {
 }
 
 export function localReply(text, profile, requestConditions = {}) {
-  profile = { ...extractRequestConditions(text, profile), ...requestConditions }
+  profile = extractRequestConditions(text, { ...profile, ...requestConditions })
   if (requestConditions.skinValues || requestConditions.skinSkipped) delete profile.skin
   if (isBaseSelection(text) && isSkinSkip(text) && !profile.skin) profile.skinSkipped = true
   if (/^(你好|嗨|hello|hi)[！!。\s]*$/i.test(text)) {

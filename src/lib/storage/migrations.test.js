@@ -40,7 +40,7 @@ describe('小Y旧数据迁移', () => {
     expect(storage.removeItem).not.toHaveBeenCalled()
   })
 
-  it.each(['{broken', 'null', '{"version":2,"value":{}}', '{"version":"1","value":{}}', '{"version":1}'])('tries legacy data when the current envelope is unusable: %s', (raw) => {
+  it.each(['{broken', 'null', '{"version":1}'])('tries legacy data when the current envelope is unusable: %s', (raw) => {
     values.set(PROFILE_KEY, raw)
     values.set(LEGACY_PROFILE_KEY, JSON.stringify({ skin: '干皮' }))
     expect(readVersioned(PROFILE_KEY, LEGACY_PROFILE_KEY, {})).toEqual({ skin: '干皮' })
@@ -81,4 +81,14 @@ describe('小Y旧数据迁移', () => {
     expect(readVersioned(PROFILE_KEY, LEGACY_PROFILE_KEY, {})).toEqual({ skin: '干皮' })
     expect(storage.removeItem).toHaveBeenCalledTimes(1)
   })
+})
+
+// Unknown versions are not an invitation to overwrite either copy during migration.
+it.each([2, '1'])('preserves unknown envelope %s and its legacy record', (version) => {
+  const entries = new Map([['current', JSON.stringify({ version, value: {} })], ['legacy', JSON.stringify({ skin: '干皮' })]])
+  const before = [...entries]
+  vi.stubGlobal('localStorage', { getItem: k => entries.get(k), setItem: (k,v) => entries.set(k,v), removeItem: k => entries.delete(k) })
+  expect(readVersioned('current', 'legacy', {})).toEqual({})
+  expect([...entries]).toEqual(before)
+  vi.unstubAllGlobals()
 })

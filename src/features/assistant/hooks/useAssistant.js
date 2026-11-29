@@ -1,12 +1,15 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { clearAssistantTaskState, clearLegacyCredentials } from '../../../lib/storage/clearUserData'
+import { clearAssistantConversation, clearLegacyCredentials } from '../../../lib/storage/clearUserData'
 import { readVersioned } from '../../../lib/storage/migrations'
 import { readTaskState, writeTaskState, writeVersioned } from '../../../lib/storage/storageClient'
 import { LEGACY_MESSAGES_KEY, LEGACY_PROFILE_KEY, MESSAGES_KEY, PROFILE_KEY, TASK_STATE_KEY } from '../../../lib/storage/storageKeys'
 import { requestAssistant } from '../assistantApi'
-import { cleanErrorMessage, extractProfile, localMakeupReply, localReply } from '../assistantUtils'
+import { cleanErrorMessage, exclusionsFor, extractProfile, localMakeupReply, localReply } from '../assistantUtils'
 import { canRecommendOffline, detectIntent, needsOnlineResearch } from '../intentUtils'
 import { beginnerFollowup, readBeginnerContext } from '../beginnerContext'
+import { products } from '../../../data/products'
+import { extractRequestConditions } from '../profileUtils.js'
+import { prepareTaskContext, isConditionCorrection } from '../task-context.js'
 import { normalizeTaskState, transitionTaskState } from '../task-state.js'
 import { assessSkin, readSkinObservation, observationFromChoice, skinConditions, skinConversationContext,
   skinObservationFromQuestion, skinQuestionSpec, needsBaseSkinGuidance, isSkinQuestion, isSkinUncertain, isSkinSkip,
@@ -31,6 +34,7 @@ function createMessage(role, content, productIds = [], sources = [], question = 
     ...(beginnerContext ? { beginnerContext } : {}),
     ...(metadata.intent ? { intent: metadata.intent } : {}),
     ...(metadata.answerMode ? { answerMode: metadata.answerMode } : {}),
+    ...(metadata.knowledgeEvidence ? { knowledgeEvidence: metadata.knowledgeEvidence } : {}),
     ...(metadata.coverage ? { coverage: metadata.coverage } : {}),
     ...(metadata.dialogueDecision ? { dialogueDecision: metadata.dialogueDecision } : {}),
     ...(metadata.focusProducts?.length ? { focusProducts: metadata.focusProducts } : {}),
@@ -42,7 +46,7 @@ function createMessage(role, content, productIds = [], sources = [], question = 
 function readConversation() {
   const saved = readVersioned(MESSAGES_KEY, LEGACY_MESSAGES_KEY, [welcomeMessage])
   if (!Array.isArray(saved) || !saved.length) return [welcomeMessage]
-  return saved.map((message) => {
+  return saved.filter((message) => message && ['user', 'assistant'].includes(message.role) && typeof message.content === 'string').map((message) => {
     if (message?.id === 'welcome') return welcomeMessage
     return message
   })
@@ -50,7 +54,7 @@ function readConversation() {
 
 export function useAssistant() {
   const [messages, setMessages] = useState(readConversation)
-  const [profile, setProfile] = useState(() => readVersioned(PROFILE_KEY, LEGACY_PROFILE_KEY, {}))
+  const [profile, setProfile] = useState(() => { const value = readVersioned(PROFILE_KEY, LEGACY_PROFILE_KEY, {}); return value && typeof value === 'object' && !Array.isArray(value) ? value : {} })
   const [input, setInput] = useState('')
   const [busy, setBusy] = useState(false)
   const [mode, setMode] = useState('ready')
@@ -103,14 +107,15 @@ export function useAssistant() {
     const requestContext = { attemptId, sessionId: sessionRef.current, revision: taskState?.revision || 0 }
     requestRef.current = requestContext
     const isCurrentAttempt = () => requestRef.current?.attemptId === attemptId
-    const context = skinConversationContext(history)
+    const prepared = prepareTaskContext(taskState, text, history, profile)
+    const context = skinConversationContext(prepared.messages)
     const choice = selectedValue || skinChoiceFromReply(text, context?.question)
     const hasObservation = Object.keys(readSkinObservation(text)).length > 0
     const skinTurn = context && !leavesSkinGuidance(text) && (isSkinQuestion(context.question)
       || (choice && context.baseSelection) || isSkinUncertain(text) || isSkinSkip(text) || asksSkinGuidance(text) || hasObservation)
     const guidedTurn = activeQuestion?.question?.flowId === 'xiaoy-guided-intake-v1' && !leavesSkinGuidance(text)
     const beginnerTurn = Boolean(beginnerFollowup(text) && readBeginnerContext(history))
-    const otherSubject = taskState?.subject === 'other' || /帮(?:我)?(?:朋友|同事|家人|别人)|给(?:朋友|同事|家人|别人)/.test(text)
+    const otherSubject = prepared.subject === 'other'
     const explicitSkin = Boolean(readSkinObservation(text).explicit)
     const keepProfile = selectedValue || guidedTurn || beginnerTurn || (skinTurn && !explicitSkin)
     const nextProfile = otherSubject ? {} : keepProfile ? profile : extractProfile(text, profile)
@@ -127,7 +132,7 @@ export function useAssistant() {
       if (activeQuestion?.question) completedQuestionsRef.current.add(activeQuestion.id)
       setMessages((current) => [...current, createMessage('assistant', result.text, result.productIds, result.sources, result.question,
         result.knowledgeEvidence?.some(({ id }) => id === 'self-reported-skin-type'), result.beginnerContext,
-        { intent: result.intent, answerMode: result.answerMode, coverage: result.coverage, dialogueDecision: result.dialogueDecision, focusProducts: result.taskState?.focusProducts || result.productIds,
+        { knowledgeEvidence: result.knowledgeEvidence, intent: result.intent, answerMode: result.answerMode, coverage: result.coverage, dialogueDecision: result.dialogueDecision, focusProducts: result.taskState?.focusProducts || result.productIds,
           traceId: result.traceId, requestId: result.requestId })])
       setTaskState(result.taskState || transitionTaskState(taskState, { query: selectedValue || text, response: result }))
       setMode(result.answerMode === 'local' ? result.intent && result.intent !== 'catalog_recommendation' ? 'ready' : 'local'
@@ -137,6 +142,7 @@ export function useAssistant() {
       setActiveModel(result.model)
     } catch (error) {
       if (!isCurrentAttempt()) return
+      if (prepared.switched || prepared.ended) setTaskState(prepared.taskState)
       // A failed attempt must not advance the accepted task revision. The
       // confirmed snapshot remains available for a distinct retry attempt.
       // These rules run only after transport/service failure; online intent belongs to the server.
@@ -144,23 +150,34 @@ export function useAssistant() {
         : readSkinObservation(text, skinObservationFromQuestion(context?.question))
       const progress = skinTurn ? advanceSkinObservation(context.question, choice || text) : null
       const assessment = progress?.assessment || (skinTurn ? assessSkin(observation, isSkinSkip(text) || choice === 'route-direct') : null)
-      const skinChoice = assessment ? { ...skinConditions(assessment), sensitive: assessment.sensitive || profile.skin === '敏感肌' } : null
+      const skinChoice = assessment ? { ...skinConditions(assessment), sensitive: assessment.sensitive || nextProfile.skin === '敏感肌' } : null
       const fallbackQuery = progress?.initialQuery || (skinTurn ? context.initialQuery : text)
-      const needsInitialSkin = !context && needsBaseSkinGuidance(text, nextProfile)
-      const intent = detectIntent(fallbackQuery)
+      const needsInitialSkin = !context && needsBaseSkinGuidance(text, { ...nextProfile, ...prepared.taskState?.conditions })
+      const intent = prepared.taskState?.goal?.intent === 'catalog_recommendation' && isConditionCorrection(text) ? 'catalog_recommendation' : detectIntent(fallbackQuery)
       const errorMessage = cleanErrorMessage(error.message)
       const offline = globalThis.navigator?.onLine === false || error instanceof TypeError
       const reason = offline ? '网络不可用' : '智能服务当前不可用'
       const failedMessage = (...args) => ({ ...createMessage(...args),
         ...(/^trace-[a-f0-9-]{36}$/.test(error.traceId || '') ? { traceId: error.traceId } : {}),
         ...(error.requestId ? { requestId: error.requestId } : {}) })
-      if (/红肿|刺痛|破损|皮肤破|明显不适/.test(text)) {
+      const acceptLocal = (message, taskConditions = {}) => {
+        setTaskState(transitionTaskState(prepared.taskState, { prepared: true, query: text, validProductIds: products.map(p => p.id),
+          response: { intent, answerMode: message.question ? 'clarification' : 'local', answer: message.content,
+            guidedQuestion: message.question, taskConditions, coverage: [{ status: 'answered', productIds: message.productIds }] } }))
+        return message
+      }
+      if (prepared.ended) {
+        const message = acceptLocal(failedMessage('assistant', '好的，这个流程已结束。可以直接提出新的问题。'))
+        setMessages(current => [...current, message])
+        setMode('ready')
+      } else if (/红肿|刺痛|破损|皮肤破|明显不适/.test(text)) {
         setMessages((current) => [...current, failedMessage('assistant', '先停止使用让你不适的产品，并咨询合格专业人员。现在有明显不适，先暂停上妆和产品推荐。')])
         setMode('ready')
       } else if (needsInitialSkin) {
         const spec = skinQuestionSpec('oil')
         const question = { flowId: 'xiaoy-guided-intake-v1', step: 1, route: 'general', selections: [], initialQuery: text, options: spec.options }
-        setMessages((current) => [...current, failedMessage('assistant', `${reason}，已降级为本地肤质引导，暂未推荐产品。${spec.answer}`, [], [], question, true)])
+        const message = acceptLocal(failedMessage('assistant', `${reason}，已降级为本地肤质引导，暂未推荐产品。${spec.answer}`, [], [], question, true))
+        setMessages((current) => [...current, message])
         setMode('local')
       } else if (intent === 'clarification') {
         setMessages((current) => [...current, failedMessage('assistant', '只知道性别还无法判断你想解决什么问题，我也不会按性别直接挑产品。你可以告诉我想了解的品类或遇到的具体问题。')])
@@ -171,15 +188,18 @@ export function useAssistant() {
         setMessages((current) => [...current, failed])
         setMode('error')
       } else if (progress?.question) {
-        setMessages((current) => [...current, failedMessage('assistant', `${reason}，可以继续本地观察。\n\n${progress.answer}`, [], [], progress.question, true)])
+        const message = acceptLocal(failedMessage('assistant', `${reason}，可以继续本地观察。\n\n${progress.answer}`, [], [], progress.question, true))
+        setMessages((current) => [...current, message])
         setMode('local')
       } else if (skinTurn && !context.baseSelection) {
         setMessages((current) => [...current, failedMessage('assistant', `${reason}。${assessment.summary}`, [], [], undefined, true)])
         setMode('local')
-      } else if ((intent === 'catalog_recommendation' && canRecommendOffline(fallbackQuery)) || skinTurn && context.baseSelection || intent === 'greeting_help' || intent === 'makeup_plan') {
-        const taskConditions = taskState?.subject === 'other' ? {} : taskState?.conditions || {}
+      } else if ((intent === 'catalog_recommendation' && (canRecommendOffline(fallbackQuery) || prepared.taskState?.goal?.category)) || skinTurn && context.baseSelection || intent === 'greeting_help' || intent === 'makeup_plan') {
+        const taskConditions = extractRequestConditions(text, prepared.taskState?.conditions || {})
+        taskConditions.excludedBrands = exclusionsFor(text, taskConditions.excludedBrands || [])
         const result = intent === 'makeup_plan' ? localMakeupReply(fallbackQuery, nextProfile) : localReply(fallbackQuery, nextProfile, { ...taskConditions, ...skinChoice })
-        setMessages((current) => [...current, failedMessage('assistant', `${reason}，已降级为浏览器本地基础建议。\n\n${assessment ? `${assessment.summary}\n\n` : ''}${result.text}`, result.products.map((p) => p.id), [], undefined, Boolean(assessment))])
+        const message = acceptLocal(failedMessage('assistant', `${reason}，已降级为浏览器本地基础建议。\n\n${assessment ? `${assessment.summary}\n\n` : ''}${result.text}`, result.products.map((p) => p.id), [], undefined, Boolean(assessment)), { ...taskConditions, ...skinChoice })
+        setMessages((current) => [...current, message])
         setMode('local')
       } else {
         const message = error.code === 'WEATHER_PROVIDER_UNAVAILABLE'
@@ -187,7 +207,9 @@ export function useAssistant() {
           : needsOnlineResearch(text, intent)
             ? `联网检索当前不可用：${errorMessage}。我不会用未经检索的信息冒充实时结果；你仍可询问不依赖实时信息的站内产品推荐。`
             : `智能服务当前不可用：${errorMessage}。站内产品浏览和本地推荐仍可正常使用。`
-        setMessages((current) => [...current, failedMessage('assistant', message)])
+        const failed = failedMessage('assistant', message)
+        failed.retry = { text, selectedValue, questionId: activeQuestion?.id, kind: 'followup' }
+        setMessages((current) => [...current, failed])
         setMode('error')
       }
       setActiveModel('')
@@ -212,7 +234,7 @@ export function useAssistant() {
     sessionRef.current = `session-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`
     requestRef.current = null
     sendLockRef.current = false
-    clearAssistantTaskState()
+    clearAssistantConversation()
     completedQuestionsRef.current.clear()
     setMessages([welcomeMessage])
     setProfile({})

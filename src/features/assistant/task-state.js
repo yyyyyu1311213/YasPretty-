@@ -1,3 +1,4 @@
+import { normalizeContinuation, prepareTaskContext, isTaskEnd, taskSubject } from './task-context.js'
 export const TASK_STATE_VERSION = 1
 const MAX_TEXT = 240
 const MAX_LIST = 12
@@ -51,7 +52,7 @@ export function normalizeTaskState(value, validProductIds = null) {
     }
   }
   return { schemaVersion: TASK_STATE_VERSION, taskId: boundedText(value.taskId, 80), revision: value.revision,
-    status: value.status, subject: value.subject, goal, conditions, conditionMeta, focusProducts, pending, progress, suspended }
+    status: value.status, subject: value.subject, goal, conditions, conditionMeta, focusProducts, pending, progress, continuation: normalizeContinuation(value.continuation), suspended }
 }
 
 function extractConditionUpdate(text, revision) {
@@ -80,31 +81,29 @@ function extractConditionUpdate(text, revision) {
   return { update, meta }
 }
 
-export function transitionTaskState(previousValue, { query, response, validProductIds = [], now = Date.now() } = {}) {
+export function transitionTaskState(previousValue, { query, response, validProductIds = [], now = Date.now(), prepared = false } = {}) {
   const previous = normalizeTaskState(previousValue, validProductIds)
   const text = boundedText(query, 2000)
   const revision = (previous?.revision || 0) + 1
-  const resume = /回到刚才|继续刚才|恢复(?:推荐|任务)/.test(text) && previous?.suspended
-  if (resume) return { ...previous.suspended, revision, status: 'active', suspended: null }
-  const explicitPause = /先不聊这个|先不说这个|暂停一下|换个话题|换个问题/.test(text)
-  const explicitEnd = /结束(?:这个)?(?:任务|流程)|不用继续了|到这里就好/.test(text)
-  const other = /帮(?:我)?(?:朋友|同事|家人|别人)|给(?:朋友|同事|家人|别人)/.test(text)
-  const update = extractConditionUpdate(text, revision)
+  const context = prepared ? { taskState: previous } : prepareTaskContext(previous, text)
   const intent = response?.intent || ''
-  const topicSwitch = explicitPause || explicitEnd || (previous && intent === 'external_question'
-    && /天气|新闻|电脑|手机|API|历史|数学|旅游/.test(text))
-  let base
-  if (topicSwitch && previous) {
-    const { suspended: ignored, ...previousTask } = previous
-    const suspended = previousTask
-    base = { schemaVersion: TASK_STATE_VERSION, taskId: `task-${now}-${Math.random().toString(36).slice(2, 8)}`, revision,
-      status: explicitEnd ? 'completed' : explicitPause ? 'paused' : 'active', subject: 'unknown', goal: { intent: '', category: '' }, conditions: {}, conditionMeta: {},
-      focusProducts: [], pending: null, progress: { flow: '', step: 0, completed: [] }, suspended }
-    if (explicitPause || explicitEnd) return base
-  } else base = previous || { schemaVersion: TASK_STATE_VERSION, taskId: `task-${now}-${Math.random().toString(36).slice(2, 8)}`, revision: 0,
+  const explicitEnd = isTaskEnd(text)
+  const base = context.taskState || { schemaVersion: TASK_STATE_VERSION, taskId: `task-${now}-${Math.random().toString(36).slice(2, 8)}`, revision: 0,
     status: 'active', subject: 'unknown', goal: { intent: '', category: '' }, conditions: {}, conditionMeta: {}, focusProducts: [], pending: null,
-    progress: { flow: '', step: 0, completed: [] }, suspended: null }
+    progress: { flow: '', step: 0, completed: [] }, continuation: null, suspended: null }
+  const conditionText = text.replace(/(?:，|,|；|;)\s*并?(?:请)?(?:解释|说明|讲讲|告诉我).+$/, '').replace(/^.*(?:什么是|是什么意思|为什么|原理).*$/, '')
+  const update = extractConditionUpdate(base.goal.intent === 'catalog_recommendation' && ['beauty_knowledge', 'external_question'].includes(intent) && !/^(?:预算|妆效|场景|肤质|排除)/.test(text) ? '' : conditionText, revision)
+  // Discussion exclusions are not brand names. Catalog parsing below supplies
+  // canonical brands; keep knowledge-only exclusions out of product filters.
+  if (intent !== 'catalog_recommendation' && base.goal.intent !== 'catalog_recommendation') {
+    delete update.update.excludedBrands
+    delete update.update.removeExcludedBrand
+    delete update.meta.excludedBrands
+  }
+  if (/不(?:想|要|接受|喜欢).{0,4}(?:画)?眼线/.test(text)) update.update.rejectedActions = ['眼线']
+  else if (/现在(?:想|要)画眼线|取消(?:眼线)?排除/.test(text)) update.update.rejectedActions = []
   const conditions = { ...base.conditions }
+  if (update.update.skin) { delete conditions.skinValues; delete conditions.skinLabel; delete conditions.skinSkipped }
   const conditionMeta = { ...base.conditionMeta }
   if (update.update.removeExcludedBrand) {
     conditions.excludedBrands = (conditions.excludedBrands || []).filter((item) => item !== update.update.removeExcludedBrand)
@@ -114,7 +113,11 @@ export function transitionTaskState(previousValue, { query, response, validProdu
     if (key === 'removeExcludedBrand') continue
     conditions[key] = key === 'excludedBrands' && !update.update.removeExcludedBrand
       ? [...new Set([...(conditions[key] || []), ...value])] : value
-    conditionMeta[key] = update.meta[key]
+    conditionMeta[key] = update.meta[key] || { source: 'explicit', scope: 'task', modifiedRevision: revision }
+  }
+  if (response?.taskConditions?.skinSkipped || response?.taskConditions?.skinValues?.length) {
+    delete conditions.skin
+    delete conditionMeta.skin
   }
   for (const [key, value] of Object.entries(response?.taskConditions || {})) {
     if (value === undefined) continue
@@ -128,18 +131,19 @@ export function transitionTaskState(previousValue, { query, response, validProdu
   const focusProducts = acceptedProducts.length ? acceptedProducts : base.focusProducts
   const question = failed ? null : response?.guidedQuestion
   const beginner = failed ? null : response?.beginnerContext
-  const nextStatus = failed ? base.status : response?.answerMode === 'clarification' && question ? 'awaiting_input'
+  const nextStatus = explicitEnd ? 'completed' : failed ? base.status : response?.answerMode === 'clarification' && question ? 'awaiting_input'
     : explicitEnd ? 'completed' : /先不聊|暂停/.test(text) ? 'paused' : 'active'
   return { schemaVersion: TASK_STATE_VERSION, taskId: base.taskId, revision, status: nextStatus,
-    subject: other ? 'other' : /我(?:的|是|想|要)|给我/.test(text) ? 'self' : base.subject,
-    goal: { intent: intent || base.goal.intent, category: update.update.category || conditions.category || base.goal.category }, conditions, conditionMeta, focusProducts,
-    pending: failed ? base.pending : question ? { kind: 'guided', prompt: (response.answer || '').slice(0, 200), awaiting: true }
-      : null,
+    subject: taskSubject(text, base.subject),
+    goal: { intent: explicitEnd ? '' : question?.initialQuery && /推荐|选.*(?:粉底|底妆)/.test(question.initialQuery) ? 'catalog_recommendation' : base.goal.intent && ['beauty_knowledge', 'external_question', 'clarification'].includes(intent) ? base.goal.intent : intent || base.goal.intent, category: update.update.category || conditions.category || base.goal.category }, conditions, conditionMeta, focusProducts,
+    pending: explicitEnd ? null : failed ? base.pending : question ? { kind: 'guided', prompt: (response.answer || '').slice(0, 200), awaiting: true }
+      : beginner || intent === 'catalog_recommendation' ? null : base.pending,
+    continuation: explicitEnd ? null : normalizeContinuation(question ? { question } : beginner ? { beginnerContext: beginner } : intent === 'catalog_recommendation' ? null : base.continuation),
     progress: failed ? base.progress : beginner ? { flow: 'beginner', step: ['base','brow','eye-lip','daily','color','finish','done'].indexOf(beginner.lastStep) + 1,
       completed: ['base','brow','eye-lip','daily','color','finish'].slice(0, ['base','brow','eye-lip','daily','color','finish','done'].indexOf(beginner.lastStep)) }
     : question ? { ...base.progress, flow: 'guided-intake', step: question.step }
       : base.progress.flow === 'guided-intake' && (conditions.skinValues?.length || conditions.skinSkipped)
         ? { flow: '', step: 0, completed: [...new Set([...base.progress.completed, 'skin-observation'])].slice(-8) }
         : base.progress,
-    suspended: base.suspended || null }
+    suspended: explicitEnd ? null : base.suspended || null }
 }

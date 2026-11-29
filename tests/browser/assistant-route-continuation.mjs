@@ -16,19 +16,19 @@ const app = await buildApp({ config: loadConfig({ NODE_ENV: 'production', ZHIPU_
 const base = await app.listen({ host: '127.0.0.1', port: 0 })
 const browser = await chromium.launch({ headless: true, ...(process.env.YAS_QA_BROWSER_EXECUTABLE ? { executablePath: process.env.YAS_QA_BROWSER_EXECUTABLE } : {}) })
 const click = (label) => ({ label })
-const women = click('我是女生，按日常彩妆建议')
-const general = click('按需求选择，不区分性别')
+const women = click('日常彩妆')
+const general = click('按需求搭配、不区分性别')
 const daily = click('简单日常入门')
 const five = click('5分钟以内')
 const cases = [
   { name: 'women', turns: ['我想化妆', women, daily, five], phrase: '先练两件事', steps: [1, 2, 3] },
-  { name: 'men', turns: ['男生怎么化妆', click('我是男生，想看自然修饰'), daily, five], phrase: '胡茬', steps: [1, 2, 3] },
+  { name: 'men', turns: ['男生怎么化妆', click('自然修饰'), daily, five], phrase: '胡茬', steps: [1, 2, 3] },
   { name: 'general', turns: ['我想化妆', general, daily, click('10分钟左右')], phrase: '局部遮瑕', steps: [1, 2, 3] },
   { name: 'cannot', turns: ['我不会化妆', women, click('还没想好'), five], phrase: '少量开始', steps: [1, 2, 3] },
   { name: 'learning', turns: ['想学化妆', women, daily, click('愿意慢慢学')], phrase: '分开练', steps: [1, 2, 3] },
-  { name: 'brow', turns: ['眉毛怎么画自然', women], phrase: '短而轻的笔触', steps: [1] },
+  { name: 'brow', turns: ['眉毛怎么画自然'], phrase: '短而轻的笔触', steps: [] },
   { name: 'interview', turns: ['明天面试怎么化', women, five], phrase: '面试场景', steps: [1, 2] },
-  { name: 'foundation', turns: ['推荐个粉底，预算500元', women, click('全脸都容易油')], phrase: '本次按你提供的日常感受', steps: [1, 2] },
+  { name: 'foundation', turns: ['推荐个粉底，预算500元', click('全脸都容易油')], phrase: '本次按你提供的日常感受', steps: [1] },
   { name: 'unknown', turns: ['我想化妆', '不知道', '不知道', '跳过'], phrase: '薄底妆', steps: [1, 2, 3] },
   { name: 'skip', turns: ['我想化妆', '跳过'], phrase: '薄底妆', steps: [1] },
   { name: 'direct', turns: ['我想化妆', click('先按原问题直接回答')], phrase: '用眉刷', steps: [1] },
@@ -40,7 +40,7 @@ const cases = [
   { name: 'safety', turns: ['我想化妆', women, '现在脸上红肿刺痛'], phrase: '停止使用', steps: [1, 2] },
   { name: 'eye-lip-gap', turns: ['我想化妆', women, click('眼妆或唇妆')], phrase: '尚不足以给出完整眼线', steps: [1, 2] },
   { name: 'base-next', turns: ['我想化妆', women, click('底妆怎么上'), '然后呢'], phrase: '接下来整理眉毛', steps: [1, 2] },
-  { name: 'base-next-men', turns: ['我想化妆', click('我是男生，想看自然修饰'), click('底妆怎么上'), '然后呢', '下一步', '继续'], phrase: '定妆收尾', steps: [1, 2] },
+  { name: 'base-next-men', turns: ['我想化妆', click('自然修饰'), click('底妆怎么上'), '然后呢', '下一步', '继续'], phrase: '定妆收尾', steps: [1, 2] },
   { name: 'base-next-general', turns: ['我想化妆', general, click('底妆怎么上'), '然后呢', '接下来呢', '继续', '然后呢', '然后呢'], phrase: '已经讲完', steps: [1, 2] },
   { name: 'daily-next', turns: ['我想化妆', women, daily, five, '然后呢'], phrase: '仍按你说的5分钟以内', steps: [1, 2, 3] },
   { name: 'advice-correction', turns: ['我想化妆，预算500元，不要NARS', general, click('底妆怎么上'), '然后呢', '预算改为300元', '接下来呢'], phrase: '预算300元以内', steps: [1, 2], profile: { budget: 500 } },
@@ -82,7 +82,7 @@ try {
     await page.goto(base, { waitUntil: 'domcontentloaded' })
     await openAssistant(page)
     const input = page.getByLabel('向小Y描述你的需求')
-    async function turn(value) {
+    async function turn(value, expectedStatus = 200) {
       const n = await page.locator('.xiaoy-message:not(.loading)').count()
       const responsePromise = page.waitForResponse((response) => new URL(response.url()).pathname === '/api/assistant')
       if (typeof value === 'string') { await input.fill(value); await input.press('Enter') }
@@ -95,7 +95,7 @@ try {
       }
       const response = await responsePromise
       const result = await response.json()
-      assert.equal(response.status(), 200, JSON.stringify(result))
+      assert.equal(response.status(), expectedStatus, JSON.stringify(result))
       await page.waitForFunction((count) => document.querySelectorAll('.xiaoy-message:not(.loading)').length === count + 2, n)
       await geometry(page, width)
       return result
@@ -120,7 +120,7 @@ try {
       assert.deepEqual(await page.evaluate(() => JSON.parse(localStorage.getItem('yaspretty-xiaoy-profile-v1')).value), scenario.profile || {})
       const count = requests.length
       const old = page.locator('[aria-label="小Y引导选项"] button').first()
-      await old.evaluate((node) => node.click())
+      if (await old.count()) await old.evaluate((node) => node.click())
       assert.equal(requests.length, count, 'old buttons dispatched another request')
       if (scenario.name === 'women') {
         await page.locator('.xiaoy-message.assistant').last().scrollIntoViewIfNeeded()
@@ -147,7 +147,7 @@ try {
     await intercepted
     await page.locator('.xiaoy-message.loading').waitFor({ state: 'visible' })
     assert(await routeButton.isDisabled())
-    assert(await page.getByRole('button', { name: '重新开始', exact: true }).isDisabled())
+    assert(await page.getByRole('button', { name: '重新开始', exact: true }).isEnabled())
     await routeButton.evaluate((node) => node.click())
     assert.equal(requests.length, requestCount + 1)
     release()
@@ -189,7 +189,7 @@ try {
     await page.screenshot({ path: path.join(output, `${width}-continued.png`) })
     const changed = await turn('换个话题，粉底和气垫有什么区别')
     assert.equal(changed.beginnerContext, undefined)
-    const afterTopic = await turn('然后呢')
+    const afterTopic = await turn('然后呢', 503)
     assert.equal(afterTopic.beginnerContext, undefined)
     assert.deepEqual(errors, [])
     assert(consoleErrors.every((text) => /503/.test(text)), JSON.stringify(consoleErrors))

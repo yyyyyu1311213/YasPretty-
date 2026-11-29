@@ -15,7 +15,7 @@ function productNameVariants(product) {
   const chinese = name.replace(/[a-zA-Z\s]+/g, '')
   return [...new Set([name, ...(chinese && chinese !== name && /\p{Script=Han}/u.test(chinese) ? [chinese] : [])])]
 }
-const referencePattern = /后一款|前一款|第[一二三123]款|上一款|这款|那款|这个|它/
+const referencePattern = /后一款|前一款|第[一二三123](?:款|个)|上一款|这款|那款|这个|它/
 const genericName = /^(?:粉底液?|气垫|遮瑕液?|散粉|眉粉|腮红|睫毛膏|眼影|口红|唇膏)$/
 const categoryNames = {
   粉底液: ['粉底液', '粉底'], 气垫: ['气垫'], 遮瑕: ['遮瑕'], 散粉: ['散粉', '蜜粉'],
@@ -28,7 +28,7 @@ const implicitQuestion = /^(?:那|那么|请问|大概|现在)?(?:多少钱|价�
 function questionForSelection(query, products, messages) {
   const text = String(query).trim()
   const choices = requestedCategories(text, products)
-  const selectionOnly = collectiveChoice.test(text) || /^(?:第[一二三123]款|前一款|后一款|这款|那款)[吧。！!\s]*$/.test(text)
+  const selectionOnly = collectiveChoice.test(text) || /^(?:第[一二三123](?:款|个)|前一款|后一款|这款|那款)[吧。！!\s]*$/.test(text)
     || choices.some((category) => (categoryNames[category] || [category]).some((name) => text === name || text === `${name}那款`))
   if (!selectionOnly) return query
   const recent = messages.slice(-8)
@@ -69,7 +69,7 @@ function resolveRecentChoice(query, products, messages) {
   const result = (selection, ambiguous = false, allSelected = false) => ({ products: selection, ambiguous, referenced: true, allSelected })
   if (!candidates.length || recent.length > 3) return result([], true)
   if (collective) return result(candidates, false, true)
-  const ordinal = query.match(/第([一二三123])款/)?.[1]
+  const ordinal = query.match(/第([一二三123])(?:款|个)/)?.[1]
   if (ordinal) {
     const index = ({ 一: 0, 二: 1, 三: 2, 1: 0, 2: 1, 3: 2 })[ordinal]
     const product = recent[index]

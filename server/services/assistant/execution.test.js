@@ -18,6 +18,34 @@ const okChat = { choices: [{ message: { content: '完整回答' }, finish_reason
 afterEach(() => vi.useRealTimers())
 
 describe('phase 4 execution and validation', () => {
+  it.each(['可以不画眼线，直接跳过这一步就好。', '建议省略眼线。', '不建议用内眼线。'])('preserves a compliant refusal reply: %s', (answer) => {
+    const result = checks.checkAnswer({ answer, answerMode: 'model', sources: [], evidence: {}, intent: 'external_question', query: '我不想画眼线', products, allowedProducts: [] })
+    expect(result.repaired).toBe(false)
+    expect(result.coverage.status).toBe('answered')
+    expect(result.answer).toBe(answer)
+  })
+  it('still rejects an alternative liner suggestion after acknowledging refusal', () => {
+    const result = checks.checkAnswer({ answer: '可以不画眼线，但建议用内眼线。', answerMode: 'model', sources: [], evidence: {}, intent: 'external_question', query: '我不想画眼线', products, allowedProducts: [] })
+    expect(result.repaired).toBe(true)
+    expect(result.coverage.status).toBe('partial')
+  })
+  it('repairs rejected catalog prose even when it has no product marker or brand prefix', () => {
+    const result = checks.checkAnswer({ answer: '推荐乙款粉底，理由是妆效。[[PRODUCT:a]]', answerMode: 'model', sources: [], evidence: {},
+      intent: 'catalog_recommendation', query: '推荐干皮粉底，预算100元', products, allowedProducts: [products[0]], conditions: { skin: '干皮', budget: 100 } })
+    expect(result.repaired).toBe(true)
+    expect(result.answer).not.toContain('乙款粉底')
+    expect(result.coverage.productIds).toEqual(['a'])
+  })
+  it('keeps an explicit action refusal in the active task and checks the following model reply', async () => {
+    const p = provider({ chat: vi.fn(async () => '建议画眼线，比较自然。') })
+    const api = service.createAssistantService({ products, zhipuProvider: p })
+    const first = await api.answer({ query: '我不想画眼线' })
+    expect(first.answer).not.toContain('建议画眼线')
+    const next = await api.answer({ query: '再说说适合我的建议', taskState: first.taskState })
+    expect(next.answer).not.toContain('建议画眼线')
+    expect(next.coverage[0].status).toBe('partial')
+    expect(p.chat).toHaveBeenCalledTimes(2)
+  })
   it('rejects a well-formed but unacquired source and a forged knowledge version', () => {
     const result = checks.checkAnswer({ answer: '伪造支持 [1]', answerMode: 'model', sources: [{ url: 'https://example.test', accessedAt: '2026-11-29T00:00:00Z' }],
       evidence: {}, intent: 'external_question', query: '聊聊', products, allowedProducts: [], sourceKeys: new Set() })

@@ -51,8 +51,9 @@ function render() {
 
 function deferred() {
   let resolve
-  const promise = new Promise((complete) => { resolve = complete })
-  return { promise, resolve }
+  let reject
+  const promise = new Promise((complete, fail) => { resolve = complete; reject = fail })
+  return { promise, resolve, reject }
 }
 
 const source = (kind) => ({ kind, title: '合成来源', url: 'https://example.test/source', publisher: '测试', accessedAt: '2026-11-17T00:00:00.000Z' })
@@ -75,6 +76,24 @@ beforeEach(() => {
 afterEach(() => vi.unstubAllGlobals())
 
 describe('小Y状态与发送流程', () => {
+  it.each(['success', 'failure'])('old %s and finally cannot clear a newer request after reset', async (kind) => {
+    const old = deferred(), current = deferred()
+    vi.mocked(requestAssistant).mockReturnValueOnce(old.promise).mockReturnValueOnce(current.promise)
+    const oldSend = render().sendMessage('旧的合成请求')
+    render().resetConversation(); render()
+    const newSend = render().sendMessage('新的合成请求')
+    await render().sendMessage('重复点击不得发送')
+    expect(requestAssistant).toHaveBeenCalledTimes(2)
+    if (kind === 'success') old.resolve(answer({ text: '旧成功不得出现' }))
+    else old.reject(new Error('旧失败不得出现'))
+    await oldSend
+    expect(render().busy).toBe(true)
+    expect(render().messages.map(m => m.content).join('')).not.toMatch(/旧成功|旧失败/)
+    current.resolve(answer({ text: '新结果' })); await newSend
+    expect(render().busy).toBe(false)
+    expect(latest().content).toBe('新结果')
+    expect(saved('messages').at(-1).content).toBe('新结果')
+  })
   it.each([true, false])('persists and restores trace IDs through createMessage for success=%s', async (success) => {
     const traceId = 'trace-12345678-1234-1234-1234-123456789abc', requestId = 'req-test'
     if (success) vi.mocked(requestAssistant).mockResolvedValueOnce(answer({ traceId, requestId }))
@@ -202,7 +221,7 @@ describe('小Y状态与发送流程', () => {
   })
   it('keeps an explicit brand exclusion during offline fallback without starting skin guidance', async () => {
     vi.mocked(requestAssistant).mockRejectedValue(new TypeError('Failed to fetch'))
-    await render().sendMessage('推荐底妆，排除雅诗兰黛')
+    await render().sendMessage('推荐底妆，排除雅诗兰黛，直接推荐吧')
     const result = latest()
     expect(result.question).toBeUndefined()
     expect(result.productIds.length).toBeGreaterThan(0)
@@ -318,8 +337,8 @@ describe('小Y状态与发送流程', () => {
       if (allowed.length) expect(candidates.every((p) => p.skins.some((skin) => allowed.includes(skin)))).toBe(true)
       else if (text === '偶尔会') {
         expect(candidates.every((p) => p.category === '气垫' && p.price <= 200)).toBe(true)
-        expect(latest().question).toBeUndefined()
-        expect(latest().content).toContain('未按肤质筛选')
+        expect(latest().question.step).toBe(4)
+        expect(latest().productIds).toEqual([])
       } else expect(latest().content).toContain('未按肤质筛选')
     }
   })
@@ -336,7 +355,7 @@ describe('小Y状态与发送流程', () => {
     expect(latest().skinGuidance).toBe(true)
   })
 
-  it('bounds unknown offline skin observations at three rounds and does not claim an unobserved type', async () => {
+  it('bounds unknown offline skin observations at five rounds and does not claim an unobserved type', async () => {
     const profile = { skin: '油皮', budget: 1000 }
     values.set('yaspretty-xiaoy-profile-v1', JSON.stringify({ version: 1, value: profile }))
     values.set('yaspretty-xiaoy-messages-v1', JSON.stringify({ version: 1, value: [{ role: 'assistant', content: '哪里容易出油？',
@@ -348,6 +367,10 @@ describe('小Y状态与发送流程', () => {
     expect(latest().question.step).toBe(3)
     expect(latest().content).toContain('换个好回想的问法')
     await render().sendMessage('还是想不起来', 'skin-clue-unknown')
+    expect(latest().question.step).toBe(4)
+    await render().sendMessage('不知道')
+    expect(latest().question.step).toBe(5)
+    await render().sendMessage('不知道')
     expect(latest().question).toBeUndefined()
     expect(latest().content).not.toContain('偏向干性肤质')
     expect(latest().productIds.every((id) => {
@@ -360,7 +383,7 @@ describe('小Y状态与发送流程', () => {
 
   it.each([
     ['你好', '你好，我是小Y。先用一句话告诉我你想解决什么', false],
-    ['推荐通勤底妆', '优先看这几款', true],
+    ['推荐通勤底妆', '本地肤质引导', false],
     ['我是男生', '只知道性别还无法判断', false],
     ['我是油皮，预算 400 元，想要柔雾通勤底妆', '根据目前记录的需求', true],
   ])('keeps a labeled local fallback after request failure for %s', async (text, expected, hasProducts) => {
