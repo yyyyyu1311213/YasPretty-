@@ -4,8 +4,8 @@ const { isBeginnerRequest, isBeginnerQuestion, wantsDirectAnswer, goalFromText, 
 
 const option = (label, value) => ({ label, value })
 const routeOptions = [
-  option('自然修饰', 'natural_refinement'),
-  option('日常彩妆', 'daily_makeup'),
+  option('男生自然修饰', 'natural_refinement'),
+  option('女生彩妆', 'daily_makeup'),
   option('按需求搭配、不区分性别', 'neutral_makeup'),
   option('先按原问题直接回答', 'route-direct'),
 ]
@@ -47,10 +47,11 @@ function shouldBeginGuidedIntake(query, messages = [], intent = '') {
   if (['unsupported_sensitive', 'external_research', 'product_fact', 'product_comparison', 'makeup_plan', 'plan_adjustment', 'greeting_help'].includes(intent)) return false
   if (/^(你好|嗨|hello|hi|在吗)$/.test(text)) return false
   if (/天气|气温|下雨|最新|新闻|促销|多少钱|价格|成分|规格|保质期|上市|官网/.test(text)) return false
+  const explicitRouteGuide = /按(?:性别|男生女生|男女).*(?:引导|流程)|(?:性别|男生女生|男女).*(?:引导|流程)/.test(text)
   // Ordinary product and knowledge questions are answered first. A vague
   // beginner request still needs one small, request-scoped choice to produce a
   // useful lesson, so it may enter the bounded intake without asking identity.
-  return (isBeginnerRequest(text) || Boolean(goalFromText(text)))
+  return explicitRouteGuide || (isBeginnerRequest(text) || Boolean(goalFromText(text)))
     && !isBaseMakeupRecommendation(text)
 }
 
@@ -74,7 +75,7 @@ function skinResult(initialQuery, route, selections, skin) {
 function askSkin(initialQuery, route, selections, step, need = 'oil') {
   return { kind: 'ask', answer: need === 'cheeks'
     ? '两颊平时会紧绷、干燥或起皮吗？'
-    : `${isBaseMakeupRecommendation(initialQuery) ? `我们继续选${/气垫/.test(initialQuery) ? '气垫' : '底妆'}。` : ''}平时到下午，你脸上通常哪里容易出油？`,
+    : `${isBaseMakeupRecommendation(initialQuery) ? `让我们一起根据肤质来选择适合你的${/气垫/.test(initialQuery) ? '气垫' : '底妆'}。` : ''}平时到下午，你脸上通常哪里容易出油？`,
     question: skinTypeQuestion(route, selections, initialQuery, step, need) }
 }
 
@@ -332,7 +333,7 @@ async function advanceGuidedIntakeCore(query, messages = [], profile = {}) {
 
   // Consume a whole skin answer before general intent routing or compound splitting.
   if (isSkinQuestion(current)) {
-    const progress = advanceSkinObservation(current, query)
+    const progress = advanceSkinObservation(current, query, { confirmCheeks: profile.taskSubject === 'other' })
     if (!progress) return null
     if (progress.question) return { kind: 'ask', answer: progress.answer, question: progress.question }
     return skinResult(progress.initialQuery, current.route || 'general', progress.selections, progress.assessment)

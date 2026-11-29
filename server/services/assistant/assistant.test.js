@@ -3,6 +3,7 @@ import service from '../assistant-service.cjs'
 import resolver from './product-resolver.cjs'
 import router from './intent-router.cjs'
 import parameters from './parameters.cjs'
+import questions from './questions.cjs'
 
 const products = [
   { id: 'a', brand: '合成品牌', name: '星光气垫（哑光）', category: '气垫', skins: ['油皮'], finish: '哑光', price: 300, scenes: ['通勤'], shades: [], wear: 8, coverage: '中', recommendationReady: true },
@@ -12,6 +13,58 @@ const products = [
 const provider = () => ({ configured: true, modelName: 'synthetic', chat: vi.fn(async () => { throw new Error('synthetic unavailable') }), search: vi.fn(async () => []) })
 
 describe('AI-R01 server orchestration', () => {
+  it.each([
+    ['我皮肤红肿刺痛，怎么上妆？', ['我皮肤红肿刺痛，怎么上妆']],
+    ['推荐通勤粉底，预算150元，直接推荐吧', ['推荐通勤粉底，预算150元，直接推荐吧']],
+    ['粉底起皮怎么办？另外眉毛中间有空隙怎么办？先不要推荐商品。', ['粉底起皮怎么办', '眉毛中间有空隙怎么办']],
+  ])('splits only independent questions while preserving safety and directives: %s', (query, expected) => {
+    expect(questions.decomposeQuestions(query).questions).toEqual(expected)
+  })
+
+  it('retrieves a definition of thin application from the controlled foundation tutorial', () => {
+    const { searchKnowledge } = require('../../knowledge/beauty-knowledge.cjs')
+    expect(searchKnowledge('薄涂是什么意思', 'beauty_knowledge').entries.map(({ id }) => id)).toContain('foundation-application-basics')
+  })
+
+  it('answers both parts of a compound beauty question without product cards when asked', async () => {
+    const api = service.createAssistantService({ products, zhipuProvider: { ...provider(), configured: false } })
+    const result = await api.answer({ query: '粉底起皮怎么办？另外眉毛中间有空隙怎么办？先不要推荐商品。' })
+    expect(result.coverage).toHaveLength(2)
+    expect(result.coverage.map((item) => item.question)).toEqual(['粉底起皮怎么办', '眉毛中间有空隙怎么办'])
+    expect(result.coverage.every((item) => item.status === 'answered')).toBe(true)
+    expect(result.coverage.flatMap((item) => item.productIds)).toEqual([])
+    expect(result.answer).toContain('起皮')
+    expect(result.answer).toMatch(/眉毛|眉妆/)
+    expect(result.answer).not.toContain('[[PRODUCT:')
+  })
+
+  it('does not treat a generic foundation category as a named product filter', async () => {
+    const { products: catalog } = require('../../../src/data/products.js')
+    const api = service.createAssistantService({ products: catalog, zhipuProvider: { ...provider(), configured: false } })
+    const result = await api.answer({ query: '预算1000帮我推荐一款油皮可用的粉底液' })
+    expect(result.coverage[0].productIds).toEqual(['estee-lauder-double-wear', 'dior-forever-matte', 'ysl-all-hours'])
+    expect(result.answer).toContain('[[PRODUCT:estee-lauder-double-wear]]')
+  })
+
+  it('finds dry-skin foundation candidates in the production catalog', async () => {
+    const { products: catalog } = require('../../../src/data/products.js')
+    const api = service.createAssistantService({ products: catalog, zhipuProvider: { ...provider(), configured: false } })
+    const result = await api.answer({ query: '预算1000帮我推荐一款干皮可用的粉底液' })
+    expect(result.coverage[0].productIds.length).toBeGreaterThan(0)
+    expect(result.coverage[0].productIds.every((id) => catalog.some((product) => product.id === id && product.skins.includes('干皮')))).toBe(true)
+    expect(result.answer).toContain('[[PRODUCT:')
+  })
+
+  it('extracts a city from a prefixed live-weather request and calls the weather provider', async () => {
+    const weatherProvider = { forecast: vi.fn(async () => ({ city: '上海市', date: '2026-11-29', condition: '晴',
+    temperature: { min: 10, max: 18 }, precipitationProbability: 0, wind: { direction: '东风', speed: 12 }, source: { publisher: '测试气象源', url: 'https://example.test/weather', retrievedAt: '2026-11-29T00:00:00Z' }, limitations: [] })) }
+    const api = service.createAssistantService({ products, weatherProvider, zhipuProvider: { ...provider(), configured: false }, clock: () => new Date('2026-11-29T00:00:00+08:00') })
+    const result = await api.answer({ query: '请联网查一下上海天气' })
+    expect(weatherProvider.forecast).toHaveBeenCalledWith(expect.objectContaining({ city: '上海', date: '2026-11-29' }), expect.anything())
+    expect(result.intent).toBe('external_research')
+    expect(result.answer).toContain('上海市')
+  })
+
   it('accepts a task snapshot, carries conditions forward, and filters untrusted focus ids', async () => {
     const api = service.createAssistantService({ products, zhipuProvider: { ...provider(), configured: false }, clock: () => new Date('2026-11-28T00:00:00.000Z') })
     const first = await api.answer({ query: '推荐通勤粉底液，预算300元', profile: {} })
@@ -30,6 +83,48 @@ describe('AI-R01 server orchestration', () => {
     expect(result.taskState.subject).toBe('other')
     expect(result.answer).not.toContain('油皮')
     expect(result.taskState.conditions.budget).toBe(200)
+  })
+
+  it('keeps friend conditions when separating an unrelated self skin statement', async () => {
+    const api = service.createAssistantService({ products, zhipuProvider: { ...provider(), configured: false } })
+    const query = '给我干皮的朋友推荐粉底液，预算200元'
+    const first = await api.answer({ query, profile: { skin: '油皮', budget: 500 } })
+    expect(first.taskState).toMatchObject({ subject: 'other', goal: { intent: 'catalog_recommendation', category: '粉底液' },
+      conditions: { skin: '干皮', budget: 200, category: '粉底液' } })
+    const next = await api.answer({ query: '预算改为100元', profile: { skin: '油皮', budget: 500 }, taskState: first.taskState })
+    expect(next.taskState.conditions).toMatchObject({ skin: '干皮', budget: 100, category: '粉底液' })
+  })
+
+  it('keeps the users own skin out of the exact friend-foundation flow', async () => {
+    const api = service.createAssistantService({ products, zhipuProvider: { ...provider(), configured: false } })
+    const query = '帮我朋友选粉底，我自己是油皮，朋友预算500元'
+    const result = await api.answer({ query, profile: { skin: '油皮', budget: 20 } })
+    expect(result.guidedQuestion).toBeDefined()
+    expect(result.guidedQuestion.initialQuery).toBe('帮我朋友选粉底；朋友预算500元')
+    expect(result.answer).toContain('确认朋友本人的日常肤质')
+    expect(result.answer).toContain('朋友脸上通常哪里')
+    expect(result.answer).not.toContain('适合你的底妆')
+    expect(result.taskState.subject).toBe('other')
+    expect(result.taskState.conditions).toMatchObject({ budget: 500, category: '粉底液' })
+    expect(result.taskState.conditions.skin).toBeUndefined()
+    expect(result.answer).not.toContain('油皮')
+
+    const next = await api.answer({ query: '全脸都容易油', profile: { skin: '油皮', budget: 20 }, taskState: result.taskState,
+      messages: [{ role: 'user', content: query }, { role: 'assistant', content: result.answer, question: result.guidedQuestion }] })
+    expect(next.guidedQuestion).toBeDefined()
+    expect(next.guidedQuestion.step).toBe(2)
+    expect(next.answer).toContain('朋友本人')
+    expect(next.answer).toContain('两颊')
+    expect(next.taskState.subject).toBe('other')
+    expect(next.taskState.conditions.skin).toBeUndefined()
+
+    const completed = await api.answer({ query: '基本不会', profile: { skin: '油皮', budget: 20 }, taskState: next.taskState,
+      messages: [{ role: 'user', content: query }, { role: 'assistant', content: result.answer, question: result.guidedQuestion },
+        { role: 'user', content: '全脸都容易油' }, { role: 'assistant', content: next.answer, question: next.guidedQuestion }] })
+    expect(completed.guidedQuestion).toBeUndefined()
+    expect(completed.taskState.subject).toBe('other')
+    expect(completed.taskState.conditions.skinValues).toEqual(['油皮', '混油皮'])
+    expect(completed.taskState.conditions.budget).toBe(500)
   })
 
   it('handles a condition update and beauty-term insertion in the same turn', async () => {
@@ -78,6 +173,7 @@ describe('AI-R01 server orchestration', () => {
     expect(first.guidedQuestion.options.map(({ value }) => value)).toEqual(expect.arrayContaining([
       'natural_refinement', 'daily_makeup', 'neutral_makeup', 'route-direct',
     ]))
+    expect(first.guidedQuestion.options.map(({ label }) => label)).toEqual(expect.arrayContaining(['男生自然修饰', '女生彩妆']))
 
     const second = await api.answer({ query: 'route-men', messages: [
       { role: 'user', content: query }, { role: 'assistant', content: first.answer, question: first.guidedQuestion },
@@ -97,6 +193,26 @@ describe('AI-R01 server orchestration', () => {
     expect(result.sources.some((source) => source.url.includes('charlottetilbury.com'))).toBe(true)
     expect(result.answer).toContain('停止使用并咨询合格专业人员')
     expect(result.guidedQuestion).toBeUndefined()
+  })
+
+  it('opens the route-choice guidance when explicitly asked to run it', async () => {
+    const api = service.createAssistantService({ products, zhipuProvider: { ...provider(), configured: false } })
+    const result = await api.answer({ query: '按性别引导流程走一遍，再使用复制引导/复制按钮', messages: [{ role: 'assistant', content: '嗨，我是小Y。先用一句话告诉我你想解决什么；我会结合你的需求继续提问或给出建议。', id: 'welcome' }] })
+    expect(result.guidedQuestion.options.map(({ label }) => label)).toEqual(expect.arrayContaining(['男生自然修饰', '女生彩妆']))
+    expect(result.answer).toContain('先选一种希望的建议路线')
+  })
+
+  it.each([['男生', 'men'], ['女生', 'women']])('accepts typed gender choice %s in an active route prompt', async (query, route) => {
+    const api = service.createAssistantService({ products, zhipuProvider: { ...provider(), configured: false } })
+    const initialQuery = '我想学化妆'
+    const routeQuestion = await api.answer({ query: initialQuery, messages: [{ role: 'assistant', id: 'welcome', content: '嗨，我是小Y。先用一句话告诉我你想解决什么；我会结合你的需求继续提问或给出建议。' }] })
+    expect(routeQuestion.guidedQuestion).toMatchObject({ flowId: 'xiaoy-guided-intake-v1', step: 1 })
+    const result = await api.answer({ query, messages: [
+      { role: 'user', content: initialQuery },
+      { role: 'assistant', content: routeQuestion.answer, question: routeQuestion.guidedQuestion },
+    ] })
+
+    expect(result.guidedQuestion).toMatchObject({ flowId: 'xiaoy-guided-intake-v1', step: 2, route })
   })
   it('continues with catalog candidates after the user explicitly skips skin intake', async () => {
     const api = service.createAssistantService({ products: products.map((product) => ({ ...product, category: '粉底液' })), zhipuProvider: { ...provider(), configured: false } })

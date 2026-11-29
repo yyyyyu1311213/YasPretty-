@@ -269,6 +269,38 @@ describe('小Y状态与发送流程', () => {
     expect(render().profile).toEqual({})
   })
 
+  it('restores a legacy gender prompt so its route choice can still be submitted', async () => {
+    values.set('yaspretty-xiaoy-messages-v1', JSON.stringify({ version: 1, value: [
+      { id: 'welcome', role: 'assistant', content: '先说需求' },
+      { id: 'legacy-route', role: 'assistant', content: '好的，首先请选择你的性别，方便我继续引导。' },
+    ] }))
+    vi.mocked(requestAssistant).mockResolvedValue(answer({ text: '已进入路线。' }))
+    expect(render().messages.at(-1).question.options.map(({ value }) => value)).toContain('natural_refinement')
+    await render().sendMessage('男生自然修饰', 'natural_refinement', 'legacy-route')
+    expect(requestAssistant).toHaveBeenCalledWith(expect.objectContaining({ text: 'natural_refinement' }))
+  })
+
+  it('submits typed gender answers with the restored legacy route question', async () => {
+    values.set('yaspretty-xiaoy-messages-v1', JSON.stringify({ version: 1, value: [
+      { id: 'welcome', role: 'assistant', content: '先说需求' },
+      { id: 'legacy-route', role: 'assistant', content: '好的，首先请选择你的性别，方便我继续引导。' },
+    ] }))
+    vi.mocked(requestAssistant).mockResolvedValue(answer({ text: '进入自然修饰路线。' }))
+
+    await render().sendMessage('男生')
+
+    expect(requestAssistant).toHaveBeenCalledWith(expect.objectContaining({
+      text: '男生',
+      messages: expect.arrayContaining([expect.objectContaining({
+        id: 'legacy-route', question: expect.objectContaining({
+          flowId: 'xiaoy-guided-intake-v1', step: 1,
+          options: expect.arrayContaining([expect.objectContaining({ value: 'natural_refinement' })]),
+        }),
+      })]),
+    }))
+    expect(saved('profile')).toEqual({})
+  })
+
   it('applies a clicked skin option to this request without changing the saved profile', async () => {
     const original = '我想选底妆，但不清楚自己的肤质'
     const routeQuestion = { flowId: 'xiaoy-guided-intake-v1', step: 1, route: null, selections: [], initialQuery: original,

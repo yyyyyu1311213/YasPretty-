@@ -1,5 +1,37 @@
 const { z } = require('zod')
+const { execFileSync } = require('node:child_process')
 const { AppError } = require('../errors.cjs')
+
+// Node's built-in fetch does not automatically consume Windows/Node proxy
+// environment settings. When the host supplies HTTPS_PROXY/HTTP_PROXY, opt in
+// to the runtime's proxy dispatcher without changing the provider contract.
+function systemProxyUrl() {
+  if (process.platform !== 'win32') return ''
+  try {
+    const output = execFileSync('reg', ['query', 'HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Internet Settings', '/v', 'ProxyServer'], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] })
+    const value = output.match(/ProxyServer\s+REG_SZ\s+([^\r\n]+)/i)?.[1]?.trim() || ''
+    if (!value || value.includes('=') && !/^https?:\/\//i.test(value)) return ''
+    return /^https?:\/\//i.test(value) ? value : `http://${value}`
+  } catch { return '' }
+}
+
+function configureProxy(proxyUrl = '', { env = process.env, platform = process.platform, systemProxy = systemProxyUrl(), setProxyFromEnv } = {}) {
+  try {
+    const configured = proxyUrl || env.HTTPS_PROXY || env.HTTP_PROXY || (platform === 'win32' ? systemProxy : '')
+    if (configured) {
+      if (proxyUrl) {
+        env.HTTPS_PROXY = configured
+        env.HTTP_PROXY = configured
+      } else {
+        env.HTTPS_PROXY ||= configured
+        env.HTTP_PROXY ||= configured
+      }
+    }
+    ;(setProxyFromEnv || (() => require('node:http').setGlobalProxyFromEnv?.()))()
+    return configured
+  } catch { /* direct access remains valid */ }
+  return ''
+}
 
 const OPEN_METEO_GEOCODING = 'https://geocoding-api.open-meteo.com/v1/search'
 const OPEN_METEO_FORECAST = 'https://api.open-meteo.com/v1/forecast'
@@ -83,7 +115,9 @@ function createWeatherProvider({
   timeoutMs = 8000,
   now = () => new Date(),
   waitImpl = (ms) => new Promise((resolve) => setTimeout(resolve, ms)),
+  proxyUrl = process.env.WEATHER_PROXY_URL || '',
 } = {}) {
+  configureProxy(proxyUrl)
   const geocodeCache = new Map()
 
   async function getJson(url, schema, budget) {
@@ -224,6 +258,7 @@ function createWeatherProvider({
 }
 
 module.exports = {
+  configureProxy,
   createWeatherProvider,
   weatherCodeLabel,
   windDirectionLabel,

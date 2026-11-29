@@ -9,7 +9,7 @@ const timeOptions = [
   ['5分钟以内', 'time-five'], ['10分钟左右', 'time-ten'], ['愿意慢慢学', 'time-learn'],
 ].map(([label, value]) => ({ label, value }))
 
-const isBeginnerRequest = (text) => /(?:想|不会|不太会|学|入门|新手|零基础).*(?:化妆|妆容|自然修饰|日常彩妆)|(?:化妆|妆容).*(?:入门|新手|零基础)|^(?:男生|女生|男士|女士)?(?:怎么|如何)化妆[？?。！!]*$/.test(text)
+const isBeginnerRequest = (text) => /按(?:性别|男生女生|男女).*(?:引导|流程)|(?:性别|男生女生|男女).*(?:引导|流程)|(?:想|不会|不太会|学|入门|新手|零基础).*(?:化妆|妆容|自然修饰|日常彩妆)|(?:化妆|妆容).*(?:入门|新手|零基础)|^(?:男生|女生|男士|女士)?(?:怎么|如何)化妆[？?。！!]*$/.test(text)
 const isBeginnerQuestion = (question) => question?.flowId === 'xiaoy-guided-intake-v1'
   && question.options?.some(({ value }) => /^(goal-|time-)/.test(value))
 const wantsDirectAnswer = (text) => /先按原问题|直接(?:回答|推荐|给建议)|不用(?:再)?问了?|别(?:再)?继续问了?|先按这些条件回答|你先说结论|不清楚的地方你自己假设|换(?:个)?(?:话题|问题)|我想问的是|^(?:route-direct|focus-skip)$/.test(text)

@@ -104,7 +104,7 @@ function namedProducts(query, products) {
       const statedVersion = clause.match(/哑光|水光|柔雾|亮泽/)?.[0]
       const shortAlias = version && (!statedVersion || normalize(version).includes(normalize(statedVersion)))
         ? aliases.find((alias) => compact.includes(alias)) : null
-      const variant = variants.find((value) => value && text.includes(value))
+      const variant = variants.find((value) => value && text.includes(value) && (branded || !genericName.test(value)))
       const stem = variants.map(withoutCategory).find((value) => value.length > 2 && compact.includes(value))
       const index = variant ? withoutCategory(text.slice(0, text.indexOf(variant))).length
         : stem ? compact.indexOf(stem) : shortAlias ? compact.indexOf(shortAlias) : -1

@@ -3,7 +3,7 @@ import weatherModule from './weather-provider.cjs'
 import executionModule from '../services/assistant/execution.cjs'
 import registry from '../services/assistant/tool-registry.cjs'
 
-const { createWeatherProvider, weatherCodeLabel, windDirectionLabel } = weatherModule
+const { configureProxy, createWeatherProvider, weatherCodeLabel, windDirectionLabel } = weatherModule
 
 function response(body, ok = true) {
   return {
@@ -42,6 +42,30 @@ function fetchFixture() {
 }
 
 describe('Open-Meteo weather provider', () => {
+  it('gives explicit WEATHER_PROXY_URL precedence over existing proxy variables', () => {
+    const env = { HTTPS_PROXY: 'http://old-proxy:8080', HTTP_PROXY: 'http://old-proxy:8080' }
+    const setProxyFromEnv = vi.fn()
+    expect(configureProxy('http://configured-proxy:7890', { env, platform: 'linux', systemProxy: '', setProxyFromEnv }))
+      .toBe('http://configured-proxy:7890')
+    expect(env).toEqual({ HTTPS_PROXY: 'http://configured-proxy:7890', HTTP_PROXY: 'http://configured-proxy:7890' })
+    expect(setProxyFromEnv).toHaveBeenCalledOnce()
+  })
+
+  it('uses a Windows system proxy only when no explicit proxy is configured', () => {
+    const env = {}
+    expect(configureProxy('', { env, platform: 'win32', systemProxy: 'http://system-proxy:7890', setProxyFromEnv: vi.fn() }))
+      .toBe('http://system-proxy:7890')
+    expect(env).toEqual({ HTTPS_PROXY: 'http://system-proxy:7890', HTTP_PROXY: 'http://system-proxy:7890' })
+  })
+
+  it('keeps direct access when no proxy is configured', () => {
+    const env = {}
+    const setProxyFromEnv = vi.fn()
+    expect(configureProxy('', { env, platform: 'linux', systemProxy: '', setProxyFromEnv })).toBe('')
+    expect(env).toEqual({})
+    expect(setProxyFromEnv).toHaveBeenCalledOnce()
+  })
+
   it('counts geocoding, forecast and the existing retry in the same request budget', async () => {
     const fetchImpl = fetchFixture().mockRejectedValueOnce(new TypeError('synthetic temporary failure'))
     const provider = createWeatherProvider({ fetchImpl, waitImpl: async () => {} })

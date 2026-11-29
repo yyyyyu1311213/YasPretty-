@@ -159,7 +159,7 @@ function skinQuestionKind(value = '') {
 }
 
 // Same bounded question progression online and after a transport failure.
-export function advanceSkinObservation(question, text) {
+export function advanceSkinObservation(question, text, { confirmCheeks = false } = {}) {
   if (!isSkinQuestion(question)) return null
   const explicitSkip = isSkinSkip(text)
   if (leavesSkinGuidance(text) && !explicitSkip) return null
@@ -183,7 +183,16 @@ export function advanceSkinObservation(question, text) {
   const selections = [...(question.selections || []), choice || `skin-answered:${currentKind}`]
   const asked = new Set([...selections.map(skinQuestionKind), currentKind])
   let need
-  if (!skipped && assessment.kind === 'unknown' && question.step < SKIN_GUIDANCE_MAX_ROUNDS && currentKind !== 'pattern') {
+  // A whole-face oil answer is enough for a provisional oily label, but it
+  // does not tell us whether the cheeks also get tight or flaky. Complete the
+  // same two-part observation before recommending a base product, especially
+  // when the request is for another person and the user's own profile is not
+  // available to fill the gap.
+  const shouldConfirmCheeks = confirmCheeks && !skipped && currentKind === 'oil'
+    && /^skin-(?:oily|zone|low-oil)$/.test(choice || '') && !value.cheeks
+  if (shouldConfirmCheeks && question.step < SKIN_GUIDANCE_MAX_ROUNDS) {
+    need = 'cheeks'
+  } else if (!skipped && assessment.kind === 'unknown' && question.step < SKIN_GUIDANCE_MAX_ROUNDS && currentKind !== 'pattern') {
     const possible = assessment.need === 'pattern' ? ['pattern']
       : !value.oil ? ['oil-clue', ...(!value.cheeks ? ['cheeks', 'cheeks-clue'] : []), 'pattern']
         : !value.cheeks || value.cheeks === 'sometimes' ? ['cheeks', 'cheeks-clue', 'pattern'] : ['pattern']

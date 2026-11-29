@@ -44,7 +44,7 @@ describe('general fallback without a business menu', () => {
     const zhipuProvider = provider()
     const result = await makeService(zhipuProvider).answer({ query: '脸上红肿刺痛；磁性眼影的吸附原理是什么' })
     expect(result.answer).toContain('停止使用')
-    expect(result.answer).toContain('不要继续上妆')
+    expect(result.answer).toContain('暂不提供继续上妆或产品推荐')
     expect(zhipuProvider.chat).not.toHaveBeenCalled()
   })
 

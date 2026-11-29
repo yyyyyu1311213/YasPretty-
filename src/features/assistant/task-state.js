@@ -59,7 +59,7 @@ function extractConditionUpdate(text, revision) {
   const update = {}
   const meta = {}
   const set = (key, value) => { update[key] = value; meta[key] = { source: 'explicit', scope: 'task', modifiedRevision: revision } }
-  const budget = String(text).match(/(?:预算(?:改成|改为|换成|调整为|是)?\s*)[¥￥]?\s*(\d{1,6})\s*(?:元|块)?/)
+  const budget = String(text).match(/(?:预算(?:改成|改为|换成|调整为|给到|提高到|提到|上调到|调到|升到|是)?\s*)[¥￥]?\s*(\d{1,6})\s*(?:元|块)?/)
   if (budget) set('budget', Number(budget[1]))
   const skin = String(text).match(/油皮|混油皮|干皮|混干皮|敏感肌/)
   if (skin) set('skin', skin[0])
@@ -91,7 +91,10 @@ export function transitionTaskState(previousValue, { query, response, validProdu
   const base = context.taskState || { schemaVersion: TASK_STATE_VERSION, taskId: `task-${now}-${Math.random().toString(36).slice(2, 8)}`, revision: 0,
     status: 'active', subject: 'unknown', goal: { intent: '', category: '' }, conditions: {}, conditionMeta: {}, focusProducts: [], pending: null,
     progress: { flow: '', step: 0, completed: [] }, continuation: null, suspended: null }
-  const conditionText = text.replace(/(?:，|,|；|;)\s*并?(?:请)?(?:解释|说明|讲讲|告诉我).+$/, '').replace(/^.*(?:什么是|是什么意思|为什么|原理).*$/, '')
+  let conditionText = text.replace(/(?:，|,|；|;)\s*并?(?:请)?(?:解释|说明|讲讲|告诉我).+$/, '').replace(/^.*(?:什么是|是什么意思|为什么|原理).*$/, '')
+  if (taskSubject(text, previous?.subject) === 'other') {
+    conditionText = conditionText.split(/[，,；;]/).filter((clause) => !/我自己.{0,12}(?:肤质|油皮|干皮|混油|混干|敏感肌|出油)/.test(clause)).join('；')
+  }
   const update = extractConditionUpdate(base.goal.intent === 'catalog_recommendation' && ['beauty_knowledge', 'external_question'].includes(intent) && !/^(?:预算|妆效|场景|肤质|排除)/.test(text) ? '' : conditionText, revision)
   // Discussion exclusions are not brand names. Catalog parsing below supplies
   // canonical brands; keep knowledge-only exclusions out of product filters.

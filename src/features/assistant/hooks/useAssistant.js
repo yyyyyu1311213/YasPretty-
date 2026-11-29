@@ -22,6 +22,28 @@ const welcomeMessage = {
   productIds: [],
 }
 
+const legacyRouteQuestion = () => ({ flowId: 'xiaoy-guided-intake-v1', step: 1, route: null, selections: [],
+  options: [
+    { label: '男生自然修饰', value: 'natural_refinement' },
+    { label: '女生彩妆', value: 'daily_makeup' },
+    { label: '按需求搭配、不区分性别', value: 'neutral_makeup' },
+    { label: '先按原问题直接回答', value: 'route-direct' },
+  ] })
+
+function questionForMessage(message) {
+  if (message?.question) return message.question
+  if (message?.role === 'assistant' && /请选择(?:你的)?性别|选择(?:你的)?性别|性别.*引导流程/.test(message.content || '')) {
+    return legacyRouteQuestion()
+  }
+  return null
+}
+
+function restoreLegacyQuestion(message) {
+  const question = questionForMessage(message)
+  if (!question || message?.question) return message
+  return { ...message, question }
+}
+
 function createMessage(role, content, productIds = [], sources = [], question = undefined, skinGuidance = false, beginnerContext = undefined, metadata = {}) {
   return {
     id: `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
@@ -48,7 +70,7 @@ function readConversation() {
   if (!Array.isArray(saved) || !saved.length) return [welcomeMessage]
   return saved.filter((message) => message && ['user', 'assistant'].includes(message.role) && typeof message.content === 'string').map((message) => {
     if (message?.id === 'welcome') return welcomeMessage
-    return message
+    return restoreLegacyQuestion(message)
   })
 }
 
@@ -96,12 +118,14 @@ export function useAssistant() {
     const text = value.trim()
     if (!text || sendLockRef.current) return
     const visibleMessages = messagesRef.current
-    const history = retry?.messages || (visibleMessages.at(-1)?.retry ? visibleMessages.slice(0, -2) : visibleMessages)
+    const rawHistory = retry?.messages || (visibleMessages.at(-1)?.retry ? visibleMessages.slice(0, -2) : visibleMessages)
+    const history = rawHistory.map(restoreLegacyQuestion)
     const activeQuestion = history.at(-1)
+    const activeQuestionData = questionForMessage(activeQuestion)
     if (selectedValue && !retry && visibleMessages.at(-1)?.id !== activeQuestion?.id) return
-    if (selectedValue && (activeQuestion?.role !== 'assistant' || !activeQuestion.question
+    if (selectedValue && (activeQuestion?.role !== 'assistant' || !activeQuestionData
       || questionId && activeQuestion.id !== questionId || completedQuestionsRef.current.has(activeQuestion.id)
-      || !activeQuestion.question.options.some(({ value }) => value === selectedValue))) return
+      || !activeQuestionData.options.some(({ value }) => value === selectedValue))) return
     sendLockRef.current = true
     const attemptId = `attempt-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`
     const requestContext = { attemptId, sessionId: sessionRef.current, revision: taskState?.revision || 0 }
@@ -113,7 +137,7 @@ export function useAssistant() {
     const hasObservation = Object.keys(readSkinObservation(text)).length > 0
     const skinTurn = context && !leavesSkinGuidance(text) && (isSkinQuestion(context.question)
       || (choice && context.baseSelection) || isSkinUncertain(text) || isSkinSkip(text) || asksSkinGuidance(text) || hasObservation)
-    const guidedTurn = activeQuestion?.question?.flowId === 'xiaoy-guided-intake-v1' && !leavesSkinGuidance(text)
+    const guidedTurn = activeQuestionData?.flowId === 'xiaoy-guided-intake-v1' && !leavesSkinGuidance(text)
     const beginnerTurn = Boolean(beginnerFollowup(text) && readBeginnerContext(history))
     const otherSubject = prepared.subject === 'other'
     const explicitSkin = Boolean(readSkinObservation(text).explicit)
@@ -129,7 +153,7 @@ export function useAssistant() {
       const result = await requestAssistant({ text: selectedValue || text, messages: history, profile: nextProfile,
         ...(taskState ? { taskState } : {}) })
       if (!isCurrentAttempt()) return
-      if (activeQuestion?.question) completedQuestionsRef.current.add(activeQuestion.id)
+      if (activeQuestionData) completedQuestionsRef.current.add(activeQuestion.id)
       setMessages((current) => [...current, createMessage('assistant', result.text, result.productIds, result.sources, result.question,
         result.knowledgeEvidence?.some(({ id }) => id === 'self-reported-skin-type'), result.beginnerContext,
         { knowledgeEvidence: result.knowledgeEvidence, intent: result.intent, answerMode: result.answerMode, coverage: result.coverage, dialogueDecision: result.dialogueDecision, focusProducts: result.taskState?.focusProducts || result.productIds,
@@ -152,7 +176,7 @@ export function useAssistant() {
       const assessment = progress?.assessment || (skinTurn ? assessSkin(observation, isSkinSkip(text) || choice === 'route-direct') : null)
       const skinChoice = assessment ? { ...skinConditions(assessment), sensitive: assessment.sensitive || nextProfile.skin === '敏感肌' } : null
       const fallbackQuery = progress?.initialQuery || (skinTurn ? context.initialQuery : text)
-      const needsInitialSkin = !context && needsBaseSkinGuidance(text, { ...nextProfile, ...prepared.taskState?.conditions })
+      const needsInitialSkin = !otherSubject && !context && needsBaseSkinGuidance(text, { ...nextProfile, ...prepared.taskState?.conditions })
       const intent = prepared.taskState?.goal?.intent === 'catalog_recommendation' && isConditionCorrection(text) ? 'catalog_recommendation' : detectIntent(fallbackQuery)
       const errorMessage = cleanErrorMessage(error.message)
       const offline = globalThis.navigator?.onLine === false || error instanceof TypeError
@@ -182,7 +206,7 @@ export function useAssistant() {
       } else if (intent === 'clarification') {
         setMessages((current) => [...current, failedMessage('assistant', '只知道性别还无法判断你想解决什么问题，我也不会按性别直接挑产品。你可以告诉我想了解的品类或遇到的具体问题。')])
         setMode('local')
-      } else if (beginnerTurn || guidedTurn && !isSkinQuestion(activeQuestion.question)) {
+      } else if (beginnerTurn || guidedTurn && !isSkinQuestion(activeQuestionData)) {
         const failed = failedMessage('assistant', `${reason}，这次${beginnerTurn ? '追问' : '选择'}尚未处理完成。已保留原问题和“${text}”，可以重试，也可以直接输入新的要求。`)
         failed.retry = { text, selectedValue, questionId: activeQuestion.id, ...(beginnerTurn ? { kind: 'followup' } : {}) }
         setMessages((current) => [...current, failed])

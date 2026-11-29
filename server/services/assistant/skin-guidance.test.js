@@ -142,7 +142,7 @@ describe('YAS-2026-0065 answer-first 对话流程', () => {
     expect(changed.guidedQuestion.step).toBe(1)
     expect(changed.guidedQuestion.initialQuery).toContain('素颜霜')
     expect(productIds(changed)).toEqual([])
-    expect(changed.answer).toContain('继续选底妆')
+    expect(changed.answer).toContain('让我们一起根据肤质来选择适合你的底妆')
   })
 
   it('首轮已经明确要求跳过时不弹观察引导', async () => {

@@ -118,6 +118,7 @@ async function buildApp(options = {}) {
   })
   const weatherProvider = options.providers?.weather || createWeatherProvider({
     timeoutMs: Math.min(config.upstreamTimeoutMs, 8000),
+    proxyUrl: config.weatherProxyUrl,
   })
   const makeupPlanService = createMakeupPlanService({ zhipuProvider, products })
   const verificationRecords = options.verificationRecords || (options.products ? {} : await require('./knowledge/product-facts-adapter.cjs').loadVerificationRecords())

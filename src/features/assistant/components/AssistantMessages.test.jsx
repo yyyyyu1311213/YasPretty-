@@ -74,6 +74,17 @@ describe('小Y消息展示边界', () => {
     expect(busyMarkup).toContain('disabled=""')
   })
 
+  it('restores route choices for a legacy gender prompt without question metadata', () => {
+    const markup = renderToStaticMarkup(<AssistantMessages {...props} messages={[
+      { id: 'welcome', role: 'assistant', content: '先描述需求。' },
+      { id: 'route', role: 'assistant', content: '好的，首先请选择你的性别，方便我继续引导。' },
+    ]} />)
+    expect(markup).toContain('男生自然修饰')
+    expect(markup).toContain('女生彩妆')
+    expect(markup).toContain('路线只用于本次建议，不会记录性别')
+    expect(markup).not.toContain('disabled=""')
+  })
+
   it('renders only real catalog product IDs and keeps the attached sources', () => {
     const product = products[0]
     const markup = renderToStaticMarkup(<AssistantMessages {...props} messages={[{

@@ -6,6 +6,23 @@ import AssistantProduct from './AssistantProduct'
 import SourceList from './SourceList'
 import { toPlainAssistantText } from '../assistantUtils'
 
+const legacyRouteOptions = [
+  { label: '男生自然修饰', value: 'natural_refinement' },
+  { label: '女生彩妆', value: 'daily_makeup' },
+  { label: '按需求搭配、不区分性别', value: 'neutral_makeup' },
+  { label: '先按原问题直接回答', value: 'route-direct' },
+]
+
+function questionForMessage(message) {
+  if (message?.question) return message.question
+  // Older saved messages only contained the gender prompt text. Reattach the
+  // bounded route choices at render time so the pending flow remains usable.
+  if (message?.role === 'assistant' && /请选择(?:你的)?性别|选择(?:你的)?性别|性别.*引导流程/.test(message.content || '')) {
+    return { flowId: 'xiaoy-guided-intake-v1', step: 1, route: null, selections: [], options: legacyRouteOptions }
+  }
+  return null
+}
+
 function TraceReference({ traceId }) {
   const [status, setStatus] = useState('')
   if (!/^trace-[a-f0-9-]{36}$/.test(traceId || '')) return null
@@ -23,7 +40,8 @@ function TraceReference({ traceId }) {
 
 export default function AssistantMessages({ messages, profile, busy, activity, messageEndRef, onOpenProduct, onChoose, onRetry }) {
   const lastMessage = messages.at(-1)
-  const activeQuestionId = !busy && lastMessage?.role === 'assistant' && lastMessage.question ? lastMessage.id : null
+  const activeQuestion = questionForMessage(lastMessage)
+  const activeQuestionId = !busy && lastMessage?.role === 'assistant' && activeQuestion ? lastMessage.id : null
   return (
     <div className="xiaoy-messages" aria-live="polite">
       {messages.map((message) => (
@@ -31,17 +49,17 @@ export default function AssistantMessages({ messages, profile, busy, activity, m
           <span className="xiaoy-message-icon">{message.role === 'assistant' ? <Bot size={17} /> : <UserRound size={17} />}</span>
           <div className="xiaoy-message-body">
             <p>{message.role === 'assistant' ? toPlainAssistantText(message.content) : message.content}</p>
-            {message.question && (
+            {questionForMessage(message) && (
               <div className="xiaoy-choice-group" role="group" aria-label="小Y引导选项">
-                {message.question.options.map((option) => (
+                {questionForMessage(message).options.map((option) => (
                   <button key={option.value} type="button" disabled={activeQuestionId !== message.id}
                     onClick={() => onChoose?.(option.label, option.value, message.id)}>
                     {option.label}
                   </button>
                 ))}
                 <span className="xiaoy-choice-note">
-                  第 {message.question.step}/{isSkinQuestion(message.question) ? 5 : 3} 轮 · 可直接输入，也可以选“不确定”或跳过
-                  {message.question.options.some(({ value }) => value.startsWith('route-')) ? ' · 路线只用于本次建议，不会记录性别' : ''}
+                  第 {questionForMessage(message).step}/{isSkinQuestion(questionForMessage(message)) ? 5 : 3} 轮 · 可直接输入，也可以选“不确定”或跳过
+                  {questionForMessage(message).options.some(({ value }) => ['route-men', 'route-women', 'route-general', 'natural_refinement', 'daily_makeup', 'neutral_makeup'].includes(value)) ? ' · 路线只用于本次建议，不会记录性别' : ''}
                 </span>
               </div>
             )}
