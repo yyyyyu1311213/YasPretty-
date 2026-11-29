@@ -166,7 +166,18 @@ const assistantCoverageSchema = z.object({
   missing: z.array(z.string().min(1).max(300)).max(24),
 }).strict()
 
+const traceIdSchema = z.string().regex(/^trace-[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/)
+const assistantErrorResponseSchema = z.object({
+  ok: z.literal(false),
+  error: z.object({
+    code: z.string().min(1), message: z.string().min(1), requestId: z.string().min(1).max(120),
+    traceId: traceIdSchema,
+    details: z.array(z.object({ path: z.string(), message: z.string() }).strict()).optional(),
+  }).strict(),
+}).strict()
 const assistantResponseSchema = z.object({
+  traceId: traceIdSchema.optional(),
+  requestId: z.string().min(1).max(120).optional(),
   answer: z.string().trim().min(1).max(20000),
   sources: z.array(z.union([sourceSchema, require('./knowledge/product-facts-schema.cjs').assistantProductSourceSchema])).max(48),
   usedWebSearch: z.boolean(),
@@ -254,6 +265,7 @@ const makeupPlanResponseSchema = z.object({
 }).strict()
 
 module.exports = {
+  assistantErrorResponseSchema,
   assistantRequestSchema,
   assistantResponseSchema,
   taskStateSchema,

@@ -4173,3 +4173,21 @@ git diff --check
 09:31:31重新fetch及实际远端核对：dev、HEAD、origin/dev均为477353bf639c3e52d6f524aa6fd0c8907a577629；19个路径与已交付范围一致，索引为空。arch-stage-14对象2e09f6ffc64b6f742e62caf0de5971f2feb63f01→f65780588b96de71c8ff79c81c2a9c333fa266f5保持。运行代码和测试沿用09:22交付版本，本次仅同步人工确认与当前状态；沿用定向413/413、当前源码926/926、全量1752/1752、构建及知识页面24/24的真实证据，不声称本次重跑。提交前检查白名单、暂存差异、空白、链接和历史保留，临时QA/截图/日志不纳入提交。
 
 本条写入时尚未提交或推送；实际提交SHA和远端匹配由本次交付回执提供，后续可追加回填，不改写历史。推送前重新fetch，只有正常推进且远端SHA匹配才声称已上传。**本阶段无新增产品核验，继承上一条结论。** 人工验收不提高知识内容、来源、产品事实或图片授权的核验等级。
+
+### 2026-11-29 小Y智能体优化第四阶段：统一执行、结果检查与问题溯源（YAS-2026-0069-D08）
+
+**授权和基线。** 本轮按负责人明确要求执行第四阶段，含D01–D03/D06/D07必要衔接，依赖已实现的第二阶段YAS-2026-0070；不新增ARCH编号或标签。09:33左右开始，09:34:50 fetch/ls-remote确认dev、HEAD、origin/dev和实际远端均为ea35636078624d056a45598b8e4262169e32d104，起始工作树/索引干净；10:02:54再次确认一致。arch-stage-14对象2e09f6ffc64b6f742e62caf0de5971f2feb63f01→f65780588b96de71c8ff79c81c2a9c333fa266f5保留。当前为本地实现、待人工验收；未暂存、提交、推送、stash、切分支、打标签或删除分支，无本轮SHA/tag。第五阶段未启动。
+
+**实际实现与架构。** 原intentRouter/引导/参数解析后、实际调用前生成轻量计划；plan.path选择既有业务分支，scope强制步骤及依赖、输入输出schema、统一预算/截止。新增server/services/assistant/execution.cjs、tool-registry.cjs、answer-check.cjs；编排仍在assistant-service.cjs，compound-answer.cjs移除旧boundedProvider，不维护重复路由/执行逻辑。知识、候选、商品事实、搜索、现有天气、现有方案及入门建议均复用原业务函数。普通请求无新增分类、自检模型或联网调用，既有本地知识探测保持。知识usable/partial/no_match/budget_exceeded/failed五态保留；无匹配自然兜底，有资料但预算不足/失败不绕到自由生成。
+
+**预算、错误和状态。** 整个助手请求45秒，model4/search3/weather6/外部总10/本地包装64；内置provider每个物理HTTP含重试扣共享计数。包装器不重试，原供应商有限重试、方案一次结构修复和真实本地降级保持；取消信号传递至fetch及嵌套方案模型，不接受超时/取消后的迟到结果。部分成功保留已完成内容与来源，其他项逐项标缺口。先检查回答再调用原transitionTaskState；全unavailable保留pending/progress/status，仅保存明确条件/修订，非unavailable有效ID才更新商品焦点。旧客户端attemptId门禁继续拦截旧请求，不声称具有服务端持久化CAS。
+
+**检查与Trace。** 继续原schema、validateAnswer及知识/事实/研究抽取验证，新增候选/未知ID、引用编号、本轮来源身份、未取得内联URL、空输出、上游finish_reason和覆盖一致性检查。非法推荐整体用原筛选/模板重建，正文、卡片、排序和覆盖同步；无法修复明确未完成。规则无法证明全部自由文本事实，来源URL匹配不等于语义支持所有结论。智谱chat默认字符串兼容，助手包装只取得有限text/finishReason。Fastify生成traceId关联requestId，成功、澄清、部分、降级、执行前/中错误传到API适配、createMessage、原版本化消息存储和页面“排查编号”复制区。日志仅现有Fastify标准输出，白名单含步骤/状态/耗时/尝试/固定错误码/缺项类别数量/知识版本和公开商品ID；任务ID仅短哈希。不记录原文、画像值、聊天、照片、密钥、URL、推理或原始上游响应。同步/异步Trace失败不影响回答，无公开调试API。
+
+**实际文件与接口。** 除三个新模块及execution.test.js外，修改server/services/assistant-service.cjs、assistant/compound-answer.cjs及assistant/general-fallback/research-request测试；server/providers/zhipu-provider.cjs、weather-provider.cjs及weather-provider.test.js；server/app.cjs、app.test.js、errors.cjs、schemas.cjs；src/features/assistant/assistantApi.js及测试、task-state.js、assistant.css、hooks/useAssistant.js及测试、components/AssistantMessages.jsx及测试；src/lib/api/errors.js、src/contracts/assistant.js。新增tests/browser/assistant-execution.mjs，README实际树、迁移计划、两累计报告及[第四阶段完整报告与架构](xiaoy-agent-execution-phase-4.md)同步。POST /api/assistant成功与error只增加必要编号；旧消息兼容，无新storage key。独立工作台API不扩展为聊天执行器。
+
+**真实验证。** 10:04:36定向29文件698/698；10:04:39当前源码63文件961/961；10:04:44字面npm test 122文件1787/1787（其中旧.qa快照826项不算新增覆盖）；npm run build成功，原大于500kB提示保持。新生产页面桌面1440×900/360×900共12/12，前序知识24/24；验证真实编号复制、成功/失败刷新、来源、商品详情打开关闭和几何，无pageerror，仅预期503资源错误。最终浏览器复跑、diff、文档/路径/索引与耗时见完整报告收尾。初次Trace数组摘要问题、mock契约、过宽名称检查、计时测试夹具、浏览器旧选择器/无候选假设、并行压力导致6项测试超时及一次缺口文案断言失败均保留；修复或独立重跑通过，不抹去失败。日志仅忽略的.qa/phase4-*及.qa/xiaoy-execution-phase-4/。
+
+**限制、隐私、回退。** 全部provider模拟，无真实GLM/搜索/天气、公网、真机、成本/延迟验证；旧通用第8轮、D11和H06继承，不将局部成功说成全套体验通过。未新增工具能力、依赖、数据库、Embedding、外部日志、用户照片或服务端记忆。回退须整体审查执行模块、编排/provider控制及前端编号链路，以ea356360为前序参考；未提交现场不是新Git回退点，不恢复浏览器/环境/外部数据。没有改视频或比赛材料，只同步实际能力，不声称这些材料全部重验。**本阶段无新增核验，继承上一条结论。** 产品、价格、图片、评分、来源及授权状态保持，原pending/blocked风险继续保留。
+
+**2026-11-29 11:10 人工验收与上传授权。** 项目负责人明确确认第四阶段人工验收通过，授权上述已实现范围在 `dev` 创建规定格式提交并正常推送 GitHub。确认不升级真实模型、联网/天气、公网、真机、跨浏览器、成本/延迟或自由文本事实质量结论；前序失败和产品数据/素材授权风险继续保留。此时尚未产生提交 SHA，实际 SHA 与远端核对结果由交付回执补记；不创建 ARCH 阶段或标签，不启动第五阶段。

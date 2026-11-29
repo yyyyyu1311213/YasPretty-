@@ -57,6 +57,8 @@
 /**
  * POST /api/assistant 的实际成功响应，含 app.cjs 添加的 ok。
  * @typedef {object} AssistantResponse
+ * @property {string} [traceId] 本次运行的服务端排查编号，与开发问题 issueId 无关。
+ * @property {string} [requestId] 网关请求编号。
  * @property {true} ok
  * @property {string} answer API 原文，可能含 [[PRODUCT:id]] 标记；不是 UI 的 text。
  * @property {AssistantSource[]} sources 无来源时为 []。
@@ -114,6 +116,8 @@
 /**
  * 小Y界面和当前本地消息值；不包含 localStorage 的版本包装。
  * @typedef {object} AssistantMessage
+ * @property {string} [traceId] 随原版本化消息保存，旧消息可缺省，不发送给模型。
+ * @property {string} [requestId]
  * @property {string} id
  * @property {'user' | 'assistant'} role
  * @property {string} content
@@ -133,6 +137,7 @@
  * @property {string} error.code
  * @property {string} error.message
  * @property {string} error.requestId
+ * @property {string} [error.traceId]
  * @property {Array<{path: string, message: string}>} [error.details] schema 输入失败时返回的字段问题。
  */
 

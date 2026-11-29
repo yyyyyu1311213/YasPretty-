@@ -76,7 +76,7 @@ describe('general fallback without a business menu', () => {
     const [sent, options] = zhipuProvider.chat.mock.calls[0]
     expect(sent.slice(1, -1)).toEqual(messages.slice(-8).map(({ role, content }) => ({ role, content })))
     expect(sent.at(-1)).toEqual({ role: 'user', content: query })
-    expect(options).toEqual({ timeoutMs: 20000, maxAttempts: 1 })
+    expect(options).toMatchObject({ timeoutMs: 20000, maxAttempts: 1, includeMetadata: true, signal: expect.any(AbortSignal), beforeAttempt: expect.any(Function) })
     expect(zhipuProvider.search).not.toHaveBeenCalled()
   })
 

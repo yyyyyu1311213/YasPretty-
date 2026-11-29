@@ -87,9 +87,13 @@ function createWeatherProvider({
   const geocodeCache = new Map()
 
   async function getJson(url, schema, budget) {
+    if (budget.signal?.aborted) throw createRequestError('天气查询已取消。')
     const remaining = budget.deadline - Date.now()
     if (remaining <= 0) throw createRequestError('天气数据源响应超时。')
+    budget.beforeAttempt?.()
     const controller = new AbortController()
+    const abort = () => controller.abort()
+    budget.signal?.addEventListener('abort', abort, { once: true })
     const timer = setTimeout(() => controller.abort(), Math.min(timeoutMs, remaining))
     let failure
     try {
@@ -112,6 +116,7 @@ function createWeatherProvider({
       }
       const parsed = schema.safeParse(body)
       if (!parsed.success) throw createRequestError('天气数据源返回格式异常。')
+      if (controller.signal.aborted) throw createRequestError('天气查询已取消或超时。')
       return parsed.data
     } catch (error) {
       failure = error instanceof AppError ? error : createRequestError(
@@ -121,9 +126,10 @@ function createWeatherProvider({
       if (!(error instanceof AppError)) failure.retryable = true
     } finally {
       clearTimeout(timer)
+      budget.signal?.removeEventListener('abort', abort)
     }
     // One retry budget is shared by geocoding and forecast; never retry bad data.
-    if (failure.retryable && budget.retries > 0 && budget.deadline - Date.now() > 250) {
+    if (!budget.signal?.aborted && failure.retryable && budget.retries > 0 && budget.deadline - Date.now() > 250) {
       budget.retries -= 1
       await waitImpl(250)
       return getJson(url, schema, budget)
@@ -163,11 +169,13 @@ function createWeatherProvider({
   }
 
   return {
+    executionControls: true,
     configured: true,
     providerName: 'Open-Meteo',
 
-    async forecast({ city, date }) {
-      const budget = { deadline: Date.now() + timeoutMs * 2 + 250, retries: 1 }
+    async forecast({ city, date }, options = {}) {
+      const budget = { deadline: Math.min(options.deadline || Infinity, Date.now() + timeoutMs * 2 + 250), retries: 1,
+        signal: options.signal, beforeAttempt: options.beforeAttempt }
       const location = await geocode(city, budget)
       const params = new URLSearchParams({
         latitude: String(location.latitude),

@@ -1,5 +1,7 @@
 import { describe, expect, it, vi } from 'vitest'
 import weatherModule from './weather-provider.cjs'
+import executionModule from '../services/assistant/execution.cjs'
+import registry from '../services/assistant/tool-registry.cjs'
 
 const { createWeatherProvider, weatherCodeLabel, windDirectionLabel } = weatherModule
 
@@ -40,6 +42,17 @@ function fetchFixture() {
 }
 
 describe('Open-Meteo weather provider', () => {
+  it('counts geocoding, forecast and the existing retry in the same request budget', async () => {
+    const fetchImpl = fetchFixture().mockRejectedValueOnce(new TypeError('synthetic temporary failure'))
+    const provider = createWeatherProvider({ fetchImpl, waitImpl: async () => {} })
+    const runtime = executionModule.createExecution({ limits: { total: 2 } })
+    const scope = runtime.scope(executionModule.createExecutionPlan({ intent: 'external_question', weather: true }))
+    const input = { city: '保定', date: '2026-11-07' }
+    await expect(scope.run('weather', registry.definitions.weather, input, (control) => provider.forecast(input, control), { managedAttempts: true }))
+      .rejects.toMatchObject({ code: 'EXECUTION_BUDGET_EXCEEDED' })
+    expect(fetchImpl).toHaveBeenCalledTimes(2)
+    expect(runtime.counts).toMatchObject({ total: 2, weather: 2 })
+  })
   it('resolves a city and returns validated daily weather facts', async () => {
     const provider = createWeatherProvider({
       fetchImpl: fetchFixture(),

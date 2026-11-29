@@ -418,9 +418,11 @@ describe('AI-R01 server orchestration', () => {
   })
 
   it('reuses the plan service and validated input for chat plans', async () => {
-    const create = vi.fn(async () => ({ title: '合成方案', summary: '仅测试', steps: [{ category: '底妆', technique: '薄涂' }], recommendedProductIds: ['a'], sourceMode: 'local' }))
+    const { createMakeupPlanService } = await import('../makeup-plan-service.cjs')
+    const local = createMakeupPlanService({ products, zhipuProvider: { configured: false } })
+    const create = vi.fn((input) => local.create(input))
     const result = await service.createAssistantService({ products, zhipuProvider: provider(), makeupPlanService: { create } }).answer({ query: '我是干皮，预算300元，完整妆容带妆10小时' })
-    expect(create).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({ userProfile: expect.objectContaining({ skinType: '干皮', budgetTotal: 300 }), makeupRequest: expect.objectContaining({ wearHours: 10, photoEnabled: false }) }))
+    expect(create).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({ userProfile: expect.objectContaining({ skinType: '干皮', budgetTotal: 300 }), makeupRequest: expect.objectContaining({ wearHours: 10, photoEnabled: false }) }), expect.objectContaining({ provider: expect.any(Object), knowledgeBudget: expect.any(Object) }))
     expect(result).toMatchObject({ intent: 'makeup_plan', answerMode: 'local' })
     expect(result.answer).toContain('已降级')
   })

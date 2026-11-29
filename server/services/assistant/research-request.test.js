@@ -36,7 +36,7 @@ describe('external research requests', () => {
     const api = service.createAssistantService({ products: [], zhipuProvider, clock: () => now })
     const result = await api.answer({ query: '帮我联网搜索人工智能的定义，并给出来源', messages: [{ role: 'assistant', content: '先用一句话告诉我你想解决什么' }] })
     expect(result).toMatchObject({ intent: 'external_research', usedWebSearch: true, answerMode: 'search' })
-    expect(zhipuProvider.search).toHaveBeenCalledExactlyOnceWith('人工智能的定义', {})
+    expect(zhipuProvider.search).toHaveBeenCalledExactlyOnceWith('人工智能的定义', expect.objectContaining({ signal: expect.any(AbortSignal), beforeAttempt: expect.any(Function) }))
     expect(zhipuProvider.chat).toHaveBeenCalledOnce()
     expect(zhipuProvider.search.mock.invocationCallOrder[0]).toBeLessThan(zhipuProvider.chat.mock.invocationCallOrder[0])
     expect(result.sources[0].url).toBe(source.url)
@@ -45,7 +45,7 @@ describe('external research requests', () => {
     const zhipuProvider = provider()
     const query = '请联网搜索今天的科技新闻，并给出来源'
     await service.createAssistantService({ products: [], zhipuProvider, clock: () => now }).answer({ query })
-    expect(zhipuProvider.search).toHaveBeenCalledExactlyOnceWith('2026年11月26日 科技新闻', { recency: 'oneDay' })
+    expect(zhipuProvider.search).toHaveBeenCalledExactlyOnceWith('2026年11月26日 科技新闻', expect.objectContaining({ recency: 'oneDay', signal: expect.any(AbortSignal) }))
     expect(JSON.parse(zhipuProvider.chat.mock.calls[0][0].at(-1).content)).toMatchObject({ question: query, sources: [{ publishDate: '2026-11-26' }] })
     expect(zhipuProvider.chat.mock.calls[0][0][0].content).toContain('不要自行联网')
   })

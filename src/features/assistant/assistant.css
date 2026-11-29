@@ -145,3 +145,6 @@
 .xiaoy-composer button:hover { background: #744b49; }
 .xiaoy-prompts button, .xiaoy-settings input, .xiaoy-settings select { border-color: var(--yp-line); color: var(--yp-ink); background: var(--yp-surface); }
 .xiaoy-message.success { border-color: rgba(117, 141, 130, .42); color: #46655a; background: rgba(237, 244, 240, .8); }
+.xiaoy-trace code { overflow-wrap: anywhere; user-select: all; font-size: 11px; }
+.xiaoy-trace button { display: inline-flex; margin-left: 8px; padding: 6px; vertical-align: middle; }
+.xiaoy-trace [role="status"] { display: block; font-size: 12px; }

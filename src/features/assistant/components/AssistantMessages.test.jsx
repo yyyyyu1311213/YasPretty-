@@ -6,6 +6,19 @@ import AssistantMessages from './AssistantMessages'
 const props = { messages: [], profile: {}, busy: false, activity: '合成加载状态', messageEndRef: { current: null }, onOpenProduct: vi.fn(), onChoose: vi.fn() }
 
 describe('小Y消息展示边界', () => {
+  it('shows a copyable trace only on assistant messages and accepts legacy messages', () => {
+    const traceId = 'trace-12345678-1234-1234-1234-123456789abc'
+    const markup = renderToStaticMarkup(<AssistantMessages {...props} messages={[
+      { id: 'old', role: 'assistant', content: '旧消息' },
+      { id: 'user', role: 'user', content: '提问', traceId },
+      { id: 'new', role: 'assistant', content: '回答', traceId },
+      { id: 'invalid', role: 'assistant', content: '无有效编号', traceId: 'SENSITIVE_VALUE' },
+    ]} />)
+    expect(markup.match(/排查编号<\/summary>/g)).toHaveLength(1)
+    expect(markup).toContain('复制排查编号')
+    expect(markup).toContain(traceId)
+    expect(markup).not.toContain('SENSITIVE_VALUE')
+  })
   it('shows concise observation evidence without the removed sentence', () => {
     const markup = renderToStaticMarkup(<AssistantMessages {...props} messages={[
       { id: 'skin', role: 'assistant', content: '暂时偏向混合肤质。', skinGuidance: true },

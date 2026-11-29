@@ -8,8 +8,9 @@ class AppError extends Error {
   }
 }
 
-function publicError(statusCode, code, message, requestId, details) {
+function publicError(statusCode, code, message, requestId, details, traceId) {
   const error = { code, message, requestId }
+  if (traceId) error.traceId = traceId
   if (details) error.details = details
   return { ok: false, error }
 }

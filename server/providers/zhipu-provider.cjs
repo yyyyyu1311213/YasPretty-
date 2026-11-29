@@ -72,8 +72,14 @@ function createZhipuProvider({
     const requestTimeoutMs = requestOptions.timeoutMs || timeoutMs
     const maxAttempts = requestOptions.maxAttempts || 2
     for (let attempt = 0; attempt < maxAttempts; attempt += 1) {
+      if (requestOptions.signal?.aborted) throw new AppError('EXECUTION_CANCELLED', '本次请求已取消。', 499)
+      const remaining = (requestOptions.deadline || Infinity) - now()
+      if (remaining <= 0) throw new AppError('EXECUTION_TIMEOUT', '本轮处理已超时。', 504)
+      requestOptions.beforeAttempt?.()
       const controller = new AbortController()
-      const timer = setTimeout(() => controller.abort(), requestTimeoutMs)
+      const abort = () => controller.abort()
+      requestOptions.signal?.addEventListener('abort', abort, { once: true })
+      const timer = setTimeout(() => controller.abort(), Math.min(requestTimeoutMs, remaining))
       try {
         const response = await fetchImpl(`https://open.bigmodel.cn${pathname}`, {
           method: 'POST',
@@ -120,9 +126,11 @@ function createZhipuProvider({
         if (!parsed.success) {
           throw new AppError('PROVIDER_INVALID_RESPONSE', '智能服务返回格式异常。', 502)
         }
+        if (controller.signal.aborted) throw new AppError('PROVIDER_TIMEOUT', '智能服务响应超时。', 502)
         quotaCooldowns.delete(pathname)
         return parsed.data
       } catch (error) {
+        if (requestOptions.signal?.aborted) throw new AppError('EXECUTION_CANCELLED', '本次请求已取消。', 499)
         if (error instanceof AppError) throw error
         const timedOut = error?.name === 'AbortError'
         if (attempt < maxAttempts - 1) {
@@ -136,6 +144,7 @@ function createZhipuProvider({
         )
       } finally {
         clearTimeout(timer)
+        requestOptions.signal?.removeEventListener('abort', abort)
       }
     }
 
@@ -143,6 +152,7 @@ function createZhipuProvider({
   }
 
   return {
+    executionControls: true,
     configured: Boolean(apiKey),
     modelName: model,
 
@@ -155,7 +165,12 @@ function createZhipuProvider({
         max_tokens: maxTokens,
         messages,
       }, chatResponseSchema, options)
-      return data.choices[0].message.content.trim()
+      const text = data.choices[0].message.content.trim()
+      const reason = data.choices[0].finish_reason
+      const finishReason = typeof reason === 'string' ? reason : null
+      if (options.includeMetadata) return { text, finishReason }
+      if (finishReason && finishReason !== 'stop') throw new AppError('PROVIDER_TRUNCATED', '智能回答没有完整结束。', 502)
+      return text
     },
 
     async search(query, options = {}) {
@@ -168,7 +183,7 @@ function createZhipuProvider({
         count: options.count || 5,
         search_recency_filter: options.recency || 'noLimit',
         content_size: options.contentSize || 'medium',
-      }, searchResponseSchema)
+      }, searchResponseSchema, options)
 
       const seen = new Set()
       const accessedAt = new Date().toISOString()

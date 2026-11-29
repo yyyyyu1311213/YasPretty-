@@ -24,13 +24,16 @@ export async function requestAssistant({ text, messages, profile, taskState }) {
   }, (response, data) => createApiError(
     data?.error?.message || `请求失败（${response.status}）`,
     data?.error?.code || 'REQUEST_FAILED',
+    data?.error,
   ))
-  if (!data?.answer) throw createApiError('智能服务没有返回内容')
+  if (!data?.answer) throw createApiError('智能服务没有返回内容', undefined, data || {})
   return {
     ...parseAssistantResult(data.answer),
     sources: data.sources || [],
     answerMode: data.answerMode || 'model',
     model: data.model || '',
+    ...(/^trace-[a-f0-9-]{36}$/.test(data.traceId || '') ? { traceId: data.traceId } : {}),
+    ...(data.requestId ? { requestId: data.requestId } : {}),
     ...(data.intent ? { intent: data.intent } : {}),
     ...(data.coverage ? { coverage: data.coverage } : {}),
     ...(data.knowledgeEvidence ? { knowledgeEvidence: data.knowledgeEvidence } : {}),

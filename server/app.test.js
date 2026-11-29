@@ -94,6 +94,20 @@ afterEach(async () => {
 })
 
 describe('YasPretty API gateway', () => {
+  it('correlates successful, clarification, provider and pre-execution errors with server-generated trace IDs', async () => {
+    const app = await createApp({ zhipu: mockZhipu({ configured: false }) })
+    const ids = new Set()
+    for (const query of ['你好', '男生', '聊聊读书', '']) {
+      const reply = await app.inject({ method: 'POST', url: '/api/assistant', payload: { query }, headers: { 'x-request-id': 'CLIENT_PRIVATE_SENTINEL' } })
+      const body = reply.json(), metadata = reply.statusCode === 200 ? body : body.error
+      expect(metadata.traceId).toMatch(/^trace-[a-f0-9-]{36}$/)
+      expect(metadata.requestId).toMatch(/^req-/)
+      expect(JSON.stringify(body)).not.toContain('CLIENT_PRIVATE_SENTINEL')
+      if (reply.statusCode !== 200) expect(schemasModule.assistantErrorResponseSchema.safeParse(body).success).toBe(true)
+      ids.add(metadata.traceId)
+    }
+    expect(ids.size).toBe(4)
+  })
   it('accepts the fifth skin question over HTTP and rejects a sixth round', async () => {
     const app = await createApp({ zhipu: mockZhipu({ configured: false }) })
     const payload = { query: 'skin-pattern-oily', messages: [{ role: 'assistant', content: '最近多数日子更像哪一种？',
@@ -327,7 +341,7 @@ describe('YasPretty API gateway', () => {
     expect(response.json().answer).toContain('天气：多云')
     expect(response.json().answer).toContain('气温：4～10℃')
     expect(response.json().answer).toContain('数据来源：Open-Meteo')
-    expect(weather.forecast).toHaveBeenCalledWith(expect.objectContaining({ city: '上海' }))
+    expect(weather.forecast).toHaveBeenCalledWith(expect.objectContaining({ city: '上海' }), expect.objectContaining({ signal: expect.any(AbortSignal), beforeAttempt: expect.any(Function) }))
     expect(zhipu.chat).not.toHaveBeenCalled()
     expect(zhipu.search).not.toHaveBeenCalled()
   })

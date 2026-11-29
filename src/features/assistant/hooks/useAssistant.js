@@ -34,6 +34,8 @@ function createMessage(role, content, productIds = [], sources = [], question = 
     ...(metadata.coverage ? { coverage: metadata.coverage } : {}),
     ...(metadata.dialogueDecision ? { dialogueDecision: metadata.dialogueDecision } : {}),
     ...(metadata.focusProducts?.length ? { focusProducts: metadata.focusProducts } : {}),
+    ...(/^trace-[a-f0-9-]{36}$/.test(metadata.traceId || '') ? { traceId: metadata.traceId } : {}),
+    ...(metadata.requestId ? { requestId: metadata.requestId } : {}),
   }
 }
 
@@ -125,7 +127,8 @@ export function useAssistant() {
       if (activeQuestion?.question) completedQuestionsRef.current.add(activeQuestion.id)
       setMessages((current) => [...current, createMessage('assistant', result.text, result.productIds, result.sources, result.question,
         result.knowledgeEvidence?.some(({ id }) => id === 'self-reported-skin-type'), result.beginnerContext,
-        { intent: result.intent, answerMode: result.answerMode, coverage: result.coverage, dialogueDecision: result.dialogueDecision, focusProducts: result.taskState?.focusProducts || result.productIds })])
+        { intent: result.intent, answerMode: result.answerMode, coverage: result.coverage, dialogueDecision: result.dialogueDecision, focusProducts: result.taskState?.focusProducts || result.productIds,
+          traceId: result.traceId, requestId: result.requestId })])
       setTaskState(result.taskState || transitionTaskState(taskState, { query: selectedValue || text, response: result }))
       setMode(result.answerMode === 'local' ? result.intent && result.intent !== 'catalog_recommendation' ? 'ready' : 'local'
         : result.answerMode === 'weather' || result.sources.some((source) => source.kind === 'weather') ? 'weather'
@@ -148,32 +151,35 @@ export function useAssistant() {
       const errorMessage = cleanErrorMessage(error.message)
       const offline = globalThis.navigator?.onLine === false || error instanceof TypeError
       const reason = offline ? '网络不可用' : '智能服务当前不可用'
+      const failedMessage = (...args) => ({ ...createMessage(...args),
+        ...(/^trace-[a-f0-9-]{36}$/.test(error.traceId || '') ? { traceId: error.traceId } : {}),
+        ...(error.requestId ? { requestId: error.requestId } : {}) })
       if (/红肿|刺痛|破损|皮肤破|明显不适/.test(text)) {
-        setMessages((current) => [...current, createMessage('assistant', '先停止使用让你不适的产品，并咨询合格专业人员。现在有明显不适，先暂停上妆和产品推荐。')])
+        setMessages((current) => [...current, failedMessage('assistant', '先停止使用让你不适的产品，并咨询合格专业人员。现在有明显不适，先暂停上妆和产品推荐。')])
         setMode('ready')
       } else if (needsInitialSkin) {
         const spec = skinQuestionSpec('oil')
         const question = { flowId: 'xiaoy-guided-intake-v1', step: 1, route: 'general', selections: [], initialQuery: text, options: spec.options }
-        setMessages((current) => [...current, createMessage('assistant', `${reason}，已降级为本地肤质引导，暂未推荐产品。${spec.answer}`, [], [], question, true)])
+        setMessages((current) => [...current, failedMessage('assistant', `${reason}，已降级为本地肤质引导，暂未推荐产品。${spec.answer}`, [], [], question, true)])
         setMode('local')
       } else if (intent === 'clarification') {
-        setMessages((current) => [...current, createMessage('assistant', '只知道性别还无法判断你想解决什么问题，我也不会按性别直接挑产品。你可以告诉我想了解的品类或遇到的具体问题。')])
+        setMessages((current) => [...current, failedMessage('assistant', '只知道性别还无法判断你想解决什么问题，我也不会按性别直接挑产品。你可以告诉我想了解的品类或遇到的具体问题。')])
         setMode('local')
       } else if (beginnerTurn || guidedTurn && !isSkinQuestion(activeQuestion.question)) {
-        const failed = createMessage('assistant', `${reason}，这次${beginnerTurn ? '追问' : '选择'}尚未处理完成。已保留原问题和“${text}”，可以重试，也可以直接输入新的要求。`)
+        const failed = failedMessage('assistant', `${reason}，这次${beginnerTurn ? '追问' : '选择'}尚未处理完成。已保留原问题和“${text}”，可以重试，也可以直接输入新的要求。`)
         failed.retry = { text, selectedValue, questionId: activeQuestion.id, ...(beginnerTurn ? { kind: 'followup' } : {}) }
         setMessages((current) => [...current, failed])
         setMode('error')
       } else if (progress?.question) {
-        setMessages((current) => [...current, createMessage('assistant', `${reason}，可以继续本地观察。\n\n${progress.answer}`, [], [], progress.question, true)])
+        setMessages((current) => [...current, failedMessage('assistant', `${reason}，可以继续本地观察。\n\n${progress.answer}`, [], [], progress.question, true)])
         setMode('local')
       } else if (skinTurn && !context.baseSelection) {
-        setMessages((current) => [...current, createMessage('assistant', `${reason}。${assessment.summary}`, [], [], undefined, true)])
+        setMessages((current) => [...current, failedMessage('assistant', `${reason}。${assessment.summary}`, [], [], undefined, true)])
         setMode('local')
       } else if ((intent === 'catalog_recommendation' && canRecommendOffline(fallbackQuery)) || skinTurn && context.baseSelection || intent === 'greeting_help' || intent === 'makeup_plan') {
         const taskConditions = taskState?.subject === 'other' ? {} : taskState?.conditions || {}
         const result = intent === 'makeup_plan' ? localMakeupReply(fallbackQuery, nextProfile) : localReply(fallbackQuery, nextProfile, { ...taskConditions, ...skinChoice })
-        setMessages((current) => [...current, createMessage('assistant', `${reason}，已降级为浏览器本地基础建议。\n\n${assessment ? `${assessment.summary}\n\n` : ''}${result.text}`, result.products.map((p) => p.id), [], undefined, Boolean(assessment))])
+        setMessages((current) => [...current, failedMessage('assistant', `${reason}，已降级为浏览器本地基础建议。\n\n${assessment ? `${assessment.summary}\n\n` : ''}${result.text}`, result.products.map((p) => p.id), [], undefined, Boolean(assessment))])
         setMode('local')
       } else {
         const message = error.code === 'WEATHER_PROVIDER_UNAVAILABLE'
@@ -181,7 +187,7 @@ export function useAssistant() {
           : needsOnlineResearch(text, intent)
             ? `联网检索当前不可用：${errorMessage}。我不会用未经检索的信息冒充实时结果；你仍可询问不依赖实时信息的站内产品推荐。`
             : `智能服务当前不可用：${errorMessage}。站内产品浏览和本地推荐仍可正常使用。`
-        setMessages((current) => [...current, createMessage('assistant', message)])
+        setMessages((current) => [...current, failedMessage('assistant', message)])
         setMode('error')
       }
       setActiveModel('')

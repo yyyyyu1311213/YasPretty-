@@ -11,6 +11,15 @@ afterEach(() => {
 })
 
 describe('小Y业务请求', () => {
+  it.each([true, false])('carries success=%s trace metadata without sending it back as chat context', async (success) => {
+    const traceId = 'trace-12345678-1234-1234-1234-123456789abc', requestId = 'req-test'
+    const fetch = vi.fn().mockResolvedValue({ ok: success, status: success ? 200 : 503, json: async () => success
+      ? { answer: '合成回答', traceId, requestId } : { error: { code: 'ASSISTANT_UNAVAILABLE', message: '未完成', traceId, requestId } } })
+    vi.stubGlobal('fetch', fetch)
+    const result = await requestAssistant({ ...input, messages: [{ role: 'assistant', content: '历史', productIds: [], traceId, requestId }] }).catch((error) => error)
+    expect(result).toMatchObject({ traceId, requestId })
+    expect(JSON.parse(fetch.mock.calls[0][1].body).messages).toEqual([{ role: 'assistant', content: '历史', productIds: [] }])
+  })
   it('round-trips bounded progress on assistant messages only', async () => {
     const beginnerContext = { version: 1, initialQuery: '我想化妆', route: 'general', goal: 'goal-base', time: null, updates: [], lastStep: 'base' }
     const fetch = vi.fn().mockResolvedValue({ ok: true, status: 200, json: async () => ({ answer: '接下来是眉毛', beginnerContext: { ...beginnerContext, lastStep: 'brow' } }) })

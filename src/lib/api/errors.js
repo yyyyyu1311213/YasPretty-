@@ -5,8 +5,10 @@
  * @param {string} message
  * @param {string} [code]
  */
-export function createApiError(message, code) {
+export function createApiError(message, code, metadata = {}) {
   const error = new Error(message)
   if (code !== undefined) error.code = code
+  if (/^trace-[a-f0-9-]{36}$/.test(metadata.traceId || '')) error.traceId = metadata.traceId
+  if (typeof metadata.requestId === 'string' && metadata.requestId.length <= 120) error.requestId = metadata.requestId
   return error
 }

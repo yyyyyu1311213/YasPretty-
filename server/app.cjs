@@ -10,12 +10,14 @@ const { loadConfig } = require('./config.cjs')
 const { AppError, publicError } = require('./errors.cjs')
 const {
   assistantRequestSchema,
+  assistantErrorResponseSchema,
   makeupPlanRequestSchema,
   makeupPlanResponseSchema,
 } = require('./schemas.cjs')
 const { createZhipuProvider } = require('./providers/zhipu-provider.cjs')
 const { createWeatherProvider } = require('./providers/weather-provider.cjs')
 const { createAssistantService } = require('./services/assistant-service.cjs')
+const { traceId } = require('./services/assistant/execution.cjs')
 const { createMakeupPlanService } = require('./services/makeup-plan-service.cjs')
 const { createFaceReconstructionProvider } = require('./providers/face-reconstruction-provider.cjs')
 const { registerFaceRoutes } = require('./face-reconstruction/routes.cjs')
@@ -62,7 +64,7 @@ async function loadProducts() {
 async function buildApp(options = {}) {
   const config = options.config || loadConfig()
   const logger = options.logger === undefined ? {
-    level: config.nodeEnv === 'production' ? 'info' : 'warn',
+    level: 'info',
     redact: {
       paths: ['req.headers.authorization', 'headers.authorization', 'ZHIPU_API_KEY', 'zhipuApiKey'],
       censor: '[REDACTED]',
@@ -75,6 +77,8 @@ async function buildApp(options = {}) {
     trustProxy: config.trustProxy,
     logController: new LogController({ disableRequestLogging: true }),
   })
+  app.decorateRequest('traceId', '')
+  app.addHook('onRequest', async (request) => { request.traceId = traceId() })
 
   await app.register(helmet, {
     frameguard: { action: 'sameorigin' },
@@ -117,7 +121,8 @@ async function buildApp(options = {}) {
   })
   const makeupPlanService = createMakeupPlanService({ zhipuProvider, products })
   const verificationRecords = options.verificationRecords || (options.products ? {} : await require('./knowledge/product-facts-adapter.cjs').loadVerificationRecords())
-  const assistantService = createAssistantService({ zhipuProvider, weatherProvider, makeupPlanService, products, verificationRecords })
+  const assistantService = createAssistantService({ zhipuProvider, weatherProvider, makeupPlanService, products, verificationRecords,
+    traceSink: options.traceSink || ((event) => app.log.info(event, 'assistant execution')), executionOptions: options.executionOptions })
   const dailyQuota = createDailyQuota(config.aiDailyLimit)
 
   app.addHook('onSend', async (request, reply, payload) => {
@@ -128,12 +133,15 @@ async function buildApp(options = {}) {
   })
 
   app.addHook('onResponse', async (request, reply) => {
+    try {
     request.log.info({
       requestId: request.id,
+      traceId: request.traceId,
       method: request.method,
       route: request.routeOptions?.url || 'unmatched',
       statusCode: reply.statusCode,
     }, 'request completed')
+    } catch { /* Logging cannot fail an otherwise completed request. */ }
   })
 
   app.setErrorHandler((error, request, reply) => {
@@ -163,8 +171,9 @@ async function buildApp(options = {}) {
       message = '请求内容不是合法 JSON。'
     }
 
-    if (statusCode >= 500) request.log.error({ requestId: request.id, code }, 'request failed')
-    return reply.status(statusCode).send(publicError(statusCode, code, message, request.id, details))
+    try { request.log.error({ requestId: request.id, traceId: request.traceId, code }, 'request failed') } catch { /* Best effort. */ }
+    const response = publicError(statusCode, code, message, request.id, details, request.traceId)
+    return reply.status(statusCode).send(request.routeOptions?.url === '/api/assistant' ? assistantErrorResponseSchema.parse(response) : response)
   })
 
   app.get('/api/health', {
@@ -179,11 +188,18 @@ async function buildApp(options = {}) {
 
   app.post('/api/assistant', {
     config: { rateLimit: { max: config.aiRateLimitMax, timeWindow: '1 minute' } },
-  }, async (request) => {
+  }, async (request, reply) => {
     const input = parseInput(assistantRequestSchema, request.body)
     dailyQuota.consume(request.ip)
-    const result = await assistantService.answer(input)
-    return { ok: true, ...result }
+    const controller = new AbortController()
+    const abort = () => controller.abort()
+    const close = () => { if (!reply.raw.writableEnded) abort() }
+    request.raw.once('aborted', abort)
+    reply.raw.once('close', close)
+    try {
+      const result = await assistantService.answer(input, { id: request.traceId, requestId: request.id, signal: controller.signal })
+      return { ok: true, ...result }
+    } finally { request.raw.removeListener('aborted', abort); reply.raw.removeListener('close', close) }
   })
 
   app.post('/api/makeup-plans', {

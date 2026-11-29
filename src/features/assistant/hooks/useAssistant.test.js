@@ -75,6 +75,18 @@ beforeEach(() => {
 afterEach(() => vi.unstubAllGlobals())
 
 describe('小Y状态与发送流程', () => {
+  it.each([true, false])('persists and restores trace IDs through createMessage for success=%s', async (success) => {
+    const traceId = 'trace-12345678-1234-1234-1234-123456789abc', requestId = 'req-test'
+    if (success) vi.mocked(requestAssistant).mockResolvedValueOnce(answer({ traceId, requestId }))
+    else vi.mocked(requestAssistant).mockRejectedValueOnce(Object.assign(new Error('合成失败'), { traceId, requestId, code: 'ASSISTANT_UNAVAILABLE' }))
+    await render().sendMessage('聊聊读书')
+    expect(latest()).toMatchObject({ traceId, requestId })
+    expect(saved('messages').at(-1)).toMatchObject({ traceId, requestId })
+    mount()
+    expect(latest()).toMatchObject({ traceId, requestId })
+    render().resetConversation(); render()
+    expect(saved('messages').some((message) => message.traceId)).toBe(false)
+  })
   it('retains advice progress across reload and failed follow-up retry without updating the profile', async () => {
     const beginnerContext = { version: 1, initialQuery: '我想化妆', route: 'women', goal: 'goal-base', time: null, updates: [], lastStep: 'base' }
     vi.mocked(requestAssistant).mockResolvedValueOnce(answer({ beginnerContext }))

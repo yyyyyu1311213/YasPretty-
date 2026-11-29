@@ -3,22 +3,6 @@ const { buildDialogueDecision } = require('./dialogue-decision.cjs')
 
 function requestBudget(reserveSafety = false) { return { knowledgeChars: reserveSafety ? 6200 : 7200, knowledgeEntries: reserveSafety ? 7 : 8 } }
 
-function boundedProvider(provider, counts = { chat: 0, search: 0 }) {
-  return {
-    configured: Boolean(provider?.configured), modelName: provider?.modelName,
-    async chat(...args) {
-      if (counts.chat >= 4) throw new Error('Request model budget exhausted')
-      counts.chat += 1
-      return provider.chat(...args)
-    },
-    async search(...args) {
-      if (counts.search >= 3) throw new Error('Request search budget exhausted')
-      counts.search += 1
-      return provider.search(...args)
-    },
-  }
-}
-
 function combineAnswers(results, deferred = []) {
   const sources = [], keys = new Map(), evidence = new Map()
   const sectionLimit = Math.floor(14000 / results.length)
@@ -26,7 +10,8 @@ function combineAnswers(results, deferred = []) {
   results = results.map((result) => result.answer.length <= sectionLimit ? result : {
     ...result,
     answer: `这一项的结果超过本轮回答预算，请单独提问；该项尚未完成。${(result.knowledgeEvidence || []).flatMap((entry) => entry.safetyBoundaries || []).join('')}`,
-    coverage: result.coverage.map((item) => ({ ...item, status: 'unavailable', missing: [...item.missing.slice(0, 23), '结果超过本轮回答预算，请单独提问。'] })),
+    sources: [], knowledgeEvidence: [],
+    coverage: result.coverage.map((item) => ({ ...item, productIds: [], knowledgeIds: [], status: 'unavailable', missing: [...item.missing.slice(0, 23), '结果超过本轮回答预算，请单独提问。'] })),
   })
   const sections = results.map((result, i) => {
     const referenceNumbers = result.sources.map((source) => {
@@ -55,4 +40,4 @@ function combineAnswers(results, deferred = []) {
   })
 }
 
-module.exports = { requestBudget, boundedProvider, combineAnswers }
+module.exports = { requestBudget, combineAnswers }

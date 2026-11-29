@@ -121,19 +121,21 @@ export function transitionTaskState(previousValue, { query, response, validProdu
     conditions[key] = Array.isArray(value) ? value.slice(0, MAX_LIST) : value
     conditionMeta[key] = { source: 'explicit', scope: 'task', modifiedRevision: revision }
   }
-  const products = (response?.coverage || []).flatMap((item) => item.productIds || [])
+  const coverage = response?.coverage || []
+  const failed = coverage.length > 0 && coverage.every((item) => item.status === 'unavailable')
+  const products = coverage.filter((item) => item.status !== 'unavailable').flatMap((item) => item.productIds || [])
   const acceptedProducts = [...new Set(products.filter((id) => validProductIds.includes(id)))].slice(0, 3)
   const focusProducts = acceptedProducts.length ? acceptedProducts : base.focusProducts
-  const question = response?.guidedQuestion
-  const beginner = response?.beginnerContext
-  const nextStatus = response?.answerMode === 'clarification' && question ? 'awaiting_input'
+  const question = failed ? null : response?.guidedQuestion
+  const beginner = failed ? null : response?.beginnerContext
+  const nextStatus = failed ? base.status : response?.answerMode === 'clarification' && question ? 'awaiting_input'
     : explicitEnd ? 'completed' : /先不聊|暂停/.test(text) ? 'paused' : 'active'
   return { schemaVersion: TASK_STATE_VERSION, taskId: base.taskId, revision, status: nextStatus,
     subject: other ? 'other' : /我(?:的|是|想|要)|给我/.test(text) ? 'self' : base.subject,
     goal: { intent: intent || base.goal.intent, category: update.update.category || conditions.category || base.goal.category }, conditions, conditionMeta, focusProducts,
-    pending: question ? { kind: 'guided', prompt: (response.answer || '').slice(0, 200), awaiting: true }
+    pending: failed ? base.pending : question ? { kind: 'guided', prompt: (response.answer || '').slice(0, 200), awaiting: true }
       : null,
-    progress: beginner ? { flow: 'beginner', step: ['base','brow','eye-lip','daily','color','finish','done'].indexOf(beginner.lastStep) + 1,
+    progress: failed ? base.progress : beginner ? { flow: 'beginner', step: ['base','brow','eye-lip','daily','color','finish','done'].indexOf(beginner.lastStep) + 1,
       completed: ['base','brow','eye-lip','daily','color','finish'].slice(0, ['base','brow','eye-lip','daily','color','finish','done'].indexOf(beginner.lastStep)) }
     : question ? { ...base.progress, flow: 'guided-intake', step: question.step }
       : base.progress.flow === 'guided-intake' && (conditions.skinValues?.length || conditions.skinSkipped)
