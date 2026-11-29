@@ -17,7 +17,7 @@ describe('确定性商品肤质筛选', () => {
   ])('filters against any catalog skin label in the current request: %j', (skinValues, expected) => {
     const selection = selectRecommendations(products, { category: '粉底液', skinValues, skinLabel: '测试日常感受' })
     expect(selection.map(({ product }) => product.id).sort()).toEqual([...expected].sort())
-    expect(selection.every(({ evidence }) => evidence.some((item) => item.includes('资料库适用肤质记录')))).toBe(true)
+    expect(selection.every(({ evidence }) => evidence.some((item) => item.includes('适用肤质记录')))).toBe(true)
   })
 
   it('does not widen the filter when no candidate metadata matches', () => {

@@ -277,7 +277,7 @@ describe('YAS-2026-0069 current capability observations', () => {
   it('B34 duplicate and stale operation protection', async () => {
     start('B34', '重复发送、旧按钮及忙时重置')
     mode = 'hold'
-    const state = render(), pending = state.sendMessage('陪我聊聊')
+    const state = render(), pending = state.sendMessage('粉底这件事我还没弄明白，能再展开说说吗')
     await vi.waitFor(() => expect(release).toBeTypeOf('function'))
     await state.sendMessage('重复发送')
     render().resetConversation()

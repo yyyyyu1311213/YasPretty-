@@ -114,7 +114,7 @@ describe('小Y业务请求', () => {
   })
 
   it.each([
-    [200, '智能服务没有返回内容', undefined],
+    [200, '这次没有收到回答内容', undefined],
     [502, '请求失败（502）', 'REQUEST_FAILED'],
   ])('keeps the existing invalid-JSON error for HTTP %s', async (status, message, code) => {
     const fetch = vi.fn().mockResolvedValue({
@@ -130,7 +130,7 @@ describe('小Y业务请求', () => {
 
   it.each([null, {}, { answer: '' }])('rejects an empty answer in response %j', async (body) => {
     vi.stubGlobal('fetch', vi.fn().mockResolvedValue({ ok: true, status: 200, json: async () => body }))
-    await expect(requestAssistant(input)).rejects.toThrow('智能服务没有返回内容')
+    await expect(requestAssistant(input)).rejects.toThrow('这次没有收到回答内容')
   })
 
   it('propagates a network rejection unchanged without retrying', async () => {
@@ -185,7 +185,7 @@ describe('小Y会话方案请求适配', () => {
       method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload),
     })
     expect(result).toEqual({
-      text: `合成方案\n\n合成摘要\n\n1. 底妆：分区薄涂。\n颜色方向：自然\n\n${sourceMode === 'local' ? '这是本地规则方案；补充肤质、预算和场景后可以再生成。' : '模型方案已通过结构和产品 ID 校验。'}`,
+      text: `合成方案\n\n合成摘要\n\n1. 底妆：分区薄涂。\n颜色方向：自然\n\n${sourceMode === 'local' ? '这是本地规则方案；补充肤质、预算和场景后可以再生成。' : '这版方案已经整理好，里面的产品都能对应到现有记录。'}`,
       productIds: ids, sources: [], sourceMode,
     })
   })

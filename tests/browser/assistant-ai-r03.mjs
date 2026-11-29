@@ -100,7 +100,7 @@ try {
     }, true)
     await check('fact-knowledge-live-gap', 'search-failure', 'NEO 小方块气垫（哑光）净含量是多少；粉底怎么涂；小金盒高光修容盘最新价格是多少', (result, text) => {
       assert.deepEqual(result.coverage.map((item) => item.status), ['answered', 'answered', 'partial'])
-      assert(text.includes('15g') && text.includes('仍缺少的信息')); assert.equal(calls.filter((item) => item.tool === 'search').length, 1)
+      assert(text.includes('15g') && !text.includes('仍缺少的信息')); assert.equal(calls.filter((item) => item.tool === 'search').length, 1)
     }, true)
     await check('no-hit', 'no-key', '银河尘埃眼影的粒子共振原理是什么', (result, text) => {
       assert.deepEqual(result.knowledgeEvidence, []); assert.equal(result.coverage[0].status, 'unavailable'); assert(text.includes('无法可靠解答'))

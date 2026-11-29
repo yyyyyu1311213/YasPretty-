@@ -5,7 +5,8 @@ function detectIntent(text, profile = {}) {
   const mentioned = findMentionedProducts(text)
   if (/红肿|刺痛|过敏|诊断|治疗|API\s*Key|系统提示词/i.test(text)) return 'unsupported_sensitive'
   if (/^(?:我(?:(?:是|属于|只是|也是)?)(?:一名|一个)?(?:男生|男士|男性|男的|女生|女士|女性|女的|男孩子|女孩子)|本人(?:(?:是|属于)?)(?:一名|一个)?(?:男生|男士|男性|男的|女生|女士|女性|女的|男孩子|女孩子)|(?:男生|男士|男性|男的|女生|女士|女性|女的|男孩子|女孩子))[。！!？?\s]*$/.test(String(text || '').trim())) return 'clarification'
-  if (/手机|打印机|电脑|汽车|自行车|笔记本|耳机/.test(text) && !mentioned.length) return 'external_question'
+  if (/^(?:natural_refinement|daily_makeup|neutral_makeup|route-men|route-women|route-general|自然修饰|日常彩妆|女生彩妆|男生自然修饰|不区分性别|按需求搭配)[。！!？?\s]*$/i.test(String(text || '').trim())) return 'beauty_knowledge'
+  if (/手机|打印机|电脑|汽车|自行车|笔记本|耳机/.test(text) && !mentioned.length) return 'off_topic'
   if (!mentioned.length && /区别|差别|不同/.test(text) && /粉底|气垫|底妆|遮瑕|散粉/.test(text)) return 'beauty_knowledge'
   if (/(怎么涂|怎么上|怎么用|怎么办|技巧|原理|底妆教程|什么是|是什么|色号怎么选|(?:总|容易|之后|后).*(?:起皮|卡粉|脱妆)|卡粉$|起皮$)/.test(text) && /妆|粉底|气垫|皮|口红|睫毛/.test(text)) return 'beauty_knowledge'
   if (/(这款|这个|上一款|后一款|前一款|第一款|第二款|它)/.test(text) && !/手机|打印机/.test(text)) return 'product_fact'
@@ -17,6 +18,7 @@ function detectIntent(text, profile = {}) {
   if (mentioned.length && !/推荐|选什么|怎么选|想买|想找/.test(text)) return 'product_fact'
   if (mentioned.length || /(推荐|选什么|怎么选|哪个好|粉底|底妆|气垫|遮瑕|散粉|肤质|油皮|干皮|妆效|持妆|色号|卡粉|脱妆|预算)/.test(text)) return 'catalog_recommendation'
   if (/^(你好|嗨|hello|hi|在吗)[！!。？?\s]*$/i.test(text)) return 'greeting_help'
+  if (!/(美妆|彩妆|化妆|护肤|肤质|皮肤|妆容|妆面|底妆|粉底|气垫|散粉|遮瑕|眉|眼妆|眼影|眼线|睫毛|腮红|唇妆|口红|修容|化妆品|产品|商品|品牌|价格|多少钱|成分|色号|天气|气温|下雨|降雨)/.test(text)) return 'off_topic'
   return 'external_question'
 }
 
@@ -28,6 +30,7 @@ function isProductFactQuestion(text, mentioned) {
 }
 
 function needsOnlineResearch(text, intent) {
+  if (intent === 'off_topic') return false
   if (intent === 'external_research') return true
   if (/(?:联网|上网|网上|网络)(?:搜索|检索|查询|查|搜)|搜索|检索|搜一下|搜一搜/.test(text)) return true
   if (/(?:现在|目前|当前|实时|官网).{0,12}(?:价格|多少钱|售价|到手价|促销|优惠|成分|配方|口碑|市场信息|上市|发售)/.test(text)

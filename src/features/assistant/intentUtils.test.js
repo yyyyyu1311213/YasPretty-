@@ -10,7 +10,7 @@ describe('小Y前端流程意图', () => {
   })
 
   it.each(['给我推荐电脑', '我想买手机', '推荐一款打印机'])('audit: cannot turn external requests into offline beauty recommendations: %s', (text) => {
-    expect(detectIntent(text)).toBe('external_question')
+    expect(detectIntent(text)).toBe('off_topic')
   })
   it.each(['气垫怎么用', '口红怎么涂', '我用粉底总起皮'])('audit: preserves technique intent offline: %s', (text) => {
     expect(detectIntent(text)).toBe('beauty_knowledge')
@@ -45,8 +45,8 @@ describe('小Y前端流程意图', () => {
 
   it('does not treat an unrelated object as a catalog product just because it says this one', () => {
     for (const text of ['这个手机容量是多少？', '这款打印机用多长时间需要换墨盒？']) {
-      expect(detectIntent(text)).toBe('external_question')
-      expect(assistantService.intentRouter(text, products)).toBe('external_question')
+      expect(detectIntent(text)).toBe('off_topic')
+      expect(assistantService.intentRouter(text, products)).toBe('off_topic')
     }
   })
 
@@ -68,7 +68,7 @@ describe('小Y前端流程意图', () => {
     expect(detectIntent('教我如何画一个适合拍照的妆容，场景是秋日落叶阳光')).toBe('makeup_plan')
     expect(detectIntent('我怎么判断我的肤质')).toBe('external_question')
     expect(detectIntent('你好')).toBe('greeting_help')
-    expect(detectIntent('给我介绍一下巴黎时装周')).toBe('external_question')
+    expect(detectIntent('给我介绍一下巴黎时装周')).toBe('off_topic')
   })
 
   it('requires online research for timely or out-of-catalog facts', () => {
@@ -106,7 +106,7 @@ describe('小Y前端流程意图', () => {
     const profile = Object.freeze({ skin: '油皮', budget: 400 })
     expect(detectIntent('HI！', profile)).toBe('greeting_help')
     expect(detectIntent('在吗？', profile)).toBe('greeting_help')
-    expect(detectIntent('解释一下光的折射', profile)).toBe('external_question')
+    expect(detectIntent('解释一下光的折射', profile)).toBe('off_topic')
     expect(profile).toEqual({ skin: '油皮', budget: 400 })
   })
 })

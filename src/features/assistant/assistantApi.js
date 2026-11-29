@@ -26,7 +26,7 @@ export async function requestAssistant({ text, messages, profile, taskState }) {
     data?.error?.code || 'REQUEST_FAILED',
     data?.error,
   ))
-  if (!data?.answer) throw createApiError('智能服务没有返回内容', undefined, data || {})
+  if (!data?.answer) throw createApiError('这次没有收到回答内容', undefined, data || {})
   return {
     ...parseAssistantResult(data.answer),
     sources: data.sources || [],

@@ -41,7 +41,7 @@ export default function XiaoYAssistant({ onOpenProduct }) {
           <p>先用一句话描述你想解决的问题，小Y会结合需求继续引导；肤质、肤色或色调不清楚也可以边聊边选。</p>
         </div>
         <div className="xiaoy-heading-actions">
-          <span className={`xiaoy-mode ${mode}`}>{mode === 'weather' ? '天气数据' : mode === 'web' ? '联网思考' : mode === 'knowledge' ? activeModel ? `${activeModel} · 知识库` : '知识库参考' : mode === 'ai' ? activeModel || 'AI 对话' : mode === 'local' ? '资料库推荐' : mode === 'tool' ? '实时工具' : mode === 'error' ? '连接异常' : '已就绪'}</span>
+          <span className={`xiaoy-mode ${mode}`}>{mode === 'weather' ? '天气数据' : mode === 'web' ? '联网思考' : mode === 'knowledge' ? '美妆知识' : mode === 'ai' ? activeModel || '对话' : mode === 'local' ? '为你挑选' : mode === 'tool' ? '实时工具' : mode === 'error' ? '连接异常' : '已就绪'}</span>
           <button onClick={resetConversation} aria-label="重新开始" title="重新开始"><RefreshCw size={18} /></button>
         </div>
       </div>

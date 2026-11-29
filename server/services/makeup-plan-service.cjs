@@ -112,7 +112,7 @@ function buildSteps(selection) {
   const baseReasons = selection.candidateEvidence.find((item) => item.productId === base?.id)?.matchedConditions || []
   const concealerReasons = selection.candidateEvidence.find((item) => item.productId === concealer?.id)?.matchedConditions || []
   const powderReasons = selection.candidateEvidence.find((item) => item.productId === powder?.id)?.matchedConditions || []
-  const noProduct = '当前资料库没有该品类的已核验站内产品，只提供手法与颜色方向。'
+  const noProduct = '目前没有可放心推荐的这类产品，我先给你手法和颜色方向。'
 
   return [
     {
@@ -139,7 +139,7 @@ function buildSteps(selection) {
       primaryProductId: base?.id || null,
       alternativeProductIds: candidates.filter(({ product }) => BASE_CATEGORIES.has(product.category) && product.id !== base?.id).slice(0, 2).map(({ product }) => product.id),
       reasons: base ? unique(['确定性筛选通过预算、排除品牌和肤质等硬条件', ...baseReasons]).slice(0, 5) : [noProduct],
-      cautions: base?.cautions?.slice(0, 2) || ['当前没有可映射的站内底妆产品，请先完成产品资料核验。'],
+      cautions: base?.cautions?.slice(0, 2) || ['目前没有能对应上的底妆选择，先在自然光下少量试用，确认颜色和妆效后再扩大范围。'],
     },
     {
       id: 'conceal',
@@ -176,7 +176,7 @@ function buildSteps(selection) {
       alternativeProductIds: candidates.filter(({ product }) => EYE_CATEGORIES.has(product.category) && product.id !== eyeProduct?.id).slice(0, 2).map(({ product }) => product.id),
       reasons: eyeProduct
         ? unique(['候选通过预算、排除品牌等硬条件；眉形与眼影颜色仍需用户自行纠正', ...(selection.candidateEvidence.find((item) => item.productId === eyeProduct.id)?.matchedConditions || [])]).slice(0, 5)
-        : ['当前没有已核验的眉妆、眼影、睫毛膏或眼线站内产品，只提供方法与颜色方向。'],
+        : ['目前没有能放心推荐的眉妆、眼影、睫毛膏或眼线产品，我先给你方法和颜色方向。'],
       cautions: eyeProduct?.cautions?.slice(0, 2) || ['眼周出现刺痛、红肿或不适时立即停止使用。'],
     },
     {
@@ -189,8 +189,8 @@ function buildSteps(selection) {
       primaryProductId: firstProduct(candidates, (product) => product.category === '腮红')?.id || null,
       alternativeProductIds: candidates.filter(({ product }) => product.category === '腮红').slice(1, 3).map(({ product }) => product.id),
       reasons: firstProduct(candidates, (product) => product.category === '腮红')
-        ? ['站内记录已通过官网名称、品类、色号和参考价格核验；颜色仍受光线影响。']
-        : ['当前产品库暂无已核验腮红产品，只提供可纠正的手法与颜色方向。'],
+        ? ['名称、品类、色号和参考价格已有来源记录；颜色仍会受光线影响。']
+        : ['目前没有能放心推荐的腮红产品，我先给你可调整的手法和颜色方向。'],
       cautions: firstProduct(candidates, (product) => product.category === '腮红')?.cautions?.slice(0, 2) || ['颜色方向受光线影响明显，完成后请在自然光下复核。'],
     },
     {
@@ -203,14 +203,14 @@ function buildSteps(selection) {
       primaryProductId: firstProduct(candidates, (product) => product.category === '唇妆')?.id || null,
       alternativeProductIds: candidates.filter(({ product }) => product.category === '唇妆').slice(1, 3).map(({ product }) => product.id),
       reasons: firstProduct(candidates, (product) => product.category === '唇妆')
-        ? ['站内记录已通过官网名称、品类、色号和参考价格核验；色彩仍需结合唇色复核。']
-        : ['当前产品库暂无已核验唇妆产品，不输出具体商品或价格。'],
+        ? ['名称、品类、色号和参考价格已有来源记录；颜色还要结合你的唇色确认。']
+        : ['目前没有能放心推荐的唇妆产品，所以先不列具体商品或价格。'],
       cautions: firstProduct(candidates, (product) => product.category === '唇妆')?.cautions?.slice(0, 2) || ['唇部干燥、破损或不适时先暂停使用相关产品。'],
     },
   ]
 }
 
-function buildLocalPlan(selection, fallbackReason = '当前使用本地规则模板，没有调用第三方模型。', now = new Date()) {
+function buildLocalPlan(selection, fallbackReason = '我先按你提供的条件整理了一版方案。', now = new Date()) {
   const { userProfile, makeupRequest, candidates, candidateEvidence } = selection
   const steps = buildSteps(selection)
   const recommendedProductIds = unique([
@@ -218,8 +218,9 @@ function buildLocalPlan(selection, fallbackReason = '当前使用本地规则模
     ...candidates.slice(0, 3).map(({ product }) => product.id),
   ]).slice(0, 6)
   const limitations = [
-    fallbackReason,
-    '部分站内产品的价格、评分、外部事实或图片授权仍待核验；带有官网来源的新增彩妆也不等于已获得素材再利用授权。',
+    ...(fallbackReason ? [fallbackReason] : []),
+    ...(selection.weatherContext ? ['天气只作为场景参考，不代表任何产品的实测效果。', ...selection.weatherContext.limitations] : []),
+    '部分产品的价格、评分、外部信息或图片授权仍待核验；有官网来源也不代表已获得图片再利用授权。',
     '不上传照片也可以完成本方案；本阶段没有进行人脸分析或医疗判断。',
   ]
   return makeupPlanSchema.parse(applyPlanKnowledge({
@@ -227,7 +228,7 @@ function buildLocalPlan(selection, fallbackReason = '当前使用本地规则模
     title: `${makeupRequest.scene}${makeupRequest.style}妆容方案`,
     summary: `根据${userProfile.skinType === 'unknown' ? '当前自述条件' : userProfile.skinType}、${makeupRequest.scene}和${makeupRequest.style}偏好，先用少量底妆建立均匀度，再按需要局部遮瑕、定妆和补足眉眼腮红唇色。`,
     inputsSnapshot: { userProfile, makeupRequest },
-    externalContextSummary: '本次未调用外部上下文；方案仅依据用户自述、场景和站内产品资料生成。',
+    externalContextSummary: selection.weatherContext?.summary || '方案依据你提供的肤质、场景和偏好整理。',
     steps,
     recommendedProductIds,
     candidateEvidence,
@@ -276,16 +277,19 @@ function productDigest(candidates) {
 }
 
 function buildPlanPrompt(selection) {
+  const weather = selection.weatherContext
+  const weatherBlock = weather ? `\n天气参考（只用于场景调整，不是产品实测证据）：${JSON.stringify(weather)}\n天气调整：高温潮湿时建议轻薄少叠层、按需定妆并提醒补妆；干燥大风时加强妆前保湿，避免过度控油；下雨高湿时可选择防水或持妆方向；温差大时提醒留意起皮和斑驳。不得把天气写成某款产品的功效证明，商品只能从候选中选择。` : ''
   return `你是 YasPretty 的结构化妆容方案编排器。只返回一个 JSON 对象，不要 Markdown，不要解释。
 规则：
 1. 只能使用候选清单中的 product id；不得创造产品、价格、色号、来源或功效事实。
 2. 用户的肤质、预算、妆效偏好和排除品牌是硬条件，不能越过。
-3. 方案必须包含妆前、底妆、局部遮瑕、定妆、眉眼、腮红、唇妆 7 个步骤；没有对应站内产品时 primaryProductId 必须为 null，只写手法和颜色方向。
+3. 方案必须包含妆前、底妆、局部遮瑕、定妆、眉眼、腮红、唇妆 7 个步骤；没有对应产品时 primaryProductId 必须为 null，只写手法和颜色方向。
 4. 不做医疗诊断、敏感属性推断或绝对化承诺；使用“建议”“先试”“受光线影响”等表达。
 5. 不要把编辑示例评分写成真实用户统计。
 
 用户画像：${JSON.stringify(selection.userProfile)}
 妆容需求：${JSON.stringify(selection.makeupRequest)}
+${weatherBlock}
 候选产品和确定性 evidence：${JSON.stringify(productDigest(selection.candidates))}
 ${formatKnowledgeContext((selection.knowledge || selectPlanKnowledge(selection.userProfile, selection.makeupRequest)).map(({ entry }) => entry))}
 知识仅支持一般手法，不能改变候选、价格或其他商品事实；必要安全边界必须保留。
@@ -306,8 +310,11 @@ function validateModelDraft(draft, selection, products) {
 }
 
 function createAssistantPlan(draft, selection, now) {
+  const weatherLimit = '天气只作为场景参考，不代表任何产品的实测效果。'
   const plan = makeupPlanSchema.parse(applyPlanKnowledge({
     ...draft,
+    externalContextSummary: selection.weatherContext?.summary || draft.externalContextSummary,
+    limitations: [...new Set([...(draft.limitations || []), ...(selection.weatherContext ? [weatherLimit, ...selection.weatherContext.limitations] : [])])].slice(0, 10),
     id: `plan-${Date.now().toString(36)}`,
     inputsSnapshot: { userProfile: selection.userProfile, makeupRequest: selection.makeupRequest },
     candidateEvidence: selection.candidateEvidence,
@@ -322,6 +329,7 @@ function createMakeupPlanService({ zhipuProvider, products, clock = () => new Da
   return {
     async create(input, context = {}) {
       const selection = selectCandidates(input.userProfile, input.makeupRequest, products)
+      selection.weatherContext = input.weatherContext
       selection.knowledge = selectPlanKnowledge(selection.userProfile, selection.makeupRequest, context.knowledgeBudget)
       const provider = context.provider || zhipuProvider
       if (!provider?.configured) return buildLocalPlan(selection, undefined, clock())
@@ -339,7 +347,7 @@ function createMakeupPlanService({ zhipuProvider, products, clock = () => new Da
       } catch {
         // Provider errors intentionally degrade to the deterministic local plan.
       }
-      return buildLocalPlan(selection, '结构化模型输出不可用，已回退到本地规则模板。', clock())
+      return buildLocalPlan(selection, '完整方案服务暂时不可用，我先按现有条件整理一版。', clock())
     },
   }
 }

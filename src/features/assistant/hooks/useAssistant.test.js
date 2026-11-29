@@ -160,7 +160,7 @@ describe('小Y状态与发送流程', () => {
     await render().sendMessage('我是女生，按日常彩妆建议', 'route-women', 'question')
     const failed = latest()
     expect(failed).toMatchObject({ retry: { selectedValue: 'route-women', questionId: 'question' } })
-    expect(failed.content).toContain('尚未处理完成')
+    expect(failed.content).toContain('这次选择还没处理完')
     expect(render().messages[1].question).toEqual(routeQuestion)
     expect(render().mode).toBe('error')
     if (failure === 'offline') { vi.stubGlobal('navigator', { onLine: true }); vi.mocked(requestAssistant).mockReset() }
@@ -200,7 +200,7 @@ describe('小Y状态与发送流程', () => {
     await render().sendMessage('给我推荐电脑')
     expect(latest().productIds).toEqual([])
     expect(latest().content).not.toContain('先确认你的肤质')
-    expect(render().mode).toBe('error')
+    expect(render().mode).toBe('ready')
   })
   it.each(['PROVIDER_NOT_CONFIGURED', 'UPSTREAM_TIMEOUT', 'network', 'offline'])('does not ask for skin or recommend after category knowledge fails: %s', async (failure) => {
     if (failure === 'offline') vi.stubGlobal('navigator', { onLine: false })
@@ -227,7 +227,7 @@ describe('小Y状态与发送流程', () => {
     expect(result.productIds.length).toBeGreaterThan(0)
     expect(result.productIds).not.toContain('estee-lauder-double-wear')
     expect(result.content).not.toContain('雅诗兰黛')
-    expect(result.content).toContain('已降级为浏览器本地基础建议')
+    expect(result.content).toContain('网络不可用，我先给你一条本地建议')
   })
   it.each(['粉底怎么涂', '底妆出油怎么办', '我是干皮，推荐粉底', '给我完整妆容'])('AI-R01 sends every online chat through assistant API: %s', async (text) => {
     vi.mocked(requestAssistant).mockResolvedValue(answer())
@@ -427,7 +427,7 @@ describe('小Y状态与发送流程', () => {
     expect(render()).toMatchObject({ busy: false, mode: 'local', activeModel: '', input: '' })
     expect(render().messages[1]).toMatchObject({ role: 'user', content: text, productIds: [], sources: [] })
     expect(requestAssistant).toHaveBeenCalledOnce()
-    if (text !== '我是男生') expect(latest().content).toContain('已降级')
+    if (text !== '我是男生') expect(latest().content).toContain('网络不可用')
     expect(requestMakeupPlan).not.toHaveBeenCalled()
     expect(saved('messages')).toEqual(render().messages)
     if (text.startsWith('我是油皮')) {
@@ -499,7 +499,7 @@ describe('小Y状态与发送流程', () => {
   it.each(['AI_NOT_CONFIGURED', 'SEARCH_EMPTY', 'UPSTREAM_TIMEOUT'])('does not fall back to unrelated recommendations when product research fails: %s', async (code) => {
     vi.mocked(requestAssistant).mockRejectedValue(Object.assign(new Error('合成产品查询失败'), { code }))
     await render().sendMessage('这个兰芝NEO小方块哑光气垫，15g是正装还是带替换芯？')
-    expect(latest().content).toContain('智能服务当前不可用')
+    expect(latest().content).toContain('这次没有收到完整回答')
     expect(latest().content).not.toContain('没有同时满足')
     expect(latest().productIds).toEqual([])
     expect(saved('profile')).not.toHaveProperty('budget')
@@ -561,16 +561,16 @@ describe('小Y状态与发送流程', () => {
     expect(render()).toMatchObject({ busy: false, mode: 'local', activeModel: '' })
     expect(requestAssistant).toHaveBeenCalledOnce()
     expect(requestMakeupPlan).not.toHaveBeenCalled()
-    expect(latest().content).toContain('已降级')
+    expect(latest().content).toContain('网络不可用，我先给你一条本地建议')
   })
 
   it.each([
-    ['解释一下光的折射', 'AI_NOT_CONFIGURED', '智能服务当前不可用：合成服务错误。站内产品浏览和本地推荐仍可正常使用。'],
-    ['今天上海天气怎么样', 'WEATHER_PROVIDER_UNAVAILABLE', '天气数据暂时不可用：合成服务错误。我不会用猜测或旧资料代替实时天气；站内产品浏览和本地推荐仍可正常使用。'],
-    ['NARS 最新价格', 'UPSTREAM_TIMEOUT', '联网检索当前不可用：合成服务错误。我不会用未经检索的信息冒充实时结果；你仍可询问不依赖实时信息的站内产品推荐。'],
+    ['粉底怎么涂', 'AI_NOT_CONFIGURED', '这次没有收到完整回答：合成服务错误。可以稍后重试，或先问我不依赖实时信息的美妆问题。'],
+    ['今天上海天气怎么样', 'WEATHER_PROVIDER_UNAVAILABLE', '今天的天气我这边没查到：合成服务错误。我不会用猜测或旧资料代替实时天气；可以先按肤质和场景给你建议。'],
+    ['NARS 最新价格', 'UPSTREAM_TIMEOUT', '现在没查到实时信息：合成服务错误。我不会用未经确认的信息冒充最新结果；可以先问不依赖实时信息的美妆建议。'],
   ])('preserves error precedence and recovery for %s', async (text, code, expected) => {
     vi.mocked(requestAssistant).mockResolvedValueOnce(answer())
-    await render().sendMessage('解释一下光的折射')
+    await render().sendMessage('粉底怎么涂')
     expect(render().activeModel).toBe('synthetic-model')
     vi.mocked(requestAssistant).mockRejectedValueOnce(Object.assign(new Error(' 合成服务错误。。! '), { code }))
     await render().sendMessage(text)

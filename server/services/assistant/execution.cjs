@@ -13,22 +13,22 @@ const traceId = () => `trace-${randomUUID()}`
 // Compile only the route already chosen by intentRouter/intake. No text classification here.
 function createExecutionPlan({ intent, guidance, weather = false, online = false, taskState, subtask = 1 }) {
   const path = guidance && ['ask', 'skin-knowledge', 'beginner', 'beginner-followup', 'knowledge', 'plan'].includes(guidance)
-    ? guidance : ['greeting_help', 'clarification', 'unsupported_sensitive', 'plan_adjustment', 'makeup_plan', 'catalog_recommendation', 'product_fact', 'product_comparison'].includes(intent)
+    ? guidance : ['greeting_help', 'clarification', 'unsupported_sensitive', 'off_topic', 'plan_adjustment', 'makeup_plan', 'catalog_recommendation', 'product_fact', 'product_comparison'].includes(intent)
       ? intent : weather ? 'weather' : online ? 'research' : 'knowledge-or-direct'
   const steps = []
   const expected = { knowledge: 'retrieval_coverage', catalog: 'candidates', facts: 'fact_snapshot', model: 'validated_text', search: 'sources', weather: 'forecast', plan: 'makeup_plan', lesson: 'controlled_answer' }
   const add = (name, dependsOn = [], optional = false) => steps.push({ name, dependsOn, optional, expected: expected[name] })
   if (['ask', 'skin-knowledge', 'unsupported_sensitive', 'knowledge', 'knowledge-or-direct', 'catalog_recommendation'].includes(path)) add('knowledge', [], true)
-  if (path === 'catalog_recommendation') { add('catalog'); add('model', ['catalog'], true) }
+  if (path === 'catalog_recommendation') { if (weather) add('weather', [], true); add('catalog'); add('model', ['catalog'], true) }
   else if (['product_fact', 'product_comparison'].includes(path)) { add('facts'); add('search', ['facts'], true); add('model', ['facts'], true) }
-  else if (['plan', 'makeup_plan'].includes(path)) { add('plan'); add('model', ['plan'], true) }
+  else if (['plan', 'makeup_plan'].includes(path)) { if (weather) add('weather', [], true); add('plan'); add('model', ['plan'], true) }
   else if (path === 'weather') add('weather')
   else if (path === 'research') { add('search'); add('model', ['search'], true) }
   else if (['knowledge', 'knowledge-or-direct'].includes(path)) add('model', ['knowledge'], true)
   // Guided lessons keep their existing local implementation; no model added.
   if (['beginner', 'beginner-followup'].includes(path)) add('lesson')
   else if (['knowledge', 'knowledge-or-direct'].includes(path) && intent === 'beauty_knowledge') add('lesson', ['knowledge'], true)
-  if (!steps.some((s) => s.name === 'knowledge') && !['greeting_help', 'clarification', 'plan_adjustment', 'weather', 'research'].includes(path)) add('knowledge', [], true)
+  if (!steps.some((s) => s.name === 'knowledge') && !['greeting_help', 'clarification', 'unsupported_sensitive', 'off_topic', 'plan_adjustment', 'weather', 'research'].includes(path)) add('knowledge', [], true)
   return Object.freeze({ path, intent, subtask, taskVersion: taskState?.schemaVersion || 1,
     revision: taskState?.revision || 0, steps: Object.freeze(steps),
     fallback: ['catalog_recommendation', 'product_fact', 'product_comparison', 'knowledge', 'plan', 'makeup_plan'].includes(path) ? 'controlled_local'

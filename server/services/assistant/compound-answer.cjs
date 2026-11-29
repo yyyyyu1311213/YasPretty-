@@ -9,11 +9,11 @@ function combineAnswers(results, deferred = []) {
   // Reject a whole oversized section; never cut a sentence or silently mark it completed.
   results = results.map((result) => result.answer.length <= sectionLimit ? result : {
     ...result,
-    answer: `这一项的结果超过本轮回答预算，请单独提问；该项尚未完成。${(result.knowledgeEvidence || []).flatMap((entry) => entry.safetyBoundaries || []).join('')}`,
+    answer: `这一项内容较多，请单独问我这一项，我再认真展开。${(result.knowledgeEvidence || []).flatMap((entry) => entry.safetyBoundaries || []).join('')}`,
     sources: [], knowledgeEvidence: [],
-    coverage: result.coverage.map((item) => ({ ...item, productIds: [], knowledgeIds: [], status: 'unavailable', missing: [...item.missing.slice(0, 23), '结果超过本轮回答预算，请单独提问。'] })),
+    coverage: result.coverage.map((item) => ({ ...item, productIds: [], knowledgeIds: [], status: 'unavailable', missing: [...item.missing.slice(0, 23), '这一项请单独提问，我再认真展开。'] })),
   })
-  const sections = results.map((result, i) => {
+  const sectionRows = results.map((result) => {
     const referenceNumbers = result.sources.map((source) => {
       const key = source.kind === 'product' ? source.id : `${source.kind}:${source.url}:${source.accessedAt}`
       if (!keys.has(key)) { keys.set(key, sources.length + 1); sources.push(source) }
@@ -21,16 +21,29 @@ function combineAnswers(results, deferred = []) {
     })
     for (const item of result.knowledgeEvidence || []) evidence.set(item.id, item)
     const body = result.answer.replace(/\[(\d+)\]/g, (match, number) => referenceNumbers[Number(number) - 1] ? `[${referenceNumbers[Number(number) - 1]}]` : match)
-    return `${i + 1}. ${result.coverage[0].question}\n${body}`
+    return { question: result.coverage[0].question, body }
   })
+  const mergedRows = []
+  for (const row of sectionRows) {
+    const previous = mergedRows.at(-1)
+    if (previous && previous.body === row.body) previous.question = `${previous.question}、${row.question}`
+    else mergedRows.push({ ...row })
+  }
+  const sections = mergedRows.map((row, index) => `${index + 1}. ${row.question}\n${row.body}`)
   const coverage = results.flatMap((result) => result.coverage)
   if (deferred.length) {
     const question = deferred.join('；')
-    coverage.push({ question, intent: 'clarification', status: 'unavailable', knowledgeIds: [], productIds: [], missing: ['单次最多处理6个子问题；这些问题尚未处理，请分开发送。'] })
-    sections.push(`尚未处理的问题：${question}\n单次最多处理6个子问题，请分开发送。`)
+    coverage.push({ question, intent: 'clarification', status: 'unavailable', knowledgeIds: [], productIds: [], missing: ['一次最多处理6个问题，剩下的请分开问。'] })
+    sections.push(`下面这项请单独问，我再认真处理：${question}\n一次最多处理 6 个问题，剩下的请分开问。` )
   }
   const incomplete = coverage.filter((item) => item.status !== 'answered')
-  if (incomplete.length) sections.push(`仍缺少的信息：\n${incomplete.map((item) => `“${item.question}”：${item.missing.join('；')}`).join('\n')}`)
+  if (incomplete.length) {
+    const additions = incomplete.map((item) => {
+      const missing = item.missing.filter((entry) => entry && !answerAlreadyContains(sections, entry))
+      return missing.length ? `“${item.question}”：${missing.join('；')}` : ''
+    }).filter(Boolean)
+    if (additions.length) sections.push(`有一项我还不能确认：\n${additions.join('\n')}`)
+  }
   const answer = sections.join('\n\n')
   return assistantResponseSchema.parse({
     answer, intent: 'compound', answerMode: results.every((r) => r.answerMode === 'knowledge') ? 'knowledge' : 'local',
@@ -38,6 +51,11 @@ function combineAnswers(results, deferred = []) {
     dialogueDecision: buildDialogueDecision({ query: results.map((result) => result.coverage[0]?.question).join('；'),
       intent: 'compound', answerMode: 'local', sources, evidence: {} }),
   })
+}
+
+function answerAlreadyContains(sections, text) {
+  const body = sections.join('\n')
+  return body.includes(text)
 }
 
 module.exports = { requestBudget, combineAnswers }

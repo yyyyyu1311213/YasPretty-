@@ -49,7 +49,7 @@ describe('Chinese brand comparison regression', () => {
     expect(result.answer).toContain('共同点')
     expect(result.answer).toContain('妆前兼容性')
     expect(result.answer).toContain('少量分区上妆')
-    expect(result.answer).toContain('不能据此判断哪款更控油或更持妆')
+    expect(result.answer).toContain('不能据此判断哪款一定更控油或更持妆')
     expect(result.answer).not.toContain('Estée Lauder')
   })
 
@@ -88,12 +88,12 @@ describe('Chinese brand comparison regression', () => {
   })
 
   it.each([
-    ['[[PRODUCT:invented]]', '校验'],
-    ['未经提供的价格99999元', '校验'],
-    ['资料[99]', '校验'],
-    ['PROVIDER_TIMEOUT', '响应超时'],
-    ['PROVIDER_AUTH_ERROR', '配置无效'],
-    ['PROVIDER_QUOTA_EXHAUSTED', '没有可用额度'],
+    ['[[PRODUCT:invented]]', '没有把比较整理完整'],
+    ['未经提供的价格99999元', '没有把比较整理完整'],
+    ['资料[99]', '没有把比较整理完整'],
+    ['PROVIDER_TIMEOUT', '没有把比较整理完整'],
+    ['PROVIDER_AUTH_ERROR', '没有把比较整理完整'],
+    ['PROVIDER_QUOTA_EXHAUSTED', '没有把比较整理完整'],
   ])('keeps truthful bounded fallback for %s', async (raw, explanation) => {
     const provider = { configured: true, chat: async () => {
       if (raw.startsWith('PROVIDER_')) { const error = new Error('private-upstream-detail'); error.code = raw; throw error }

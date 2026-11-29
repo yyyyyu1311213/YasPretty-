@@ -18,6 +18,9 @@ const isTimely = (text, intent = '') => /(?:今天|今日|明天|明日|当前|�
   || /(?:最近|近期).{0,12}(?:政策|规定|退票|航班|签证|费率|法规|公告)/.test(text)
   || intent === 'product_fact' && /(?:价格|售价|促销|成分|配方|口碑|市场信息|上市信息)/.test(text)
 const isWeatherText = (text) => /天气|气温|温度|下雨|降雨/.test(text)
+const hasBeautyScope = (text) => /美妆|彩妆|化妆|护肤|肤质|皮肤|妆容|妆面|妆前|妆后|上脸|底妆|粉底|气垫|散粉|遮瑕|修容|眉毛|眉妆|眉笔|眉粉|眼线|眼妆|眼影|睫毛|腮红|唇妆|口红|唇膏|补妆|晕妆|卡粉|化妆品|护肤品|产品|商品|品牌|价格|多少钱|成分|色号|色调|刷具|化妆刷|海绵|粉扑|天气|气温|下雨|降雨|视黄醇|烟酰胺/.test(String(text || ''))
+const isContextualFollowup = (text) => /^(?:再展开说说|再说说(?:适合我的)?建议|帮我看看那个情况|先按原问题直接回答|继续(?:说|讲|展开)?|然后呢|还有呢)[。！!？?\s]*$/.test(String(text || '').trim())
+const isWeatherMakeupRequest = (text) => /(?:根据|结合|按照|看|参考).{0,12}(?:天气|气温|下雨|降雨).{0,16}(?:推荐|适合|帮我选|怎么选).{0,12}(?:妆容|妆面|完整妆|妆|底妆|粉底|气垫|散粉)/.test(text)
 const isExternalObject = (text) => /手机|打印机|电脑|汽车|自行车|笔记本|耳机/.test(text)
 const isRecommendation = (text) => /推荐|帮.{0,10}(?:选|挑)|选什么|哪款|怎么选|哪个好|我(?:是|的肤质是|肤质是).*(?:皮|肌)|^(?:混油皮|混干皮|干皮|油皮|敏感肌)$|^预算|(?:我.*)?(?:想要|想找|想买|想选|要买)/.test(text)
 const isOverview = (text) => /怎么样|好用|介绍|了解|评价|如何/.test(text)
@@ -35,9 +38,23 @@ function intentRouter(query, products = [], messages = [], knowledgeOptions = {}
   if (isUnverifiableGuarantee(text) && /口红|唇膏|唇妆|底妆|粉底|气垫|遮瑕|定妆|持妆|脱妆|掉色/.test(text)) return 'product_fact'
   // Identity alone is neither a makeup goal nor a product-filtering condition.
   if (isIdentityOnlyStatement(text)) return 'clarification'
+  if (/^(?:你好|嗨|hello|hi|在吗)[！!。？?\s]*$/i.test(text)) return 'greeting_help'
+  const recentBeautyContext = messages.slice(-6).some((message) => message?.role === 'user' && hasBeautyScope(message.content || ''))
+  const hasTaskBeautyContext = Boolean(knowledgeOptions.taskState?.goal?.intent || recentBeautyContext)
+  if (isContextualFollowup(text) && hasTaskBeautyContext) return 'external_question'
+  if (isWeatherMakeupRequest(text)) {
+    if (/妆容|妆面|完整妆/.test(text)) return 'makeup_plan'
+    if (/底妆|粉底|气垫|散粉/.test(text)) return 'catalog_recommendation'
+  }
+  if (isWeatherText(text) && !BEAUTY_SCOPE_PATTERN.test(text)) return 'external_question'
   const preferenceChoice = /^(?:natural_refinement|daily_makeup|neutral_makeup|自然修饰|日常彩妆|不区分性别|按需求搭配)[。！!？?\s]*$/.test(text)
   const offeredPlanDirection = messages.at(-1)?.role === 'assistant' && /(?:搭配完整妆容|调整妆容方向).*(?:自然修饰|日常彩妆|不区分性别)/.test(messages.at(-1)?.content || '')
   if (preferenceChoice && offeredPlanDirection) return 'makeup_plan'
+  // Time-sensitive wording alone must not turn unrelated topics into web research.
+  // Weather and beauty scope are handled above or below; unrelated requests stop here.
+  const hasKnownBeautyContext = Boolean(specified || reference || context || knowledgeOptions.taskState?.goal?.intent || recentBeautyContext)
+    || searchKnowledge(text, 'beauty_knowledge', { ...knowledgeOptions, maxEntries: 0 }).matchedIds.length > 0
+  if (!hasBeautyScope(text) && !isExternalObject(text) && !hasKnownBeautyContext) return 'off_topic'
   if (requestsWebSearch(text) && !specified && !reference && !context) return 'external_research'
   // A timely product topic without a concrete catalog item still needs current
   // web evidence. Do not stop at a product-fact clarification just because the
@@ -47,7 +64,7 @@ function intentRouter(query, products = [], messages = [], knowledgeOptions = {}
     && /^(?:预算|肤质|皮肤|妆效|场景|排除|不要|不考虑|不用排除|不再排除|取消排除|想要(?:哑光|水光)|继续推荐)/.test(text)
     && !/是什么|为什么|怎么|解释|区别|原理/.test(text)) return 'catalog_recommendation'
   if (isCatalogSizeQuestion(text)) return 'product_fact'
-  if (isExternalObject(text) && !context) return 'external_question'
+  if (isExternalObject(text) && !context) return 'off_topic'
   if (/调整方案|减少步骤|增加步骤|替换产品/.test(text)) return 'plan_adjustment'
   if (/(对比|比较|区别|差多少|哪个好|哪个更)/.test(text) && (specified || reference)) return 'product_comparison'
   if (isCompletePlan(text)) return 'makeup_plan'
@@ -65,15 +82,17 @@ function intentRouter(query, products = [], messages = [], knowledgeOptions = {}
   if (isTimely(text)) return 'external_research'
   if (isRecommendation(text) && (context || /皮|肌|预算|妆效/.test(text) || /粉底|底妆|气垫|素颜霜|眉妆|眉笔|眉粉|眉胶|修容粉|修容膏/.test(text)
     || /^(?:请|帮我|给我)?(?:推荐(?:一下)?|选什么|哪个好)[。？?！!\s]*$/.test(text))) return 'catalog_recommendation'
-  if (/^(你好|嗨|hello|hi|在吗)[！!。？?\s]*$/i.test(text)) return 'greeting_help'
   if (specified || context && (isFact(text) || isOverview(text))) return 'product_fact'
-  if (/解释|介绍|为什么|是什么|如何|怎么|手机|打印机|电脑|汽车/.test(text)) return 'external_question'
-  return 'external_question'
+  if (hasBeautyScope(text)) return 'external_question'
+  return 'off_topic'
 }
 
+const BEAUTY_SCOPE_PATTERN = /美妆|彩妆|化妆|护肤|肤质|皮肤|妆容|妆面|妆前|妆后|上脸|底妆|粉底|气垫|散粉|遮瑕|修容|眉毛|眉妆|眉笔|眉粉|眼线|眼妆|眼影|睫毛|腮红|唇妆|口红|唇膏|补妆|晕妆|卡粉|化妆品|护肤品|产品|商品|品牌|价格|多少钱|成分|色号|色调|刷具|化妆刷|海绵|粉扑|天气|气温|下雨|降雨|视黄醇|烟酰胺/
+
 function needsOnlineResearch(query, intent = intentRouter(query)) {
+  if (intent === 'off_topic') return false
   if (['unsupported_sensitive', 'greeting_help', 'clarification'].includes(intent)) return false
   return intent === 'external_research' || requestsWebSearch(query) || isTimely(query, intent)
 }
 
-module.exports = { intentRouter, needsOnlineResearch, hasSkinDiscomfort, isCatalogSizeQuestion, isUnverifiableGuarantee }
+module.exports = { intentRouter, needsOnlineResearch, hasSkinDiscomfort, hasBeautyScope, isCatalogSizeQuestion, isUnverifiableGuarantee, isContextualFollowup }

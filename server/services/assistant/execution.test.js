@@ -92,10 +92,10 @@ describe('phase 4 execution and validation', () => {
   })
   it('executes the compiled steps before accepting a result; ordinary chat adds no classifier or self-check', async () => {
     const events = [], p = provider()
-    const result = await service.createAssistantService({ products, zhipuProvider: p, traceSink: (e) => events.push(e) }).answer({ query: '我今天想聊聊天' })
+    const result = await service.createAssistantService({ products, zhipuProvider: p, traceSink: (e) => events.push(e) }).answer({ query: '磁性眼影的吸附原理是什么' })
     expect(result.answer).toBe('合成自然回答')
     expect(p.chat).toHaveBeenCalledOnce(); expect(p.search).not.toHaveBeenCalled()
-    expect(events[0]).toMatchObject({ operation: 'plan', path: 'knowledge-or-direct', steps: ['knowledge', 'model'] })
+    expect(events[0]).toMatchObject({ operation: 'plan', path: 'knowledge-or-direct', steps: ['knowledge', 'model', 'lesson'] })
     expect(events.filter((e) => e.operation === 'tool').map((e) => e.tool)).toEqual(['knowledge', 'model'])
     expect(events.at(-2).operation).toBe('result')
     expect(result.traceId).toMatch(/^trace-/)
@@ -142,7 +142,7 @@ describe('phase 4 execution and validation', () => {
     const events = [], controller = new AbortController()
     const p = provider({ chat: vi.fn((_, options) => { receivedSignal = options.signal; started(); return new Promise((resolve) => { release = resolve }) }) })
     const api = service.createAssistantService({ products, zhipuProvider: p, traceSink: (e) => events.push(e), executionOptions: { timeoutMs: 50 } })
-    const promise = api.answer({ query: '聊聊读书' }, { signal: controller.signal })
+    const promise = api.answer({ query: '聊聊我的化妆习惯' }, { signal: controller.signal })
     const outcome = promise.catch((error) => error)
     await ready
     if (mode === 'cancel') controller.abort(); else await vi.advanceTimersByTimeAsync(60)
@@ -196,7 +196,7 @@ describe('phase 4 execution and validation', () => {
   })
   it('limits all compound model attempts to four and preserves explicit gaps', async () => {
     const p = provider()
-    const result = await service.createAssistantService({ products, zhipuProvider: p }).answer({ query: '解释量子；解释历史；解释数学；解释音乐；解释书法；解释戏剧' })
+    const result = await service.createAssistantService({ products, zhipuProvider: p }).answer({ query: Array(6).fill('磁性眼影的吸附原理是什么').join('；') })
     expect(p.chat).toHaveBeenCalledTimes(4)
     expect(result.coverage.slice(4).every((c) => c.status === 'unavailable')).toBe(true)
   })
@@ -209,7 +209,7 @@ describe('phase 4 execution and validation', () => {
   })
   it('does not guess completeness from punctuation or require a citation on ordinary chat', async () => {
     const p = provider({ chat: vi.fn(async () => ({ text: '可以这样考虑', finishReason: 'stop' })) })
-    const result = await service.createAssistantService({ products, zhipuProvider: p }).answer({ query: '聊聊读书' })
+    const result = await service.createAssistantService({ products, zhipuProvider: p }).answer({ query: '聊聊我的化妆习惯' })
     expect(result.answer).toBe('可以这样考虑'); expect(result.coverage[0].status).toBe('answered')
     expect(result.sources).toEqual([])
   })
@@ -221,7 +221,7 @@ describe('phase 4 execution and validation', () => {
     expect(checked.coverage.status).toBe('answered')
   })
   it('rejects invalid citations in ordinary text without deleting content to fake success', async () => {
-    const result = await service.createAssistantService({ products, zhipuProvider: provider({ chat: vi.fn(async () => '错误结论 [99]') }) }).answer({ query: '聊聊读书' })
+    const result = await service.createAssistantService({ products, zhipuProvider: provider({ chat: vi.fn(async () => '错误结论 [99]') }) }).answer({ query: '聊聊我的化妆习惯' })
     expect(result.answer).not.toContain('错误结论'); expect(result.answer.length).toBeGreaterThan(10)
     expect(result.coverage[0].status).toBe('unavailable')
   })
@@ -237,7 +237,7 @@ describe('phase 4 execution and validation', () => {
     const taskState = transitionTaskState(null, { query: '', validProductIds: [] })
     taskState.taskId = secret
     const api = service.createAssistantService({ products, traceSink: (e) => events.push(e), zhipuProvider: provider({ chat: vi.fn(async () => { throw new Error(secret) }) }) })
-    await expect(api.answer({ query: `聊聊 ${secret}`, taskState, profile: { city: secret }, messages: [{ role: 'user', content: secret }] })).rejects.toThrow()
+    await expect(api.answer({ query: `磁性眼影的吸附原理是什么 ${secret}`, taskState, profile: { city: secret }, messages: [{ role: 'user', content: secret }] })).rejects.toThrow()
     expect(JSON.stringify(events)).not.toContain(secret)
     expect(JSON.stringify(events)).not.toContain('https:')
     expect(events[0].taskRef).toMatch(/^[a-f0-9]{16}$/)
@@ -247,6 +247,6 @@ describe('phase 4 execution and validation', () => {
       if (mode === 'reject') return Promise.reject(new Error('disk unavailable'))
       throw new Error('disk unavailable')
     } })
-    expect((await api.answer({ query: '聊聊读书' })).answer).toBe('合成自然回答')
+    expect((await api.answer({ query: '聊聊我的化妆习惯' })).answer).toBe('合成自然回答')
   })
 })

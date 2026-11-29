@@ -180,7 +180,7 @@ export function useAssistant() {
       const intent = prepared.taskState?.goal?.intent === 'catalog_recommendation' && isConditionCorrection(text) ? 'catalog_recommendation' : detectIntent(fallbackQuery)
       const errorMessage = cleanErrorMessage(error.message)
       const offline = globalThis.navigator?.onLine === false || error instanceof TypeError
-      const reason = offline ? '网络不可用' : '智能服务当前不可用'
+      const reason = offline ? '网络不可用' : '这次没有收到完整回答'
       const failedMessage = (...args) => ({ ...createMessage(...args),
         ...(/^trace-[a-f0-9-]{36}$/.test(error.traceId || '') ? { traceId: error.traceId } : {}),
         ...(error.requestId ? { requestId: error.requestId } : {}) })
@@ -194,20 +194,24 @@ export function useAssistant() {
         const message = acceptLocal(failedMessage('assistant', '好的，这个流程已结束。可以直接提出新的问题。'))
         setMessages(current => [...current, message])
         setMode('ready')
+      } else if (intent === 'off_topic') {
+        const message = acceptLocal(failedMessage('assistant', '这个我先不展开啦，我主要陪你解决美妆、肤质、妆容和产品选择的问题。想聊底妆、选色号、化妆手法，随时问我。'))
+        setMessages((current) => [...current, message])
+        setMode('ready')
       } else if (/红肿|刺痛|破损|皮肤破|明显不适/.test(text)) {
         setMessages((current) => [...current, failedMessage('assistant', '先停止使用让你不适的产品，并咨询合格专业人员。现在有明显不适，先暂停上妆和产品推荐。')])
         setMode('ready')
       } else if (needsInitialSkin) {
         const spec = skinQuestionSpec('oil')
         const question = { flowId: 'xiaoy-guided-intake-v1', step: 1, route: 'general', selections: [], initialQuery: text, options: spec.options }
-        const message = acceptLocal(failedMessage('assistant', `${reason}，已降级为本地肤质引导，暂未推荐产品。${spec.answer}`, [], [], question, true))
+        const message = acceptLocal(failedMessage('assistant', `${reason}，我先用本地肤质引导帮你判断，暂不推荐产品。${spec.answer}`, [], [], question, true))
         setMessages((current) => [...current, message])
         setMode('local')
       } else if (intent === 'clarification') {
         setMessages((current) => [...current, failedMessage('assistant', '只知道性别还无法判断你想解决什么问题，我也不会按性别直接挑产品。你可以告诉我想了解的品类或遇到的具体问题。')])
         setMode('local')
       } else if (beginnerTurn || guidedTurn && !isSkinQuestion(activeQuestionData)) {
-        const failed = failedMessage('assistant', `${reason}，这次${beginnerTurn ? '追问' : '选择'}尚未处理完成。已保留原问题和“${text}”，可以重试，也可以直接输入新的要求。`)
+        const failed = failedMessage('assistant', `${reason}，这次${beginnerTurn ? '追问' : '选择'}还没处理完。已保留原问题和“${text}”，可以重试，也可以直接输入新的要求。`)
         failed.retry = { text, selectedValue, questionId: activeQuestion.id, ...(beginnerTurn ? { kind: 'followup' } : {}) }
         setMessages((current) => [...current, failed])
         setMode('error')
@@ -222,15 +226,15 @@ export function useAssistant() {
         const taskConditions = extractRequestConditions(text, prepared.taskState?.conditions || {})
         taskConditions.excludedBrands = exclusionsFor(text, taskConditions.excludedBrands || [])
         const result = intent === 'makeup_plan' ? localMakeupReply(fallbackQuery, nextProfile) : localReply(fallbackQuery, nextProfile, { ...taskConditions, ...skinChoice })
-        const message = acceptLocal(failedMessage('assistant', `${reason}，已降级为浏览器本地基础建议。\n\n${assessment ? `${assessment.summary}\n\n` : ''}${result.text}`, result.products.map((p) => p.id), [], undefined, Boolean(assessment)), { ...taskConditions, ...skinChoice })
+        const message = acceptLocal(failedMessage('assistant', `${reason}，我先给你一条本地建议。\n\n${assessment ? `${assessment.summary}\n\n` : ''}${result.text}`, result.products.map((p) => p.id), [], undefined, Boolean(assessment)), { ...taskConditions, ...skinChoice })
         setMessages((current) => [...current, message])
         setMode('local')
       } else {
         const message = error.code === 'WEATHER_PROVIDER_UNAVAILABLE'
-          ? `天气数据暂时不可用：${errorMessage}。我不会用猜测或旧资料代替实时天气；站内产品浏览和本地推荐仍可正常使用。`
+          ? `今天的天气我这边没查到：${errorMessage}。我不会用猜测或旧资料代替实时天气；可以先按肤质和场景给你建议。`
           : needsOnlineResearch(text, intent)
-            ? `联网检索当前不可用：${errorMessage}。我不会用未经检索的信息冒充实时结果；你仍可询问不依赖实时信息的站内产品推荐。`
-            : `智能服务当前不可用：${errorMessage}。站内产品浏览和本地推荐仍可正常使用。`
+            ? `现在没查到实时信息：${errorMessage}。我不会用未经确认的信息冒充最新结果；可以先问不依赖实时信息的美妆建议。`
+            : `这次没有收到完整回答：${errorMessage}。可以稍后重试，或先问我不依赖实时信息的美妆问题。`
         const failed = failedMessage('assistant', message)
         failed.retry = { text, selectedValue, questionId: activeQuestion?.id, kind: 'followup' }
         setMessages((current) => [...current, failed])

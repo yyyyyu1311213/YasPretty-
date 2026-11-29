@@ -130,10 +130,10 @@ export function localReply(text, profile, requestConditions = {}) {
   const matches = comparing ? mentioned.slice(0, 3) : recommendProducts(profile, text)
   if (!matches.length) {
     if (profile.skinLabel && !profile.skinSkipped) {
-      return { text: `站内资料暂时没有找到适用肤质记录与“${profile.skinLabel}”相符、且同时满足其他条件的候选。我没有放宽筛选或推断适配；可以跳过肤质筛选或调整其他条件后再试。`, products: [] }
+      return { text: `现有信息里没有找到与“${profile.skinLabel}”倾向和其他条件都相符的选择。我没有放宽筛选或推断适配；可以跳过肤质筛选或调整其他条件后再试。`, products: [] }
     }
     return {
-      text: `资料库中暂时没有同时满足这些硬条件的产品。你可以调整预算或品类后再试。${profile.skinSkipped ? '本次候选未按肤质筛选。' : ''}`,
+      text: `现有信息里没有同时满足这些条件的产品。你可以调整预算或品类后再试。${profile.skinSkipped ? '这次没有按肤质筛选。' : ''}`,
       products: [],
     }
   }
@@ -151,7 +151,7 @@ export function localReply(text, profile, requestConditions = {}) {
   })
 
   const lead = comparing
-    ? `我按资料库信息比较你提到的产品：\n\n${mentioned.map(formatProductComparison).join('\n\n')}\n\n结合你的已知偏好，再看具体选择：`
+    ? `我按目前能确认的信息比较你提到的产品：\n\n${mentioned.map(formatProductComparison).join('\n\n')}\n\n结合你的已知偏好，再看具体选择：`
     : `根据目前记录的需求${profile.skinValues?.length ? `（${profile.skinLabel}）` : profile.skin ? `（${profile.skin}${profile.finish ? `、${profile.finish}` : ''}${profile.scene ? `、${profile.scene}` : ''}）` : ''}，优先看这几款：`
   const skinLimit = profile.skinValues?.length ? '\n\n本次按你提供的日常感受筛选候选。'
     : profile.skinSkipped ? profile.sensitive ? '\n\n本次未按干油倾向筛选；仍单独考虑你已说明的敏感倾向。'
@@ -203,7 +203,7 @@ export function formatPlanReply(plan) {
   ))
   const modeNote = plan.sourceMode === 'local'
     ? '这是本地规则方案；补充肤质、预算和场景后可以再生成。'
-    : '模型方案已通过结构和产品 ID 校验。'
+    : '这版方案已经整理好，里面的产品都能对应到现有记录。'
 
   return {
     text: `${plan.title}\n\n${plan.summary}\n\n${steps.join('\n\n')}\n\n${modeNote}`,
@@ -222,7 +222,7 @@ export function toPlainAssistantText(value) {
     .replace(/^[ \t]{0,3}#{1,6}[ \t]+/gm, '')
     .replace(/^[ \t]*>[ \t]?/gm, '')
     .replace(/^[ \t]*(?:[-*+]|•)[ \t]+/gm, '')
-    .replace(/^[ \t]*(\d+)[.)、][ \t]+/gm, '第$1项：')
+    .replace(/^[ \t]*(\d+)[.)、][ \t]+/gm, '$1. ')
     .replace(/^[ \t]*\|?[ \t]*:?-{3,}:?[ \t]*(?:\|[ \t]*:?-{3,}:?[ \t]*)+\|?[ \t]*$/gm, '\uE000')
     .replace(/^[ \t]*\|(.+)\|[ \t]*$/gm, (_, row) => row.split('|').map((cell) => cell.trim()).filter(Boolean).join('：'))
     .replace(/\n\uE000\n/g, '\n')

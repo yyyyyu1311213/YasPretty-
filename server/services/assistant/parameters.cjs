@@ -115,6 +115,7 @@ function planInput(query, profile, conditions = {}) {
       wearHours: wear ? Math.min(24, Math.max(1, Number(wear[1]))) : 8,
       timeOfDay: '白天', photoEnabled: false, priorities: priorities.length ? priorities : ['轻薄'],
     },
+    ...(conditions.weatherContext ? { weatherContext: conditions.weatherContext } : {}),
   }
 }
 

@@ -170,7 +170,7 @@ describe('小Y本地规则', () => {
 
   it('converts common Markdown reply syntax into ordinary text while retaining citations and link targets', () => {
     const markdown = '# 选择建议\n\n**肤质适配**：先看产品资料。\n- 少量试用。\n1. 观察妆效。\n\n`自然光`下复核，[来源](https://example.test/source)。\n\n| 项目 | 说明 |\n| --- | --- |\n| 妆效 | 自然 |\n\n> 结果会受光线影响。'
-    expect(toPlainAssistantText(markdown)).toBe('选择建议\n\n肤质适配：先看产品资料。\n少量试用。\n第1项：观察妆效。\n\n自然光下复核，来源（https://example.test/source）。\n\n项目：说明\n妆效：自然\n\n结果会受光线影响。')
+    expect(toPlainAssistantText(markdown)).toBe('选择建议\n\n肤质适配：先看产品资料。\n少量试用。\n1. 观察妆效。\n\n自然光下复核，来源（https://example.test/source）。\n\n项目：说明\n妆效：自然\n\n结果会受光线影响。')
     expect(toPlainAssistantText('加粗 **保留 _SKU_** 与 [1] 来源编号。')).toBe('加粗 保留 SKU 与 [1] 来源编号。')
   })
 
@@ -197,7 +197,7 @@ describe('小Y本地规则', () => {
     expect(recommendProducts(profile, text)).toEqual([])
     const reply = localReply(text, profile)
     expect(reply.products).toEqual(mentioned)
-    expect(reply.text).toContain('我按资料库信息比较你提到的产品：')
+    expect(reply.text).toContain('我按目前能确认的信息比较你提到的产品：')
     for (const product of mentioned) expect(reply.text).toContain(`${product.brand} ${product.name}`)
   })
 
@@ -243,7 +243,7 @@ describe('小Y本地规则', () => {
         { category: '唇妆', technique: '晕开。', colorDirection: '豆沙' },
       ],
     })).toEqual({
-      text: '测试方案\n\n测试摘要\n\n1. 妆前：薄涂。\n\n2. 唇妆：晕开。\n颜色方向：豆沙\n\n模型方案已通过结构和产品 ID 校验。',
+      text: '测试方案\n\n测试摘要\n\n1. 妆前：薄涂。\n\n2. 唇妆：晕开。\n颜色方向：豆沙\n\n这版方案已经整理好，里面的产品都能对应到现有记录。',
       productIds: ids.slice(0, 3), sources: [], sourceMode: 'model',
     })
   })

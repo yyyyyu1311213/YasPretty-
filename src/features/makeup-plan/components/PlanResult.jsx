@@ -12,7 +12,7 @@ export default function PlanResult({ plan, onOpenProduct }) {
     <div className="makeup-plan-result" data-testid="makeup-plan-result">
       <div className="makeup-plan-result-heading">
         <div><p className="eyebrow"><Check size={14} /> PLAN READY</p><h2>{plan.title}</h2><p>{plan.summary}</p></div>
-        <span className={`makeup-plan-source ${plan.sourceMode}`}>{plan.sourceMode === 'model' ? '结构化模型' : '本地规则降级'}</span>
+        <span className={`makeup-plan-source ${plan.sourceMode}`}>方案已生成</span>
       </div>
       <div className="makeup-plan-meta"><span>方案置信度 {Math.round(plan.confidence * 100)}%</span><span>{plan.inputsSnapshot.makeupRequest.scene} · {plan.inputsSnapshot.makeupRequest.wearHours} 小时带妆</span><span>{plan.externalContextSummary}</span></div>
       <div className="makeup-plan-steps">

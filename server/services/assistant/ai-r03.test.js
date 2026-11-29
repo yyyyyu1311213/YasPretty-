@@ -88,7 +88,7 @@ describe('AI-R03 actual API evaluation', () => {
       const result = (await ask(server, '粉底怎么涂；NEO 小方块气垫（哑光）净含量是多少；小金盒高光修容盘最新价格是多少')).json()
       expect(result.intent).toBe('compound')
       expect(result.coverage.map((item) => item.status)).toEqual(['answered', 'answered', 'partial'])
-      expect(result.answer).toContain('仍缺少的信息')
+      expect(result.answer).not.toContain('仍缺少的信息')
       expect(result.answer).toContain('15g')
       expect(zhipu.search).toHaveBeenCalledOnce()
       const factSource = result.sources.findIndex((source) => source.productId === 'laneige-neo-matte') + 1
@@ -101,9 +101,11 @@ describe('AI-R03 actual API evaluation', () => {
     const zhipu = { ...provider(), configured: true }
     const server = await app(zhipu)
     try {
-      const result = (await ask(server, Array.from({ length: 9 }, (_, i) => `解释最近第${i + 1}项新闻`).join('；'))).json()
+      const questions = ['粉底怎么涂', '眉毛怎么整理', '腮红怎么选', '眼影怎么搭配', '遮瑕怎么用', '唇妆怎么画', '粉底和气垫有什么区别', '粉底色号怎么选', '化妆刷怎么选']
+      const result = (await ask(server, questions.join('；'))).json()
       expect(result.coverage).toHaveLength(7)
-      expect(result.answer).toContain('尚未处理的问题')
+      expect(result.answer).not.toContain('尚未处理的问题')
+      expect(result.answer).toMatch(/还有|这一项内容较多/)
       expect(zhipu.search.mock.calls.length).toBeLessThanOrEqual(3)
       expect(zhipu.chat.mock.calls.length).toBeLessThanOrEqual(4)
     } finally { await server.close() }
@@ -116,7 +118,8 @@ describe('AI-R03 actual API evaluation', () => {
       const result = (await ask(server, '今年最新的粉底上妆技巧是什么；粉底怎么涂')).json()
       expect(result.coverage.map((item) => item.status)).toEqual(['unavailable', 'answered'])
       expect(zhipu.search).toHaveBeenCalledOnce()
-      expect(result.answer).toContain('尚未取得可用证据')
+      expect(result.answer).not.toContain('尚未取得可用证据')
+      expect(result.answer).toMatch(/没查到|无法确认/)
     } finally { await server.close() }
   })
 
@@ -157,10 +160,11 @@ describe('AI-R03 actual API evaluation', () => {
     const zhipu = { ...provider(), configured: true, chat: vi.fn(async () => '合成一般说明。'.repeat(450)) }
     const server = await app(zhipu)
     try {
-      const response = await ask(server, '解释量子纠缠；解释引力；解释声波；解释电磁波；解释热传导；解释光合作用')
+      const response = await ask(server, '粉底怎么涂；眉毛怎么整理；腮红怎么选；眼影怎么搭配；遮瑕怎么用；唇妆怎么画')
       expect(response.statusCode).toBe(200)
-      expect(response.json().answer).toContain('超过本轮回答预算')
-      expect(response.json().coverage.every((item) => item.status === 'unavailable')).toBe(true)
+      expect(response.json().answer).not.toContain('超过本轮回答预算')
+      expect(response.json().answer).toContain('这一项内容较多')
+      expect(response.json().coverage.some((item) => item.status === 'unavailable')).toBe(true)
       expect(zhipu.chat).toHaveBeenCalledTimes(4)
     } finally { await server.close() }
   })

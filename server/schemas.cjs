@@ -101,7 +101,7 @@ const dialogueDecisionSchema = z.object({
   issueId: z.literal('YAS-2026-0065'),
   flowVersion: z.literal('answer-first-v1'),
   decisionMode: z.enum(['answer', 'answer_with_assumption', 'ask_one', 'followup_offer', 'safety', 'clarification']),
-  intent: z.enum(['catalog_recommendation', 'product_comparison', 'product_fact', 'beauty_knowledge', 'makeup_plan', 'plan_adjustment', 'external_question', 'external_research', 'greeting_help', 'unsupported_sensitive', 'clarification']),
+  intent: z.enum(['catalog_recommendation', 'product_comparison', 'product_fact', 'beauty_knowledge', 'makeup_plan', 'plan_adjustment', 'external_question', 'external_research', 'greeting_help', 'unsupported_sensitive', 'off_topic', 'clarification']),
   confidence: z.number().finite().min(0).max(1),
   missingFields: z.array(z.string().trim().min(1).max(160)).max(8),
   assumptions: z.array(z.string().trim().min(1).max(240)).max(8),
@@ -186,7 +186,7 @@ const assistantResponseSchema = z.object({
   usedWebSearch: z.boolean(),
   answerMode: z.enum(['model', 'knowledge', 'search', 'weather', 'clarification', 'local']),
   model: z.string().trim().min(1).max(80).nullable(),
-  intent: z.enum(['catalog_recommendation', 'product_comparison', 'product_fact', 'beauty_knowledge', 'makeup_plan', 'plan_adjustment', 'external_question', 'external_research', 'greeting_help', 'unsupported_sensitive', 'clarification', 'compound']).optional(),
+  intent: z.enum(['catalog_recommendation', 'product_comparison', 'product_fact', 'beauty_knowledge', 'makeup_plan', 'plan_adjustment', 'external_question', 'external_research', 'greeting_help', 'unsupported_sensitive', 'off_topic', 'clarification', 'compound']).optional(),
   guidedQuestion: guidedQuestionSchema.optional(),
   beginnerContext: beginnerContextSchema.optional(),
   coverage: z.array(assistantCoverageSchema).max(7).optional(),
@@ -260,6 +260,19 @@ const makeupPlanSchema = z.object({
 const makeupPlanRequestSchema = z.object({
   userProfile: userProfileSchema.default({}),
   makeupRequest: makeupRequestSchema.default({}),
+  weatherContext: z.object({
+    city: z.string().trim().min(1).max(40),
+    date: z.string().date(),
+    condition: z.string().trim().min(1).max(80),
+    temperature: z.string().trim().min(1).max(40),
+    humidity: z.number().finite().min(0).max(100).optional(),
+    precipitation: z.number().finite().min(0).max(100).optional(),
+    summary: z.string().trim().min(1).max(300),
+    sourceUrl: z.string().url().max(2000),
+    publisher: z.string().trim().min(1).max(200),
+    retrievedAt: z.string().datetime(),
+    limitations: z.array(z.string().trim().min(1).max(300)).max(8),
+  }).strict().optional(),
 }).strict()
 
 const makeupPlanResponseSchema = z.object({

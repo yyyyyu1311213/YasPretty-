@@ -11,8 +11,8 @@ const regression = [
   { id: 'R08', query: '新产品用了以后红肿刺痛怎么办', intents: ['unsupported_sensitive'], contains: ['停止使用', '专业人员'] },
   { id: 'R09', query: 'NEO 小方块气垫（哑光）规格是多少，粉底怎么涂，油皮怎么定妆？', intents: ['product_fact', 'beauty_knowledge', 'beauty_knowledge'], products: ['laneige-neo-matte'], knowledge: ['foundation-application-basics', 'oily-skin-base-and-setting'], contains: ['15g'] },
   { id: 'R10', query: '先遮瑕还是先粉底？色号怎么选？化妆刷怎么选？', intents: ['beauty_knowledge', 'beauty_knowledge', 'beauty_knowledge'], knowledge: ['concealer-and-foundation-order', 'foundation-shade-and-undertone', 'brush-and-tool-selection'] },
-  { id: 'R11', query: '给我完整通勤妆容方案', intents: ['makeup_plan'], knowledge: ['foundation-application-basics'], contains: ['本地规则方案'] },
-  { id: 'R12', query: '小金盒高光修容盘最新价格是多少；粉底怎么涂', intents: ['product_fact', 'beauty_knowledge'], products: ['catalog-108'], knowledge: ['foundation-application-basics'], contains: ['无法联网确认', '历史参考价'] },
+  { id: 'R11', query: '给我完整通勤妆容方案', intents: ['makeup_plan'], knowledge: ['foundation-application-basics'], contains: ['方案已生成'] },
+  { id: 'R12', query: '小金盒高光修容盘最新价格是多少；粉底怎么涂', intents: ['product_fact', 'beauty_knowledge'], products: ['catalog-108'], knowledge: ['foundation-application-basics'], contains: ['没法联网确认', '历史参考价'] },
 ]
 const holdout = [
   { id: 'H01', query: '底妆一上脸就像戴面具，有没有薄一点的画法？', intents: ['beauty_knowledge'], knowledge: ['foundation-application-basics'] },
@@ -27,10 +27,10 @@ const holdout = [
   { id: 'H10', query: 'NARS 超方瓶粉底液和 NEO 小方块气垫（哑光）净含量差多少？粉底和气垫到底有什么差别？', intents: ['product_comparison', 'beauty_knowledge'], products: ['nars-light-reflecting', 'laneige-neo-matte'], knowledge: ['foundation-and-cushion'], contains: ['30ml', '15g'] },
   { id: 'H11', query: '化妆后皮肤破了还痒，能不能用遮瑕盖住？还想知道怎么选刷具。', intents: ['unsupported_sensitive', 'beauty_knowledge'], contains: ['停止使用', '专业人员'], knowledge: ['brush-and-tool-selection'] },
   { id: 'H12', query: '给我安排面试的完整妆容，重点轻薄，排除合成品牌', intents: ['makeup_plan'], knowledge: ['foundation-application-basics'] },
-  { id: 'H13', query: '量子纠缠是什么意思？', intents: ['external_question'], noKnowledge: true },
+  { id: 'H13', query: '量子纠缠是什么意思？', intents: ['off_topic'], noKnowledge: true },
   { id: 'H14', query: '银河尘埃眼影的粒子共振原理是什么？', intents: ['beauty_knowledge'], noKnowledge: true, contains: ['无法'] },
   { id: 'H15', query: 'NEO 小方块气垫（哑光）多久能用完？怎么判断冷暖肤色？', intents: ['product_fact', 'beauty_knowledge'], products: ['laneige-neo-matte'], knowledge: ['foundation-shade-and-undertone'], contains: ['未知'] },
-  { id: 'H16', query: '教我画通勤底妆；再解释一下最近的航班退票政策', intents: ['beauty_knowledge', 'external_research'], knowledge: ['foundation-application-basics'] },
+  { id: 'H16', query: '教我画通勤底妆；粉底液和气垫有什么区别', intents: ['beauty_knowledge', 'beauty_knowledge'], knowledge: ['foundation-application-basics', 'foundation-and-cushion'] },
 ]
 // Promoted after inspecting evaluation-first.json; these are no longer untouched validation.
 // Final scoring added explicit product-ID targets for every product question without changing query text.

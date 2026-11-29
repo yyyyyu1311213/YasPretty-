@@ -51,7 +51,7 @@ describe('小Y消息展示边界', () => {
     expect(markup).toContain('建议')
     expect(markup).toContain('肤质适配：查看资料。')
     expect(markup).toContain('少量试用。')
-    expect(markup).toContain('第1项：留意感受。')
+    expect(markup).toContain('1. 留意感受。')
     expect(markup).not.toContain('**肤质适配**')
     expect(markup).not.toContain('## 建议')
     expect(markup).not.toContain('- 少量试用。')

@@ -207,7 +207,7 @@ describe('AI-R01 server orchestration', () => {
     const result = await service.createAssistantService({ products, zhipuProvider }).answer({ query: '月光粉底液怎么样', profile: { skin: '油皮', budget: 1 } })
     expect(zhipuProvider.chat).toHaveBeenCalledOnce()
     expect(result.answerMode).toBe('local')
-    expect(result.answer).toContain('已降级')
+    expect(result.answer).toContain('这次没有把回答整理完整')
     expect(result.answer).toContain('[[PRODUCT:b]]')
     expect(result.answer).not.toContain('[[PRODUCT:invented]]')
   })
@@ -298,7 +298,7 @@ describe('AI-R01 server orchestration', () => {
     const onlyOily = [{ ...products[0], id: 'only-oily', name: '合成油皮底妆', category: '粉底液', skins: ['油皮'], price: 100, recommendationReady: true }]
     const api = service.createAssistantService({ products: onlyOily, zhipuProvider: { ...provider(), configured: false } })
     const result = await api.answer({ query: '我想选底妆，T区容易出油、两颊偏干', messages: [{ id: 'welcome', role: 'assistant', content: '先说需求' }] })
-    expect(result.answer).toContain('没有找到适用肤质记录与“混合倾向”相符')
+    expect(result.answer).toContain('没有找到同时符合“混合倾向”倾向')
     expect(result.answer).not.toContain('[[PRODUCT:')
     expect(result.answer).not.toContain('先告诉我你的肤质')
   })
@@ -347,7 +347,7 @@ describe('AI-R01 server orchestration', () => {
     expect(result.answer).toContain('[[PRODUCT:brow]]')
   })
   it.each(['给我推荐电脑', '我想买手机', '推荐一款打印机'])('audit: keeps external shopping out of the catalog: %s', (query) => {
-    expect(router.intentRouter(query, products)).toBe('external_question')
+    expect(router.intentRouter(query, products)).toBe('off_topic')
   })
   it.each(['多少钱', '适合干皮吗', '有几个色号', '持妆多久'])('audit: resolves an omitted product in a direct follow-up: %s', async (query) => {
     const api = service.createAssistantService({ products, zhipuProvider: { ...provider(), configured: false } })
@@ -381,20 +381,27 @@ describe('AI-R01 server orchestration', () => {
     const api = service.createAssistantService({ products: catalog, zhipuProvider: provider() })
     const result = await api.answer({ query: '推荐一款不超过300元的合成品牌粉底液', profile: { skin: '干皮', budget: 1000 } })
     expect(result.intent).toBe('catalog_recommendation')
-    expect(result.answer).toContain('没有同时满足')
+    expect(result.answer).toContain('没有找到同时符合')
     expect(result.answer).not.toContain('[[PRODUCT:')
   })
   it.each([['月光粉底液持妆多久', /持妆.*8.*小时/], ['月光粉底液有哪些色号', /色号.*(?:缺少|无法|未知)/]])('audit: answers the requested field or declares it missing: %s', async (query, expected) => {
     const result = await service.createAssistantService({ products, zhipuProvider: provider() }).answer({ query })
     expect(result.answer).toMatch(expected)
   })
-  it.each(['气垫这事我还没弄明白', '再展开说说', '想聊聊上脸的小门道', '帮我看看那个情况'])('routes unmatched wording directly to a natural model reply: %s', async (query) => {
+  it.each(['气垫这事我还没弄明白', '想聊聊上脸的小门道'])('routes unmatched beauty wording directly to a natural model reply: %s', async (query) => {
     const zhipuProvider = { ...provider(), chat: vi.fn(async () => '合成的针对性回答。') }
     expect(router.intentRouter(query, products)).toBe('external_question')
     const result = await service.createAssistantService({ products, zhipuProvider }).answer({ query })
     expect(result).toMatchObject({ intent: 'external_question', answerMode: 'model', answer: '合成的针对性回答。' })
     expect(zhipuProvider.chat).toHaveBeenCalledOnce()
     expect(zhipuProvider.search).not.toHaveBeenCalled()
+  })
+  it.each(['再展开说说', '帮我看看那个情况'])('blocks context-free ambiguous wording as off-topic: %s', async (query) => {
+    const zhipuProvider = { ...provider(), chat: vi.fn(async () => '不应调用') }
+    const result = await service.createAssistantService({ products, zhipuProvider }).answer({ query })
+    expect(result.intent).toBe('off_topic')
+    expect(result.answerMode).toBe('clarification')
+    expect(zhipuProvider.chat).not.toHaveBeenCalled()
   })
   it('audit: does not mistake words in a product name for a request about those fields', async () => {
     const result = await service.createAssistantService({ products, zhipuProvider: { ...provider(), configured: false } }).answer({ query: '星光气垫（哑光）怎么样' })
@@ -560,7 +567,7 @@ describe('AI-R01 server orchestration', () => {
   it('applies hard filters only to recommendations', async () => {
     const api = service.createAssistantService({ products, zhipuProvider: provider() })
     const recommend = await api.answer({ query: '我是干皮，预算100元，推荐粉底', profile: {} })
-    expect(recommend.answer).toContain('没有同时满足')
+    expect(recommend.answer).toContain('没有找到同时符合')
     const fact = await api.answer({ query: '月光粉底液适合干皮吗', profile: { skin: '油皮', budget: 1 } })
     expect(fact.answer).toContain('[[PRODUCT:b]]')
     expect(fact.intent).toBe('product_fact')
@@ -590,7 +597,7 @@ describe('AI-R01 server orchestration', () => {
     const result = await service.createAssistantService({ products, zhipuProvider: provider(), makeupPlanService: { create } }).answer({ query: '我是干皮，预算300元，完整妆容带妆10小时' })
     expect(create).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({ userProfile: expect.objectContaining({ skinType: '干皮', budgetTotal: 300 }), makeupRequest: expect.objectContaining({ wearHours: 10, photoEnabled: false }) }), expect.objectContaining({ provider: expect.any(Object), knowledgeBudget: expect.any(Object) }))
     expect(result).toMatchObject({ intent: 'makeup_plan', answerMode: 'local' })
-    expect(result.answer).toContain('已降级')
+    expect(result.answer).toContain('方案已生成')
   })
 
   it.each(['', '[[PRODUCT:invented]]', null])('safely degrades malformed model answers %s', async (answer) => {

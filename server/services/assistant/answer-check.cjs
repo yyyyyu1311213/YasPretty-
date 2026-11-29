@@ -27,22 +27,22 @@ function checkAnswer({ answer, answerMode, sources, evidence, intent, query, pro
     repaired = true
     if (intent === 'catalog_recommendation') {
       const selection = selectRecommendations(products, conditions, query)
-      answer = `智能回答未通过检查，已根据当前条件重新读取站内候选。\n\n${recommendationAnswer(selection, conditions)}`
+      answer = `我重新按当前条件整理了一遍，先给你这些选择。\n\n${recommendationAnswer(selection, conditions)}`
       answerMode = 'local'; sources = []; evidence = { status: selection.length ? 'answered' : 'unavailable', missing: selection.length ? [] : ['没有符合当前硬条件的站内候选。'] }
     } else if (rejectedLiner) {
       answer = '可以直接跳过眼线；本次不建议用其他画法绕过你的选择。'
-      answerMode = 'local'; sources = []; evidence = { status: 'partial', missing: ['已保留拒绝眼线的条件；原回答的其他结论未通过检查，尚未完成。'] }
+      answerMode = 'local'; sources = []; evidence = { status: 'partial', missing: ['已保留你不画眼线的选择，其他内容请补充明确对象后再看。'] }
     } else {
-      answer = '这一项回答中的商品或引用未通过检查，当前无法确认，尚未完成；请补充明确对象或稍后重试。'
+      answer = '这一项里的商品或引用我暂时确认不了；请补充明确对象，或稍后再试。'
       answerMode = 'clarification'; sources = []; evidence = { status: 'unavailable', missing: ['回答结果未通过商品、来源或内容检查。'] }
     }
   }
   const productIds = [...new Set([...answer.matchAll(/\[\[PRODUCT:([^\]]+)\]\]/g)].map((m) => m[1]))].slice(0, 6)
   let status = evidence.status || (answerMode === 'clarification' ? 'clarification' : 'answered')
-  let missing = evidence.missing || (answerMode === 'clarification' ? ['需要补充明确的对象或条件，当前尚未完成回答。'] : [])
+  let missing = evidence.missing || (answerMode === 'clarification' ? ['需要补充明确的对象或条件。'] : [])
   if (status === 'answered' && missing.length) status = 'partial'
   if (intent === 'catalog_recommendation' && !productIds.length && answerMode !== 'clarification') {
-    status = 'unavailable'; missing = ['没有找到同时符合当前硬条件的站内候选；可以调整条件后再试。']
+    status = 'unavailable'; missing = ['没有找到同时符合当前条件的选择，可以调整条件后再试。']
   }
   return { answer, answerMode, sources, evidence, repaired, issues,
     coverage: { question: query, intent, status, knowledgeIds: evidence.knowledgeIds || [], productIds, missing } }

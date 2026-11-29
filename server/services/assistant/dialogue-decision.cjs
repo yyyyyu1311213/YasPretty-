@@ -1,6 +1,6 @@
 const ISSUE_ID = 'YAS-2026-0065'
 const SHANGHAI_TIME_ZONE = 'Asia/Shanghai'
-const DECISION_INTENTS = new Set(['catalog_recommendation', 'product_comparison', 'product_fact', 'beauty_knowledge', 'makeup_plan', 'plan_adjustment', 'external_question', 'external_research', 'greeting_help', 'unsupported_sensitive', 'clarification'])
+const DECISION_INTENTS = new Set(['catalog_recommendation', 'product_comparison', 'product_fact', 'beauty_knowledge', 'makeup_plan', 'plan_adjustment', 'external_question', 'external_research', 'greeting_help', 'unsupported_sensitive', 'off_topic', 'clarification'])
 
 function asIsoDateTime(value, fallback = null) {
   if (typeof value !== 'string') return fallback

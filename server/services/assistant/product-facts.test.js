@@ -57,13 +57,13 @@ describe('AI-R02 product facts through the assistant', () => {
   ])('rejects model extraction with %s', async (_, invalidClaim) => {
     const { api } = setup(true, { search: vi.fn(async () => [searchResult()]), chat: vi.fn(async () => JSON.stringify({ claims: [invalidClaim] })) })
     const result = await api.answer({ query: '星光气垫（哑光）最新价格' })
-    expect(result.answer).toContain('资料不足或存在证据冲突')
+    expect(result.answer).toContain('查到的信息不足或说法不一致，我没法确认最新结论')
     expect(result.answer).not.toContain('999元')
     expect(result.usedWebSearch).toBe(false)
   })
   it.each(['', 'not json', 'timeout', '{"claims":[]}'])('handles abnormal or timed-out model extraction: %s', async (raw) => {
     const { api } = setup(true, { search: vi.fn(async () => [searchResult()]), chat: vi.fn(async () => { if (raw === 'timeout') throw new Error('synthetic timeout'); return raw }) })
-    expect((await api.answer({ query: '星光气垫（哑光）最新价格' })).answer).toContain('无法确认最新结论')
+    expect((await api.answer({ query: '星光气垫（哑光）最新价格' })).answer).toContain('没法确认最新结论')
   })
   it.each([
     ['empty', []],
@@ -84,7 +84,7 @@ describe('AI-R02 product facts through the assistant', () => {
   it('declares conflicting search prices even when the model only cites one side', async () => {
     const { api } = setup(true, { search: vi.fn(async () => [searchResult(), searchResult({ content: '星光气垫（哑光），价格：290元。' })]), chat: vi.fn(async () => JSON.stringify({ claims: [claim()] })) })
     const result = await api.answer({ query: '星光气垫（哑光）最新价格' })
-    expect(result.answer).toContain('证据冲突')
+    expect(result.answer).toContain('说法不一致')
     expect(result.answer).not.toContain('页面价格记录')
   })
   it('asks for a version when a name denotes multiple products and refuses an incompatible recent version', async () => {
@@ -124,7 +124,7 @@ describe('AI-R02 product facts through the assistant', () => {
     const { api } = setup(true, { chat: vi.fn(async () => answer) })
     const result = await api.answer({ query: '星光气垫（哑光）怎么样' })
     expect(result.answerMode).toBe('local')
-    expect(result.answer).toContain('已降级')
+    expect(result.answer).toContain('没有把回答整理完整')
     expect(result.answer).not.toContain('999g')
     expect(result.answer).not.toContain('[99]')
   })
@@ -155,7 +155,7 @@ describe('AI-R02 product facts through the assistant', () => {
     const { api, provider } = setup(true)
     const result = await api.answer({ query: '星光气垫（哑光）15g是正装还是带替换芯，一个能用多久？' })
     expect(result.answer).toContain('15g')
-    expect(result.answer).toContain('站内收录的是正装')
+    expect(result.answer).toContain('目前记录的是正装')
     expect(result.sources.find((s) => s.supports?.includes('收录规格'))).toMatchObject({ url: null, publisher: 'YasPretty', accessedAt: '2026-11-21' })
     expect(result.answer).toMatch(/(?:包装|替换芯).*(?:无法确认|未知)/)
     expect(result.answer).toMatch(/用量.*频率/)
@@ -165,10 +165,10 @@ describe('AI-R02 product facts through the assistant', () => {
   it('explains catalog scope and answers a contextual full-size question without attributing it to the seller', async () => {
     const { api, provider } = setup(true)
     const scope = await api.answer({ query: '你们产品库里的产品都是正装吗？' })
-    expect(scope.answer).toContain('产品库收录的都是正装规格')
+    expect(scope.answer).toContain('YasPretty 目前收录的都是正装规格')
     expect(scope.coverage[0].productIds).toEqual([])
     const follow = await api.answer({ query: '是小样吗？', messages: [{ role: 'assistant', content: '所选产品', productIds: ['sample-matte'] }] })
-    expect(follow.answer).toContain('站内收录的是正装')
+    expect(follow.answer).toContain('目前记录的是正装')
     expect(follow.sources).toHaveLength(1)
     expect(follow.sources[0]).toMatchObject({ productId: 'sample-matte', url: null, supports: ['收录规格'] })
     const mismatch = await api.answer({ query: '星光气垫（哑光）SKU OTHER-30 是正装吗？' })
@@ -181,7 +181,7 @@ describe('AI-R02 product facts through the assistant', () => {
     const { api, provider } = setup(true, { search: vi.fn(async () => { throw new Error('synthetic network failure') }) })
     const result = await api.answer({ query: '星光气垫（哑光）最新价格是多少？' })
     expect(provider.search).toHaveBeenCalledOnce()
-    expect(result.answer).toMatch(/检索.*(?:失败|未能)/)
+    expect(result.answer).toContain('没有查到最新信息')
     expect(result.answer).toMatch(/(?:历史|站内)参考价.*300/)
     expect(result.answer).toMatch(/(?:不能|不代表).*实时/)
     expect(result.answer).not.toContain('推荐')
@@ -190,7 +190,7 @@ describe('AI-R02 product facts through the assistant', () => {
   it('rejects a specified SKU that is not covered by the archived evidence', async () => {
     const { api } = setup()
     const result = await api.answer({ query: '星光气垫（哑光）SKU OTHER-30 的净含量是多少？' })
-    expect(result.answer).toMatch(/SKU.*(?:无法确认|未覆盖|未知)/)
+    expect(result.answer).toContain('版本和目前能确认的信息对不上')
     expect(result.answer).not.toMatch(/净含量[：:]\s*15g/)
   })
 })

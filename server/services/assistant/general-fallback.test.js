@@ -7,7 +7,7 @@ const provider = (overrides = {}) => ({ configured: true, modelName: 'synthetic'
   chat: vi.fn(async () => '听起来今天有些累。愿意聊聊发生了什么吗？'),
   search: vi.fn(async () => []), ...overrides })
 const makeService = (zhipuProvider) => service.createAssistantService({ products: [], zhipuProvider })
-const query = '有点烦，陪我聊聊'
+const query = '每次看到那么多化妆步骤就不想动了'
 
 describe('general fallback without a business menu', () => {
   it.each(['每次看到那么多化妆步骤就不想动了', '磁性眼影的吸附原理是什么'])('uses the general model when knowledge has no matching entry: %s', async (query) => {
@@ -29,7 +29,7 @@ describe('general fallback without a business menu', () => {
     expect(result.coverage.some(({ status }) => status === 'unavailable')).toBe(true)
     expect(result.coverage.every(({ intent }) => intent === 'beauty_knowledge')).toBe(true)
     expect(result.sources.length).toBeGreaterThan(0)
-    expect(zhipuProvider.chat.mock.calls.every(([messages]) => messages[0].content.startsWith('按问题组织受控手法'))).toBe(true)
+    expect(zhipuProvider.chat.mock.calls.every(([messages]) => messages[0].content.includes('按问题组织受控手法'))).toBe(true)
     expect(zhipuProvider.chat.mock.calls.length).toBeLessThanOrEqual(4)
   })
 
@@ -83,16 +83,17 @@ describe('general fallback without a business menu', () => {
   it('lets the model ask a relevant missing detail instead of asking for a business category', async () => {
     const zhipuProvider = provider({ chat: vi.fn(async () => '你希望写给谁，想表达什么？') })
     const result = await makeService(zhipuProvider).answer({ query: '帮我写一句话' })
-    expect(result.answer).toBe('你希望写给谁，想表达什么？')
-    expect(result.answerMode).toBe('model')
-    expect(result.guidedQuestion).toBeUndefined()
+    expect(result.intent).toBe('off_topic')
+    expect(result.answerMode).toBe('clarification')
+    expect(result.answer).toContain('主要陪你解决美妆')
+    expect(zhipuProvider.chat).not.toHaveBeenCalled()
   })
 
   it('does not restore a menu from a previous fallback answer', async () => {
     const zhipuProvider = provider()
     const result = await makeService(zhipuProvider).answer({ query, messages: [
-      { role: 'user', content: '陪我聊聊' },
-      { role: 'assistant', content: '我还不确定你的意思。你想查询某款产品、比较产品、学习手法，还是生成完整妆容？请补充具体需求。' },
+      { role: 'user', content: '最近工作有点烦，想聊聊化妆' },
+      { role: 'assistant', content: '我还不确定你的意思。' },
     ] })
     expect(result.intent).toBe('external_question')
     expect(zhipuProvider.chat).toHaveBeenCalledOnce()

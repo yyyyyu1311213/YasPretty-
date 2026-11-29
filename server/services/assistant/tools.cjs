@@ -17,13 +17,13 @@ function selectRecommendations(products, conditions, query = '') {
     .map((product) => {
       const evidence = []
       const matchedSkins = skinValues.filter((skin) => product.skins?.includes(skin))
-      if (conditions.skinLabel && matchedSkins.length) evidence.push(`你选择的日常感受对应查看：资料库适用肤质记录包含${matchedSkins.join('、')}`)
-      else if (conditions.skin) evidence.push(`资料库适用肤质包含${conditions.skin}`)
-      if (conditions.budget) evidence.push('在预算内（资料库参考价）')
+      if (conditions.skinLabel && matchedSkins.length) evidence.push(`你选择的日常感受对应适用肤质记录包含${matchedSkins.join('、')}`)
+      else if (conditions.skin) evidence.push(`适用肤质记录包含${conditions.skin}`)
+      if (conditions.budget) evidence.push('参考价在预算内')
       if (conditions.category) evidence.push(`品类为${conditions.category}`)
-      if (/(?:持妆|脱妆|不脱妆|全天|一整天)/.test(query) && Number.isFinite(product.wear)) evidence.push(`资料库记录持妆约${product.wear}小时`)
+      if (/(?:持妆|脱妆|不脱妆|全天|一整天)/.test(query) && Number.isFinite(product.wear)) evidence.push(`已有记录的持妆时间约${product.wear}小时`)
       if (conditions.finish && conditions.finish === product.finish) evidence.push(`符合${conditions.finish}偏好`)
-      if (conditions.scene && product.scenes?.includes(conditions.scene)) evidence.push(`资料库场景包含${conditions.scene}`)
+      if (conditions.scene && product.scenes?.includes(conditions.scene)) evidence.push(`适合${conditions.scene}场景`)
       return { product, evidence, score: evidence.length }
     }).sort((a, b) => b.score - a.score
       || (/(?:持妆|脱妆|不脱妆|全天|一整天)/.test(query) ? (Number(b.product.wear) || 0) - (Number(a.product.wear) || 0) : 0)).slice(0, 3)

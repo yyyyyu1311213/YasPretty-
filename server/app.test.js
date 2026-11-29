@@ -162,6 +162,16 @@ describe('YasPretty API gateway', () => {
     expect(extractWeatherLocation('上海今天天气怎么样', '')).toBe('上海')
     expect(extractWeatherLocation('昆明天气怎么样', '')).toBe('昆明')
     expect(extractWeatherLocation('北京天气怎么样', '上海')).toBe('北京')
+    expect(extractWeatherLocation('根据今天天气帮我推荐妆容', '', [
+      { role: 'user', content: '我现在在杭州' },
+    ])).toBe('杭州')
+    expect(extractWeatherLocation('根据今天天气帮我推荐妆容', '', [
+      { role: 'user', content: '上海今天天气怎么样' },
+      { role: 'user', content: '我现在在杭州' },
+    ])).toBe('杭州')
+    expect(extractWeatherLocation('根据今天天气帮我推荐妆容', '苏州', [
+      { role: 'user', content: '我现在在杭州' },
+    ])).toBe('苏州')
     expect(extractWeatherLocation('有没有任何天气下都绝对不脱妆的底妆？', '')).toBe('')
     expect(isWeatherLookupQuery('上海明天天气怎么样', 'external_question')).toBe(true)
     expect(isWeatherLookupQuery('有没有任何天气下都绝对不脱妆的底妆？', 'external_question')).toBe(false)
@@ -205,7 +215,7 @@ describe('YasPretty API gateway', () => {
     expect(zhipu.search).not.toHaveBeenCalled()
     expect(zhipu.chat).not.toHaveBeenCalled()
     expect(response.json()).toMatchObject({ intent: 'product_fact', usedWebSearch: false, answerMode: 'local' })
-    expect(response.json().answer).toContain('站内收录的是正装')
+    expect(response.json().answer).toContain('目前记录的是正装')
     expect(response.json().answer).toMatch(/是否附替换芯.*未知/)
     expect(response.json().answer).toMatch(/用量.*使用频率/)
     expect(response.json().coverage[0].status).toBe('partial')
@@ -257,6 +267,36 @@ describe('YasPretty API gateway', () => {
     expect(zhipu.chat).not.toHaveBeenCalled()
   })
 
+  it('blocks unrelated questions locally without search or model calls', async () => {
+    const zhipu = mockZhipu()
+    const app = await createApp({ zhipu })
+    const response = await app.inject({
+      method: 'POST',
+      url: '/api/assistant',
+      payload: { query: '量子纠缠是什么', messages: [], profile: {} },
+    })
+
+    expect(response.statusCode).toBe(200)
+    expect(response.json()).toMatchObject({ intent: 'off_topic', answerMode: 'clarification', usedWebSearch: false, sources: [] })
+    expect(response.json().answer).toContain('主要陪你解决美妆')
+    expect(zhipu.search).not.toHaveBeenCalled()
+    expect(zhipu.chat).not.toHaveBeenCalled()
+  })
+
+  it('keeps the beauty part of a mixed question while declining the unrelated part', async () => {
+    const app = await createApp({ zhipu: mockZhipu({ configured: false }) })
+    const response = await app.inject({
+      method: 'POST',
+      url: '/api/assistant',
+      payload: { query: '量子纠缠是什么；推荐油皮粉底', messages: [], profile: { skin: '油皮' } },
+    })
+
+    expect(response.statusCode).toBe(200)
+    expect(response.json().answer).toContain('主要陪你解决美妆')
+    expect(response.json().answer).toContain('Test Foundation')
+    expect(response.json().usedWebSearch).toBe(false)
+  })
+
   it('validates assistant input and rejects browser API keys', async () => {
     const app = await createApp()
     const response = await app.inject({
@@ -287,10 +327,10 @@ describe('YasPretty API gateway', () => {
 
     expect(response.statusCode).toBe(200)
     expect(response.json()).toMatchObject({ answerMode: 'local', intent: 'catalog_recommendation', model: null })
-    expect(response.json().answer).toContain('智能服务未配置')
+    expect(response.json().answer).not.toMatch(/站内|资料库|降级|模型校验|智能服务/)
     const external = await app.inject({ method: 'POST', url: '/api/assistant', payload: { query: '解释一下光的折射' } })
-    expect(external.statusCode).toBe(503)
-    expect(external.json().error.code).toBe('PROVIDER_NOT_CONFIGURED')
+    expect(external.statusCode).toBe(200)
+    expect(external.json()).toMatchObject({ intent: 'off_topic', usedWebSearch: false, sources: [] })
     expect(response.payload).not.toContain('server/key.txt')
     expect(response.payload).not.toContain('Authorization')
   })
@@ -349,6 +389,42 @@ describe('YasPretty API gateway', () => {
     expect(weather.forecast).toHaveBeenCalledWith(expect.objectContaining({ city: '上海' }), expect.objectContaining({ signal: expect.any(AbortSignal), beforeAttempt: expect.any(Function) }))
     expect(zhipu.chat).not.toHaveBeenCalled()
     expect(zhipu.search).not.toHaveBeenCalled()
+  })
+
+  it('uses weather as context for a complete makeup plan and asks only for a city when absent', async () => {
+    const weather = mockWeather()
+    const originalForecast = weather.forecast.getMockImplementation()
+    weather.forecast.mockImplementation(async (request) => {
+      const result = await originalForecast(request)
+      result.source.retrievedAt = new Date().toISOString()
+      return result
+    })
+    const app = await createApp({ zhipu: mockZhipu({ configured: false }), weather })
+    const missingCity = await app.inject({ method: 'POST', url: '/api/assistant', payload: { query: '根据今天天气帮我推荐底妆', profile: {}, messages: [] } })
+    expect(missingCity.statusCode).toBe(200)
+    expect(missingCity.json()).toMatchObject({ answerMode: 'clarification', usedWebSearch: false })
+    expect(missingCity.json().answer).toBe('你在哪个城市？')
+    expect(weather.forecast).not.toHaveBeenCalled()
+
+    const firstTurnMessages = []
+    const weatherAnswer = await app.inject({ method: 'POST', url: '/api/assistant', payload: { query: '上海今天天气', profile: {}, messages: firstTurnMessages } })
+    expect(weatherAnswer.statusCode).toBe(200)
+    expect(weatherAnswer.json().intent).toBe('external_question')
+    expect(weather.forecast).toHaveBeenCalledTimes(1)
+    firstTurnMessages.push(
+      { role: 'user', content: '上海今天天气' },
+      { role: 'assistant', content: weatherAnswer.json().answer },
+    )
+
+    const plan = await app.inject({ method: 'POST', url: '/api/assistant', payload: {
+      query: '根据今天天气帮我推荐妆容', profile: {},
+      messages: firstTurnMessages,
+    } })
+    expect(plan.statusCode).toBe(200)
+    expect(plan.json().intent).toBe('makeup_plan')
+    expect(plan.json().sources).toEqual(expect.arrayContaining([expect.objectContaining({ kind: 'weather', title: '上海天气' })]))
+    expect(plan.json().answer).toMatch(/今天上海大概|天气/)
+    expect(weather.forecast).toHaveBeenCalledTimes(1)
   })
 
   it('does not silently turn unsupported past weather requests into today', async () => {
@@ -556,7 +632,7 @@ describe('YasPretty API gateway', () => {
     expect(body.plan.steps.every((step) => step.id && step.technique && step.reasons.length)).toBe(true)
     expect(body.plan.candidateEvidence.length).toBeGreaterThan(0)
     expect(body.plan.recommendedProductIds).toEqual(expect.arrayContaining(['p1']))
-    expect(body.plan.limitations.join('')).toContain('本地规则模板')
+    expect(body.plan.limitations.join('')).not.toMatch(/本地规则模板|回退|降级/)
   })
 
   it('keeps hard constraints in structured plan candidates', async () => {
@@ -596,7 +672,7 @@ describe('YasPretty API gateway', () => {
 
     expect(response.statusCode).toBe(200)
     expect(response.json().plan.sourceMode).toBe('local')
-    expect(response.json().plan.limitations.join('')).toContain('回退')
+    expect(response.json().plan.limitations.join('')).toContain('服务暂时不可用')
     expect(zhipu.chat).toHaveBeenCalledTimes(2)
   })
 

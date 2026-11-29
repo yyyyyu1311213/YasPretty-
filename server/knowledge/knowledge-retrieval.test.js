@@ -52,7 +52,7 @@ describe('phase 3 retrieval relevance and evidence boundaries (0069-D06/D07)', (
     expect(result.entries).toEqual([])
     const answer = await answers.answerKnowledge({ query: '粉底怎么涂', intent: 'beauty_knowledge', provider: p, budget })
     expect(answer).toMatchObject({ status: 'unavailable', retrievalStatus: 'budget_exceeded', sources: [], knowledgeEvidence: [] })
-    expect(answer.answer).toContain('预算不足')
+    expect(answer.answer).toContain('问题范围太大')
     expect(p.chat).not.toHaveBeenCalled()
     expect(budget.knowledgeChars).toBe(maxChars)
   })
@@ -67,7 +67,7 @@ describe('phase 3 retrieval relevance and evidence boundaries (0069-D06/D07)', (
     const answer = await answers.answerKnowledge({ query: '粉底怎么涂和口红怎么画', provider: { configured: false } })
     expect(answer.status).toBe('partial')
     expect(answer.missing.join('')).toContain('口红怎么画')
-    expect(answer.answer).toContain('尚未完成')
+    expect(answer.answer).toContain('还有一部分信息我没法确认')
     expect(answer.knowledgeIds).toEqual(['foundation-application-basics'])
   })
 
@@ -84,7 +84,7 @@ describe('phase 3 retrieval relevance and evidence boundaries (0069-D06/D07)', (
     const p = provider()
     const answer = await answers.answerKnowledge({ query: '粉底怎么涂', provider: p, budget: { knowledgeChars: NaN, knowledgeEntries: 6 } })
     expect(answer.retrievalStatus).toBe('failed')
-    expect(answer.answer).toContain('处理失败')
+    expect(answer.answer).toContain('没能把相关内容整理出来')
     expect(answer.answer).not.toContain('synthetic-private-error')
     expect(p.chat).not.toHaveBeenCalled()
   })
@@ -168,7 +168,7 @@ describe('phase 3 retrieval relevance and evidence boundaries (0069-D06/D07)', (
     expect(result.knowledgeEvidence.map((e) => e.id)).toEqual(['mens-natural-brows'])
   })
 
-  it.each(['不画眼线也可以吗', '我不想画眼线，但想知道为什么容易晕', '磁性眼影的吸附原理是什么', '有点烦，陪我聊聊'])('keeps the existing natural fallback for %s', async (query) => {
+  it.each(['不画眼线也可以吗', '我不想画眼线，但想知道为什么容易晕', '磁性眼影的吸附原理是什么'])('keeps the existing natural fallback for %s', async (query) => {
     const p = provider()
     p.chat.mockResolvedValue('合成自然回答，仅验证流程。')
     const result = await serviceModule.createAssistantService({ products: [], zhipuProvider: p }).answer({ query })
@@ -181,6 +181,14 @@ describe('phase 3 retrieval relevance and evidence boundaries (0069-D06/D07)', (
     expect(p.search).not.toHaveBeenCalled()
   })
 
+  it('keeps a beauty question in knowledge when followed by unrelated small talk', async () => {
+    const p = provider()
+    const result = await serviceModule.createAssistantService({ products: [], zhipuProvider: p }).answer({ query: '眉毛怎么整理？有点烦，陪我聊聊' })
+    expect(result.intent).toBe('beauty_knowledge')
+    expect(result.knowledgeEvidence.length).toBeGreaterThan(0)
+    expect(p.search).not.toHaveBeenCalled()
+  })
+
   it('keeps safety first and compound no-match model call limits', async () => {
     const p = provider()
     const api = serviceModule.createAssistantService({ products: [], zhipuProvider: p })
@@ -190,6 +198,6 @@ describe('phase 3 retrieval relevance and evidence boundaries (0069-D06/D07)', (
     const budget = await api.answer({ query: Array(6).fill('眉毛怎么画自然和修容步骤').join('；') })
     expect(p.chat.mock.calls.length).toBeLessThanOrEqual(4)
     expect(budget.coverage.some((item) => item.status !== 'answered')).toBe(true)
-    expect(budget.answer).toMatch(/预算|尚未/)
+    expect(budget.answer).toContain('问题范围太大')
   })
 })
