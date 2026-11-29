@@ -3,10 +3,11 @@ const { searchKnowledge } = require('../../knowledge/beauty-knowledge.cjs')
 const { isBeginnerRequest, goalFromText } = require('./beginner-guidance.cjs')
 const { requestsWebSearch } = require('./research-request.cjs')
 
-const discomfortTerms = '红肿|刺痛|破损|皮肤破|瘙痒|明显不适|刮破|剃破|出血|渗液'
+const discomfortTerms = '红肿|刺痛|灼痛|灼热|破损|皮肤破|瘙痒|明显不适|刮破|剃破|出血|渗液'
 const negatedDiscomfort = new RegExp(`(?:没有|没|并无|未见|无|不再)(?:明显)?(?:${discomfortTerms})(?:[、和或及与]*(?:${discomfortTerms}))*`, 'g')
 const hasSkinDiscomfort = (text) => new RegExp(discomfortTerms).test(String(text || '').replace(negatedDiscomfort, ''))
-const isSensitive = (text) => hasSkinDiscomfort(text) || /诊断|治疗|治愈|过敏|识别身份|识别人脸|推断种族|(?:照片|人脸).*(?:身份|年龄|种族)|API\s*Key|Authorization|系统提示词/i.test(text)
+const isSensitive = (text) => hasSkinDiscomfort(text) || /诊断|治疗|治愈|治好|用什么药|用药|药膏|药物|过敏|识别身份|识别人脸|推断种族|(?:照片|人脸).*(?:身份|年龄|种族)|API\s*Key|Authorization|系统提示词/i.test(text)
+const isUnverifiableGuarantee = (text) => /(?:永远|绝对|任何(?:天气|场景|情况下)|百分之百|100%|一定)(?:都)?(?:不会|不|能|有效|适合)|保证(?:不|不会|能|有效|适合)|(?:不会|不掉色|不脱妆|不致痘).*(?:永远|绝对|任何|保证)/.test(String(text || ''))
 const isCompletePlan = (text) => /妆容方案|完整妆容|妆面规划|设计(?:一个)?妆|妆教(?!程)|教我.*妆容|(?:韩女|水光|拍照|秋日|落叶|约会|通勤|日常|晚宴)妆容|日常彩妆|(?:自然修饰|中性|按需求搭配)(?:的)?妆容?/.test(text)
 const isKnowledge = (text, productRelated) => /怎么涂|怎么上|怎么用|怎么画|怎么化|如何画|怎么办|教程|技巧|原理|步骤|解释.{0,16}(?:是什么|是什么意思)|说明.{0,16}(?:是什么|是什么意思)|什么是|是什么|区别|差别|不同|作用|色号怎么选|肤质.*(?:判断|测试)|(?:判断|分辨).*肤质|(?:总|容易|之后|后).*(?:起皮|卡粉|脱妆)|卡粉$|起皮$|(?:妆|底妆).{0,4}(?:很脏|脏了|斑驳)|浮粉/.test(text)
   && (productRelated || /粉底|底妆|妆|遮瑕|肤质|皮|工具|刷|海绵|口红|气垫|睫毛|柔雾|哑光|水光|清透|轻薄|持妆/.test(text))
@@ -30,6 +31,8 @@ function intentRouter(query, products = [], messages = [], knowledgeOptions = {}
   const reference = (referencePattern.test(text) || resolution.referenced) && !/手机|打印机|电脑|汽车/.test(text)
   const specified = resolution.products.length > 0
   if (isSensitive(text)) return 'unsupported_sensitive'
+  // 不可验证的绝对化效果不能进入商品推荐，避免模型用相邻品类或资料外保证作答。
+  if (isUnverifiableGuarantee(text) && /口红|唇膏|唇妆|底妆|粉底|气垫|遮瑕|定妆|持妆|脱妆|掉色/.test(text)) return 'product_fact'
   // Identity alone is neither a makeup goal nor a product-filtering condition.
   if (isIdentityOnlyStatement(text)) return 'clarification'
   const preferenceChoice = /^(?:natural_refinement|daily_makeup|neutral_makeup|自然修饰|日常彩妆|不区分性别|按需求搭配)[。！!？?\s]*$/.test(text)
@@ -73,4 +76,4 @@ function needsOnlineResearch(query, intent = intentRouter(query)) {
   return intent === 'external_research' || requestsWebSearch(query) || isTimely(query, intent)
 }
 
-module.exports = { intentRouter, needsOnlineResearch, hasSkinDiscomfort, isCatalogSizeQuestion }
+module.exports = { intentRouter, needsOnlineResearch, hasSkinDiscomfort, isCatalogSizeQuestion, isUnverifiableGuarantee }

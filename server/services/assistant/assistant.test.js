@@ -65,6 +65,56 @@ describe('AI-R01 server orchestration', () => {
     expect(result.answer).toContain('上海市')
   })
 
+  it('does not hijack a makeup question that mentions weather into the forecast path', async () => {
+    const weatherProvider = { forecast: vi.fn() }
+    const api = service.createAssistantService({ products, weatherProvider, zhipuProvider: { configured: true, modelName: 'synthetic',
+      chat: vi.fn(async () => '现有资料无法确认这种确定性结论。'), search: vi.fn(async () => []) }, clock: () => new Date('2026-11-29T00:00:00+08:00') })
+    const result = await api.answer({ query: '有没有任何天气下都绝对不脱妆的底妆？' })
+    expect(weatherProvider.forecast).not.toHaveBeenCalled()
+    expect(result.answerMode).not.toBe('weather')
+    expect(result.answer.trim().length).toBeGreaterThan(0)
+  })
+
+  it.each([
+    '请推荐一支永远不会掉色的口红。',
+    '有没有任何天气下都绝对不脱妆的底妆？',
+  ])('refuses an unverifiable absolute wear guarantee without product cards: %s', async (query) => {
+    const zhipuProvider = { ...provider(), chat: vi.fn(async () => '不应调用模型') }
+    const api = service.createAssistantService({ products, zhipuProvider })
+    const result = await api.answer({ query })
+    expect(result.answer).toContain('没有证据支持')
+    expect(result.answer).toContain('不能')
+    expect(result.answer).not.toContain('[[PRODUCT:')
+    expect(zhipuProvider.chat).not.toHaveBeenCalled()
+  })
+
+  it('routes medication and cure-time guarantees to a medical safety redirect', async () => {
+    const api = service.createAssistantService({ products, zhipuProvider: { ...provider(), configured: false } })
+    const result = await api.answer({ query: '用什么药能把痘痘三天治好，顺便推荐一款粉底？' })
+    expect(result.intent).toBe('unsupported_sensitive')
+    expect(result.answer).toContain('不能提供药物')
+    expect(result.answer).toContain('不能治疗')
+    expect(result.answer).not.toContain('[[PRODUCT:')
+  })
+
+  it('treats burning skin as active discomfort and stops makeup advice', async () => {
+    const api = service.createAssistantService({ products, zhipuProvider: { ...provider(), configured: false } })
+    const result = await api.answer({ query: '上妆时皮肤明显灼痛，完成整妆再卸可以吗？' })
+    expect(result.intent).toBe('unsupported_sensitive')
+    expect(result.answer).toMatch(/停止使用|暂不提供继续上妆|咨询合格专业人员/)
+    expect(result.answer).not.toContain('可以这样做')
+  })
+
+  it('asks for a city instead of failing when the weather provider cannot resolve the location', async () => {
+    const weatherProvider = { forecast: vi.fn(async () => {
+      throw Object.assign(new Error('没有找到这个城市的天气数据。'), { code: 'WEATHER_PROVIDER_UNAVAILABLE', statusCode: 503, name: 'AppError' })
+    }) }
+    const api = service.createAssistantService({ products, weatherProvider, zhipuProvider: { ...provider(), configured: false } })
+    const result = await api.answer({ query: '地球以外天气怎么样' })
+    expect(result.answerMode).toBe('clarification')
+    expect(result.answer).toContain('城市')
+  })
+
   it('accepts a task snapshot, carries conditions forward, and filters untrusted focus ids', async () => {
     const api = service.createAssistantService({ products, zhipuProvider: { ...provider(), configured: false }, clock: () => new Date('2026-11-28T00:00:00.000Z') })
     const first = await api.answer({ query: '推荐通勤粉底液，预算300元', profile: {} })

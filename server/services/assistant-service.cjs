@@ -1,7 +1,7 @@
 const { assistantResponseSchema } = require('../schemas.cjs')
 const { AppError } = require('../errors.cjs')
 const { knowledgeSources, knowledgeEvidence, knowledgeEntries, searchKnowledge } = require('../knowledge/beauty-knowledge.cjs')
-const { intentRouter, needsOnlineResearch, hasSkinDiscomfort, isCatalogSizeQuestion } = require('./assistant/intent-router.cjs')
+const { intentRouter, needsOnlineResearch, hasSkinDiscomfort, isCatalogSizeQuestion, isUnverifiableGuarantee } = require('./assistant/intent-router.cjs')
 const { resolveProducts, questionForSelection } = require('./assistant/product-resolver.cjs')
 const { extractParameters, extractGuidedParameters, planInput } = require('./assistant/parameters.cjs')
 const { selectRecommendations, searchSources } = require('./assistant/tools.cjs')
@@ -32,6 +32,17 @@ function isMakeupApplicationOrRecommendation(query, intent) {
   return /上妆|化妆|底妆|粉底|气垫|遮瑕|修容|腮红|唇妆|眼妆|眉妆|睫毛膏/.test(String(query || ''))
 }
 
+// 美妆或产品诉求优先于天气查询：避免“天气下会不会脱妆”这类问题被天气分支劫持。
+const BEAUTY_OR_PRODUCT_TOPIC = /底妆|粉底|气垫|遮瑕|修容|腮红|唇妆|眼妆|眉妆|睫毛|口红|散粉|定妆|持妆|脱妆|补妆|妆效|妆面|上妆|化妆|护肤|肤质|防晒|隔离|素颜霜/
+
+function isWeatherLookupQuery(text, intent) {
+  if (!isWeatherQuestion(text)) return false
+  if (!['external_question', 'external_research'].includes(intent)) return false
+  return !BEAUTY_OR_PRODUCT_TOPIC.test(String(text || ''))
+}
+
+const NON_CITY_PHRASE = /有没有|任何|哪些|哪个|什么|怎么|如何|为什么|是不是|能不能|会不会|可以|应该|需要|多少|[吗呢]/
+
 function extractWeatherLocation(text, profileCity = '') {
   const savedCity = String(profileCity || '').trim()
   if (!isWeatherQuestion(text)) return ''
@@ -42,6 +53,7 @@ function extractWeatherLocation(text, profileCity = '') {
     .replace(/^(?:请问|请|帮我|联网搜索|联网查(?:一下)?|查一下|查询|搜索|今天|明天|后天|现在|目前|近期)+/u, '')
     .replace(/(?:今天|明天|后天|现在|目前|近期|的|会不会|怎么样|如何)+$/u, '')
     .trim()
+  if (NON_CITY_PHRASE.test(candidate)) return savedCity
   return candidate.length >= 2 && candidate.length <= 12 ? candidate : savedCity
 }
 
@@ -146,7 +158,8 @@ function createAssistantService({ zhipuProvider: provider, weatherProvider: prov
       const guidanceQuery = context.subject === 'other'
         ? taskQueryForSubject(query, context.subject)
         : query
-      const guidance = context.skinDiscomfort || hasSkinDiscomfort(query) ? null
+      const sensitiveIntent = intentRouter(query, products, messages, { taskState }) === 'unsupported_sensitive'
+      const guidance = context.skinDiscomfort || hasSkinDiscomfort(query) || sensitiveIntent ? null
         : context.guided || (context.skipSkinGuidance ? null : await advanceGuidedIntake(guidanceQuery, messages,
           context.subject === 'other' ? { taskSubject: 'other' } : { ...profile, ...taskState?.conditions, taskSubject: context.subject }))
       if (guidance?.query) query = guidance.query
@@ -241,7 +254,7 @@ function createAssistantService({ zhipuProvider: provider, weatherProvider: prov
       if (guidedSkin?.mode === 'unknown') Object.assign(taskConditions, { skinValues: [], skinLabel: guidedSkin.label, skinSkipped: true })
       else if (guidedSkin?.values?.length) Object.assign(taskConditions, { skinValues: guidedSkin.values, skinLabel: guidedSkin.label, skinSkipped: false })
       if (guidedSkin?.sensitive) taskConditions.sensitive = true
-      const plan = createExecutionPlan({ intent, guidance: guidance?.kind, weather: isWeatherQuestion(query),
+      const plan = createExecutionPlan({ intent, guidance: guidance?.kind, weather: isWeatherLookupQuery(query, intent),
         online: needsOnlineResearch(questionForSelection(query, products, messages), intent), taskState, subtask: context.subtask || 1 })
       const scope = context.execution.scope(plan, taskState)
       const zhipuProvider = bindProvider(scope, provider)
@@ -299,6 +312,10 @@ function createAssistantService({ zhipuProvider: provider, weatherProvider: prov
           taskState: nextTaskState,
       })
       }
+      if (isUnverifiableGuarantee(query)) {
+        const guaranteeAnswer = '现有资料没有证据支持“永远、绝对”不掉色或不脱妆的保证，也不能据此推荐其他品类商品。不同产品和环境的表现会受个人肤质、用法与场景影响；我可以按已核验的品类资料说明有限的持妆或妆效记录，但不能把它写成确定性承诺。'
+        return reply(guaranteeAnswer, 'local', [], false, null, { status: 'unavailable', missing: ['缺少支持绝对化效果保证的受控资料。'] })
+      }
       const skinEntries = guidance && (guidedSkin || guidance.question?.options.some(({ value }) => /^(skin-|cheek-)/.test(value)))
         ? lookup('判断肤质').entries.filter((entry) => entry.id === 'self-reported-skin-type') : []
       const skinEvidence = { knowledgeEvidence: knowledgeEvidence(skinEntries), knowledgeIds: skinEntries.map((entry) => entry.id) }
@@ -344,8 +361,10 @@ function createAssistantService({ zhipuProvider: provider, weatherProvider: prov
         'clarification', [], false, null, { status: 'clarification', missing: ['尚未说明具体需求或产品品类。'] })
       if (plan.path === 'unsupported_sensitive') {
         const entries = lookup('新产品红肿刺痛不适', 'skin_safety').entries.slice(0, 1)
-        return reply(hasSkinDiscomfort(query) || /过敏|治疗|诊断/.test(query)
+        return reply(hasSkinDiscomfort(query)
           ? '先停止使用让你不适的产品，并咨询合格专业人员。现在有明显不适，暂不提供继续上妆或产品推荐。'
+          : /诊断|治疗|治愈|治好|用什么药|用药|药膏|药物|过敏/.test(query)
+            ? '我不能提供药物或“三天治好”的治疗方案。痘痘等皮肤问题的成因和严重程度需要合格专业人员评估；彩妆只能暂时修饰，不能治疗。若有红肿、刺痛、破损或明显不适，请停止使用相关产品并咨询专业人员。'
           : '我不能协助身份识别、敏感属性推断或披露凭据。可以继续讨论美妆手法和产品资料。', 'knowledge', knowledgeSources(entries), false, null, { knowledgeEvidence: knowledgeEvidence(entries), knowledgeIds: entries.map((entry) => entry.id) })
       }
       if (context.skinDiscomfort && !hasSkinDiscomfort(query) && isMakeupApplicationOrRecommendation(query, intent)) {
@@ -397,7 +416,16 @@ function createAssistantService({ zhipuProvider: provider, weatherProvider: prov
         if (/昨天|昨日|上周|下周/.test(query)) return reply('目前可以查询今天、明天或后天的天气。请告诉我城市和日期，例如“上海明天天气”。', 'clarification')
         const now = clock()
         const date = weatherDateParts(query, now)
-        const weather = await scope.run('weather', definitions.weather, { city, date: date.iso }, (control) => weatherProvider.forecast({ city, date: date.iso }, control), { managedAttempts: weatherProvider?.executionControls === true, timeoutMs: 17000 })
+        let weather
+        try {
+          weather = await scope.run('weather', definitions.weather, { city, date: date.iso }, (control) => weatherProvider.forecast({ city, date: date.iso }, control), { managedAttempts: weatherProvider?.executionControls === true, timeoutMs: 17000 })
+        } catch (error) {
+          // 城市无法识别时给出澄清，不把城市查询失败变成整题 503。
+          if (error?.code === 'WEATHER_PROVIDER_UNAVAILABLE' && /没有找到这个城市/.test(error.message || '')) {
+            return reply(`没有找到“${city}”的天气数据。请确认城市名称，例如“上海今天天气怎么样”。`, 'clarification')
+          }
+          throw error
+        }
         return reply(formatWeatherAnswer({ ...weather, dateLabel: date.label }, now), 'weather', [{
           kind: 'weather', title: `${weather.city}${date.label}天气数据`, url: weather.source.url,
           publisher: weather.source.publisher, accessedAt: weather.source.retrievedAt,
@@ -492,7 +520,11 @@ function createAssistantService({ zhipuProvider: provider, weatherProvider: prov
       }
       if (/^(?:先不聊这个|先不说这个|暂停一下)[。！!]*$/.test(originalQuery)) return control('好的，已暂停；可以问新问题，或明确说“回到刚才的任务”。')
       const requestInput = input
-      if (decomposition.questions.length > 1 || decomposition.deferred.length) {
+      const requestIntent = intentRouter(input.query, products, input.messages || [], { taskState: input.taskState })
+      // Sensitive requests stay intact so a benign-looking clause cannot be
+      // split out and answered as a recommendation beside a medical request.
+      if ((decomposition.questions.length > 1 || decomposition.deferred.length)
+        && (requestIntent !== 'unsupported_sensitive' || hasSkinDiscomfort(input.query))) {
         const results = []
         let messages = input.messages || []
         const safetyPause = hasSkinDiscomfort(originalQuery)
@@ -559,7 +591,8 @@ function createAssistantService({ zhipuProvider: provider, weatherProvider: prov
       // fallback. Keep the existing intake for vague beginner/daily lessons.
       const concreteKnowledge = initialIntent === 'beauty_knowledge'
         && !isBeginnerRequest(input.query) && goalFromText(input.query) !== 'goal-daily'
-      const initialGuidance = concreteKnowledge ? null : beginGuidedIntake(input.query, input.messages || [], initialIntent)
+      const initialGuidance = concreteKnowledge || initialIntent === 'unsupported_sensitive'
+        ? null : beginGuidedIntake(input.query, input.messages || [], initialIntent)
       if (initialGuidance) return runOne(requestInput, { guided: initialGuidance })
       return runOne(requestInput, { skipSkinGuidance, suppressProducts: decomposition.suppressProducts })
   }
@@ -581,5 +614,5 @@ function createAssistantService({ zhipuProvider: provider, weatherProvider: prov
 module.exports = {
   buildSearchRequest, buildSystemPrompt, chinaDateParts, createAssistantService,
   extractWeatherLocation, filterCurrentWeatherResults, formatWeatherAnswer,
-  intentRouter, isWeatherQuestion, needsOnlineResearch, searchFallbackAnswer, weatherDateParts,
+  intentRouter, isWeatherQuestion, isWeatherLookupQuery, isUnverifiableGuarantee, needsOnlineResearch, searchFallbackAnswer, weatherDateParts,
 }

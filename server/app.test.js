@@ -6,7 +6,7 @@ import assistantServiceModule from './services/assistant-service.cjs'
 
 const { buildApp } = appModule
 const { productRecordSchema } = schemasModule
-const { buildSearchRequest, chinaDateParts, extractWeatherLocation, filterCurrentWeatherResults, intentRouter, needsOnlineResearch } = assistantServiceModule
+const { buildSearchRequest, chinaDateParts, extractWeatherLocation, filterCurrentWeatherResults, intentRouter, isWeatherLookupQuery, needsOnlineResearch } = assistantServiceModule
 
 const product = {
   id: 'p1',
@@ -162,6 +162,11 @@ describe('YasPretty API gateway', () => {
     expect(extractWeatherLocation('上海今天天气怎么样', '')).toBe('上海')
     expect(extractWeatherLocation('昆明天气怎么样', '')).toBe('昆明')
     expect(extractWeatherLocation('北京天气怎么样', '上海')).toBe('北京')
+    expect(extractWeatherLocation('有没有任何天气下都绝对不脱妆的底妆？', '')).toBe('')
+    expect(isWeatherLookupQuery('上海明天天气怎么样', 'external_question')).toBe(true)
+    expect(isWeatherLookupQuery('有没有任何天气下都绝对不脱妆的底妆？', 'external_question')).toBe(false)
+    expect(isWeatherLookupQuery('明天上海下雨的话，我的底妆持妆小时数会减少多少？', 'external_question')).toBe(false)
+    expect(isWeatherLookupQuery('请查一下今天北京天气再决定我该用哪瓶粉底。', 'external_research')).toBe(false)
     expect(buildSearchRequest('昆明天气怎么样', {}, new Date('2026-11-06T02:00:00.000Z'))).toMatchObject({
       query: '2026年11月6日 昆明 今日天气 实时气温 最高温 最低温',
       options: { count: 10, recency: 'oneDay', contentSize: 'high' },
