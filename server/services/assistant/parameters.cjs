@@ -1,4 +1,5 @@
 const { namedProducts } = require('./product-resolver.cjs')
+const { findBrandMention, canonicalBrand } = require('./brand-matching.cjs')
 
 function routePreferenceFromText(query, messages = []) {
   const text = String(query || '').trim()
@@ -17,15 +18,24 @@ async function directParameters(query, profile = {}, products = [], messages = [
   // Share the same pure self-report rules with the browser; never infer a profile via GLM.
   const { extractProfile, extractRequestConditions } = await import('../../../src/features/assistant/profileUtils.js')
   const text = String(query || '')
-  const stated = extractProfile(text, profile)
-  const mentionedBrands = [...new Set(products.map((p) => p.brand))].filter((brand) => text.toLowerCase().includes(brand.toLowerCase()))
+  // A term-definition subquestion is not a condition update. Keep its words
+  // available to routing/model answering, but do not let them overwrite the
+  // user's previously stated finish or other filters.
+  const conditionText = text.replace(/(?:，|,|；|;)\s*并?(?:请)?(?:解释|说明|讲讲|告诉我).+$/, '')
+  const stated = extractProfile(conditionText, profile)
+  const mentionedBrands = [...new Set(products.map((p) => p.brand))].filter((brand) => findBrandMention(text, brand))
   const excludedBrands = mentionedBrands.filter((brand) => {
-    const index = text.toLowerCase().indexOf(brand.toLowerCase())
-    return /(?:不要|排除|不考虑)\s*$/.test(text.slice(0, index))
+    const mention = findBrandMention(text, brand)
+    const prefix = text.slice(0, mention.index)
+    return /(?:不要|排除|不考虑)\s*$/.test(prefix) && !/(?:不用排除|不再排除|取消排除)\s*$/.test(prefix)
+  })
+  const removedExcludedBrands = mentionedBrands.filter((brand) => {
+    const mention = findBrandMention(text, brand)
+    return /(?:不用排除|不再排除|取消排除)\s*$/.test(text.slice(0, mention.index))
   })
   const brands = mentionedBrands.filter((brand) => !excludedBrands.includes(brand))
   const productIds = namedProducts(text, products).filter((p) => !excludedBrands.includes(p.brand)).map((p) => p.id)
-  return { profile: stated, recommendation: { ...extractRequestConditions(text, stated), brands, excludedBrands, productIds,
+  return { profile: stated, recommendation: { ...extractRequestConditions(conditionText, stated), brands, excludedBrands: excludedBrands.map(canonicalBrand), removedExcludedBrands: removedExcludedBrands.map(canonicalBrand), productIds,
     routePreference: routePreferenceFromText(text, messages) } }
 }
 
@@ -44,7 +54,9 @@ function mergeCorrectionConditions(previous, current) {
   }
   if (current.brands?.length) merged.brands = current.brands
   if (current.productIds?.length) merged.productIds = current.productIds
-  merged.excludedBrands = [...new Set([...(previous.excludedBrands || []), ...(current.excludedBrands || [])])]
+  const removed = new Set(current.removedExcludedBrands || [])
+  merged.excludedBrands = [...new Set([...(previous.excludedBrands || []), ...(current.excludedBrands || [])])].filter((brand) => !removed.has(brand))
+  merged.removedExcludedBrands = [...new Set([...(previous.removedExcludedBrands || []), ...removed])]
   if (current.routePreference && current.routePreference !== 'unspecified') merged.routePreference = current.routePreference
   return merged
 }
@@ -64,11 +76,12 @@ async function extractGuidedParameters(initialQuery, updates = [], profile = {},
     const text = update.replace(/预算(?:改成|改为|换成|调整为|是)/g, '预算')
     const next = await extractParameters(text, {}, products)
     Object.assign(result.profile, next.profile)
-    const { brands, excludedBrands, productIds, ...conditions } = next.recommendation
+    const { brands, excludedBrands, removedExcludedBrands, productIds, ...conditions } = next.recommendation
     Object.assign(result.recommendation, conditions)
     if (brands.length) result.recommendation.brands = brands
     if (productIds.length) result.recommendation.productIds = productIds
-    result.recommendation.excludedBrands = [...new Set([...result.recommendation.excludedBrands, ...excludedBrands])]
+    const removed = new Set(removedExcludedBrands || [])
+    result.recommendation.excludedBrands = [...new Set([...result.recommendation.excludedBrands, ...excludedBrands])].filter((brand) => !removed.has(brand))
   }
   // Plan inputs use these temporary request conditions, never the persisted profile.
   for (const field of ['budget', 'finish', 'scene', 'skin']) {

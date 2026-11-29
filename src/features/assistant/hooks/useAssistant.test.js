@@ -188,6 +188,16 @@ describe('小Y状态与发送流程', () => {
     expect(latest().productIds).toEqual([])
     expect(render().mode).toBe('error')
   })
+  it('keeps an explicit brand exclusion during offline fallback without starting skin guidance', async () => {
+    vi.mocked(requestAssistant).mockRejectedValue(new TypeError('Failed to fetch'))
+    await render().sendMessage('推荐底妆，排除雅诗兰黛')
+    const result = latest()
+    expect(result.question).toBeUndefined()
+    expect(result.productIds.length).toBeGreaterThan(0)
+    expect(result.productIds).not.toContain('estee-lauder-double-wear')
+    expect(result.content).not.toContain('雅诗兰黛')
+    expect(result.content).toContain('已降级为浏览器本地基础建议')
+  })
   it.each(['粉底怎么涂', '底妆出油怎么办', '我是干皮，推荐粉底', '给我完整妆容'])('AI-R01 sends every online chat through assistant API: %s', async (text) => {
     vi.mocked(requestAssistant).mockResolvedValue(answer())
     await render().sendMessage(text)
@@ -295,9 +305,9 @@ describe('小Y状态与发送流程', () => {
       expect(candidates.every((p) => p.category === '气垫' && p.price <= 200)).toBe(true)
       if (allowed.length) expect(candidates.every((p) => p.skins.some((skin) => allowed.includes(skin)))).toBe(true)
       else if (text === '偶尔会') {
-        expect(candidates).toEqual([])
-        expect(latest().question.step).toBe(4)
-        expect(latest().content).toContain('大多数日子')
+        expect(candidates.every((p) => p.category === '气垫' && p.price <= 200)).toBe(true)
+        expect(latest().question).toBeUndefined()
+        expect(latest().content).toContain('未按肤质筛选')
       } else expect(latest().content).toContain('未按肤质筛选')
     }
   })
@@ -314,7 +324,7 @@ describe('小Y状态与发送流程', () => {
     expect(latest().skinGuidance).toBe(true)
   })
 
-  it('continues unknown answers offline through round five and keeps the original request after remount', async () => {
+  it('bounds unknown offline skin observations at three rounds and does not claim an unobserved type', async () => {
     const profile = { skin: '油皮', budget: 1000 }
     values.set('yaspretty-xiaoy-profile-v1', JSON.stringify({ version: 1, value: profile }))
     values.set('yaspretty-xiaoy-messages-v1', JSON.stringify({ version: 1, value: [{ role: 'assistant', content: '哪里容易出油？',
@@ -326,17 +336,11 @@ describe('小Y状态与发送流程', () => {
     expect(latest().question.step).toBe(3)
     expect(latest().content).toContain('换个好回想的问法')
     await render().sendMessage('还是想不起来', 'skin-clue-unknown')
-    expect(latest().question.step).toBe(4)
-    await render().sendMessage('经常会', 'cheek-often')
-    expect(latest().question.step).toBe(5)
-    mount()
-    await render().sendMessage('很少出油，两颊经常干', 'skin-pattern-dry')
     expect(latest().question).toBeUndefined()
-    expect(latest().content).toContain('偏向干性肤质')
-    expect(latest().productIds.length).toBeGreaterThan(0)
+    expect(latest().content).not.toContain('偏向干性肤质')
     expect(latest().productIds.every((id) => {
       const product = products.find((item) => item.id === id)
-      return product.price <= 500 && product.category === '粉底液' && product.skins.some((skin) => ['干皮', '混干皮'].includes(skin))
+      return product.price <= 500 && product.category === '粉底液'
     })).toBe(true)
     expect(saved('profile')).toEqual(profile)
     expect(requestAssistant).not.toHaveBeenCalled()
@@ -344,7 +348,7 @@ describe('小Y状态与发送流程', () => {
 
   it.each([
     ['你好', '你好，我是小Y。先用一句话告诉我你想解决什么', false],
-    ['推荐通勤底妆', '暂未推荐产品', false],
+    ['推荐通勤底妆', '优先看这几款', true],
     ['我是男生', '只知道性别还无法判断', false],
     ['我是油皮，预算 400 元，想要柔雾通勤底妆', '根据目前记录的需求', true],
   ])('keeps a labeled local fallback after request failure for %s', async (text, expected, hasProducts) => {
@@ -512,7 +516,7 @@ describe('小Y状态与发送流程', () => {
     expect(render()).toMatchObject({ mode: 'local', activeModel: '', busy: false })
   })
 
-  it('resets idle messages/profile but preserves the pending conversation until its response arrives', async () => {
+  it('resets messages/profile and rejects a response from the cleared conversation', async () => {
     await render().sendMessage('我是干皮，预算 300 元，推荐粉底')
     render().setInput('保留的草稿')
     render().resetConversation()
@@ -521,15 +525,14 @@ describe('小Y状态与发送流程', () => {
     const waiting = deferred()
     vi.mocked(requestAssistant).mockReturnValue(waiting.promise)
     const pending = render().sendMessage('解释一下光的折射')
-    const activity = render().activity
     render().resetConversation()
-    expect(render()).toMatchObject({ busy: true, mode: 'ready', activity })
-    expect(render().messages).toHaveLength(2)
+    expect(render()).toMatchObject({ busy: false, mode: 'ready', activity: '小Y正在识别需求并查询...' })
+    expect(render().messages).toHaveLength(1)
     waiting.resolve(answer())
     await pending
-    expect(render()).toMatchObject({ busy: false, mode: 'ai', activeModel: 'synthetic-model' })
-    expect(render().messages).toHaveLength(3)
-    expect(latest().content).toBe('合成回答')
+    expect(render()).toMatchObject({ busy: false, mode: 'ready', activeModel: '' })
+    expect(render().messages).toHaveLength(1)
+    expect(latest().id).toBe('welcome')
   })
 
   it('retains all mounted messages but persists the last twenty and restores that slice on remount', async () => {

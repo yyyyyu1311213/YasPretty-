@@ -1,6 +1,6 @@
 // Request-only observations shared by online guidance and offline fallback.
 // No storage, diagnosis, or new catalog skin labels belong in this module.
-export const SKIN_GUIDANCE_MAX_ROUNDS = 5
+export const SKIN_GUIDANCE_MAX_ROUNDS = 3
 export const normalizeSkinText = (text) => String(text || '').normalize('NFKC').toLowerCase().replace(/[\s，。！？、；：,.!?;:]/g, '')
 export const isSkinUncertain = (text) => /^(?:我)?(?:也|还|暂时|真的|真)?(?:不知道|不清楚|不确定|没注意(?:过)?|没留意(?:过)?|说不清|分不清|不懂)(?:啊|呀|呢|吧|哦)?$/.test(normalizeSkinText(text))
   || /^(还是想不起来|想不起来|仍然说不清)$/.test(normalizeSkinText(text))
@@ -14,6 +14,9 @@ export const isBaseSelection = (text) => /推荐|建议|选什么|怎么选|怎�
   && !/色号|怎么涂|怎么上|怎么用|教程|步骤|区别|顺序|先.{0,6}(?:粉底|遮瑕)|化妆刷|刷具/.test(text)
 export const needsBaseSkinGuidance = (text, profile = {}) => {
   if (!isBaseSelection(text) || profile.skin || profile.skinValues?.length || profile.skinSkipped || isSkinSkip(text)) return false
+  // Answer a clear selection request using known constraints. Skin observation
+  // is optional refinement unless the user explicitly asks how to identify it.
+  if (isBaseSelection(text) && !asksSkinGuidance(text)) return false
   if (/(?:适合|给|为|推荐(?:一款|一个)?)\s*(?:混油皮|混干皮|敏感肌|油皮|干皮)/.test(String(text || ''))) return false
   return !assessSkin(readSkinObservation(text)).values.length
 }

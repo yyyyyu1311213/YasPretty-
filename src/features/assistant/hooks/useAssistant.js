@@ -1,12 +1,13 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { clearLegacyCredentials } from '../../../lib/storage/clearUserData'
+import { clearAssistantTaskState, clearLegacyCredentials } from '../../../lib/storage/clearUserData'
 import { readVersioned } from '../../../lib/storage/migrations'
-import { writeVersioned } from '../../../lib/storage/storageClient'
-import { LEGACY_MESSAGES_KEY, LEGACY_PROFILE_KEY, MESSAGES_KEY, PROFILE_KEY } from '../../../lib/storage/storageKeys'
+import { readTaskState, writeTaskState, writeVersioned } from '../../../lib/storage/storageClient'
+import { LEGACY_MESSAGES_KEY, LEGACY_PROFILE_KEY, MESSAGES_KEY, PROFILE_KEY, TASK_STATE_KEY } from '../../../lib/storage/storageKeys'
 import { requestAssistant } from '../assistantApi'
 import { cleanErrorMessage, extractProfile, localMakeupReply, localReply } from '../assistantUtils'
 import { canRecommendOffline, detectIntent, needsOnlineResearch } from '../intentUtils'
 import { beginnerFollowup, readBeginnerContext } from '../beginnerContext'
+import { normalizeTaskState, transitionTaskState } from '../task-state.js'
 import { assessSkin, readSkinObservation, observationFromChoice, skinConditions, skinConversationContext,
   skinObservationFromQuestion, skinQuestionSpec, needsBaseSkinGuidance, isSkinQuestion, isSkinUncertain, isSkinSkip,
   asksSkinGuidance, skinChoiceFromReply, leavesSkinGuidance, advanceSkinObservation } from '../skinObservation'
@@ -18,7 +19,7 @@ const welcomeMessage = {
   productIds: [],
 }
 
-function createMessage(role, content, productIds = [], sources = [], question = undefined, skinGuidance = false, beginnerContext = undefined) {
+function createMessage(role, content, productIds = [], sources = [], question = undefined, skinGuidance = false, beginnerContext = undefined, metadata = {}) {
   return {
     id: `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
     role,
@@ -28,6 +29,11 @@ function createMessage(role, content, productIds = [], sources = [], question = 
     ...(question ? { question } : {}),
     ...(skinGuidance ? { skinGuidance: true } : {}),
     ...(beginnerContext ? { beginnerContext } : {}),
+    ...(metadata.intent ? { intent: metadata.intent } : {}),
+    ...(metadata.answerMode ? { answerMode: metadata.answerMode } : {}),
+    ...(metadata.coverage ? { coverage: metadata.coverage } : {}),
+    ...(metadata.dialogueDecision ? { dialogueDecision: metadata.dialogueDecision } : {}),
+    ...(metadata.focusProducts?.length ? { focusProducts: metadata.focusProducts } : {}),
   }
 }
 
@@ -48,11 +54,15 @@ export function useAssistant() {
   const [mode, setMode] = useState('ready')
   const [activeModel, setActiveModel] = useState('')
   const [activity, setActivity] = useState('小Y正在识别需求并查询...')
+  const [taskState, setTaskState] = useState(() => normalizeTaskState(readTaskState(TASK_STATE_KEY, null)))
   const messageEndRef = useRef(null)
   const sendLockRef = useRef(false)
   const messagesRef = useRef(messages)
   messagesRef.current = messages
   const completedQuestionsRef = useRef(new Set())
+  const sessionRef = useRef(null)
+  const requestRef = useRef(null)
+  if (!sessionRef.current) sessionRef.current = `session-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`
 
   useEffect(() => {
     clearLegacyCredentials()
@@ -65,6 +75,10 @@ export function useAssistant() {
   useEffect(() => {
     writeVersioned(MESSAGES_KEY, messages.slice(-20))
   }, [messages])
+
+  useEffect(() => {
+    if (taskState) writeTaskState(TASK_STATE_KEY, taskState)
+  }, [taskState])
 
   useEffect(() => {
     messageEndRef.current?.scrollIntoView({ behavior: 'smooth', block: 'nearest' })
@@ -83,6 +97,10 @@ export function useAssistant() {
       || questionId && activeQuestion.id !== questionId || completedQuestionsRef.current.has(activeQuestion.id)
       || !activeQuestion.question.options.some(({ value }) => value === selectedValue))) return
     sendLockRef.current = true
+    const attemptId = `attempt-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`
+    const requestContext = { attemptId, sessionId: sessionRef.current, revision: taskState?.revision || 0 }
+    requestRef.current = requestContext
+    const isCurrentAttempt = () => requestRef.current?.attemptId === attemptId
     const context = skinConversationContext(history)
     const choice = selectedValue || skinChoiceFromReply(text, context?.question)
     const hasObservation = Object.keys(readSkinObservation(text)).length > 0
@@ -90,24 +108,34 @@ export function useAssistant() {
       || (choice && context.baseSelection) || isSkinUncertain(text) || isSkinSkip(text) || asksSkinGuidance(text) || hasObservation)
     const guidedTurn = activeQuestion?.question?.flowId === 'xiaoy-guided-intake-v1' && !leavesSkinGuidance(text)
     const beginnerTurn = Boolean(beginnerFollowup(text) && readBeginnerContext(history))
-    const nextProfile = selectedValue || skinTurn || guidedTurn || beginnerTurn ? profile : extractProfile(text, profile)
+    const otherSubject = taskState?.subject === 'other' || /帮(?:我)?(?:朋友|同事|家人|别人)|给(?:朋友|同事|家人|别人)/.test(text)
+    const explicitSkin = Boolean(readSkinObservation(text).explicit)
+    const keepProfile = selectedValue || guidedTurn || beginnerTurn || (skinTurn && !explicitSkin)
+    const nextProfile = otherSubject ? {} : keepProfile ? profile : extractProfile(text, profile)
     setInput('')
-    if (!selectedValue && !skinTurn && !guidedTurn && !beginnerTurn) setProfile(nextProfile)
+    if (!selectedValue && !guidedTurn && !beginnerTurn && (!skinTurn || explicitSkin) && !otherSubject) setProfile(nextProfile)
     setMessages((current) => retry ? current.filter(({ id }) => id !== retry.id) : [...current, createMessage('user', text)])
     setBusy(true)
     setActivity('小Y正在组织回答...')
     try {
       if (globalThis.navigator?.onLine === false) throw new TypeError('浏览器已断网')
-      const result = await requestAssistant({ text: selectedValue || text, messages: history, profile: nextProfile })
+      const result = await requestAssistant({ text: selectedValue || text, messages: history, profile: nextProfile,
+        ...(taskState ? { taskState } : {}) })
+      if (!isCurrentAttempt()) return
       if (activeQuestion?.question) completedQuestionsRef.current.add(activeQuestion.id)
       setMessages((current) => [...current, createMessage('assistant', result.text, result.productIds, result.sources, result.question,
-        result.knowledgeEvidence?.some(({ id }) => id === 'self-reported-skin-type'), result.beginnerContext)])
+        result.knowledgeEvidence?.some(({ id }) => id === 'self-reported-skin-type'), result.beginnerContext,
+        { intent: result.intent, answerMode: result.answerMode, coverage: result.coverage, dialogueDecision: result.dialogueDecision, focusProducts: result.taskState?.focusProducts || result.productIds })])
+      setTaskState(result.taskState || transitionTaskState(taskState, { query: selectedValue || text, response: result }))
       setMode(result.answerMode === 'local' ? result.intent && result.intent !== 'catalog_recommendation' ? 'ready' : 'local'
         : result.answerMode === 'weather' || result.sources.some((source) => source.kind === 'weather') ? 'weather'
           : result.sources.some((source) => source.kind === 'web') ? 'web'
             : result.answerMode === 'clarification' ? 'ready' : result.sources.length ? 'knowledge' : 'ai')
       setActiveModel(result.model)
     } catch (error) {
+      if (!isCurrentAttempt()) return
+      // A failed attempt must not advance the accepted task revision. The
+      // confirmed snapshot remains available for a distinct retry attempt.
       // These rules run only after transport/service failure; online intent belongs to the server.
       const observation = choice ? observationFromChoice(choice, skinObservationFromQuestion(context?.question))
         : readSkinObservation(text, skinObservationFromQuestion(context?.question))
@@ -143,7 +171,8 @@ export function useAssistant() {
         setMessages((current) => [...current, createMessage('assistant', `${reason}。${assessment.summary}`, [], [], undefined, true)])
         setMode('local')
       } else if ((intent === 'catalog_recommendation' && canRecommendOffline(fallbackQuery)) || skinTurn && context.baseSelection || intent === 'greeting_help' || intent === 'makeup_plan') {
-        const result = intent === 'makeup_plan' ? localMakeupReply(fallbackQuery, nextProfile) : localReply(fallbackQuery, nextProfile, skinChoice || {})
+        const taskConditions = taskState?.subject === 'other' ? {} : taskState?.conditions || {}
+        const result = intent === 'makeup_plan' ? localMakeupReply(fallbackQuery, nextProfile) : localReply(fallbackQuery, nextProfile, { ...taskConditions, ...skinChoice })
         setMessages((current) => [...current, createMessage('assistant', `${reason}，已降级为浏览器本地基础建议。\n\n${assessment ? `${assessment.summary}\n\n` : ''}${result.text}`, result.products.map((p) => p.id), [], undefined, Boolean(assessment))])
         setMode('local')
       } else {
@@ -157,8 +186,11 @@ export function useAssistant() {
       }
       setActiveModel('')
     } finally {
-      sendLockRef.current = false
-      setBusy(false)
+      if (isCurrentAttempt()) {
+        requestRef.current = null
+        sendLockRef.current = false
+        setBusy(false)
+      }
     }
   }
 
@@ -171,13 +203,19 @@ export function useAssistant() {
   }
 
   function resetConversation() {
-    if (sendLockRef.current) return
+    sessionRef.current = `session-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`
+    requestRef.current = null
+    sendLockRef.current = false
+    clearAssistantTaskState()
     completedQuestionsRef.current.clear()
     setMessages([welcomeMessage])
     setProfile({})
+    setBusy(false)
     setMode('ready')
+    setActivity('小Y正在识别需求并查询...')
     setActiveModel('')
+    setTaskState(null)
   }
 
-  return { messages, profile, input, setInput, busy, mode, activeModel, activity, messageEndRef, profileTags, sendMessage, retryMessage, resetConversation }
+  return { messages, profile, taskState, input, setInput, busy, mode, activeModel, activity, messageEndRef, profileTags, sendMessage, retryMessage, resetConversation }
 }

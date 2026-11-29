@@ -214,9 +214,9 @@ describe('小Y本地规则', () => {
 
   it('answers a complete catalog request before asking for optional skin context', () => {
     const initial = localReply('推荐通勤底妆', {})
-    expect(initial.products).toEqual([])
-    expect(initial.text).toContain('筛选底妆前')
-    expect(initial.text).toContain('日常的肤质倾向')
+    expect(initial.products.length).toBeGreaterThan(0)
+    expect(initial.text).toContain('先按品类、预算和已知妆效做保守筛选')
+    expect(initial.text).not.toContain('筛选底妆前')
     const skipped = localReply('推荐通勤底妆，直接推荐吧', {})
     expect(skipped.products.length).toBeGreaterThan(0)
     expect(skipped.text).toContain('本次候选未按肤质筛选')
@@ -226,6 +226,13 @@ describe('小Y本地规则', () => {
     expect(reply.products.every((product) => products.includes(product) && product.category === '粉底液')).toBe(true)
     expect(reply.text).toContain('适合油皮、在预算内')
     expect(reply.text).toContain('色号仅作为初筛建议')
+  })
+
+  it('filters an excluded brand in local fallback and honors an explicit removal', () => {
+    const excluded = localReply('推荐粉底液', { excludedBrands: ['雅诗兰黛'] })
+    expect(excluded.products.every((product) => product.brand !== 'Estée Lauder')).toBe(true)
+    const restored = localReply('推荐粉底液，不用排除雅诗兰黛了', { excludedBrands: ['雅诗兰黛'] })
+    expect(restored.products.some((product) => product.brand === 'Estée Lauder')).toBe(true)
   })
 
   it('preserves model-plan message formatting, color omissions and the three-product cap', () => {

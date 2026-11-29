@@ -4127,3 +4127,22 @@ git diff --check
 本轮23:24:58核对：git fetch origin dev成功，当前dev、HEAD与origin/dev仍为cdb8ace1bf0b98079cf254531ab620966244ef2f，原阶段一8路径现场保留、暂存区为空。此次只同步本报告、迁移计划与两份累计报告的确认记录，测试脚本和业务代码不变；沿用已记录的866/866、构建与浏览器成功/失败证据，不声称重新运行业务测试。文档同步后执行git diff --check及索引检查。
 
 本任务原有的禁止暂存、提交、推送、打标签、删分支和stash约束继续有效；本次人工审核确认不扩大该授权，也不自动开启第二阶段。ARCH-14保持done，无新ARCH current/标签；本轮无新提交SHA或归档。**本阶段无新增核验，继承上一条结论。**
+### 2026-11-29 小Y智能体优化第二阶段交付（YAS-2026-0070，核心自动验证通过，浏览器回归未通过，待人工验收）
+
+**基线与范围。** 修改前基线为 `248b525aabdee558445ad59a2073c84d5ff498b0`。2026-11-29 00:19（北京时间）执行 `git fetch origin dev` 后，`dev`、HEAD、`origin/dev` 均为该 SHA，暂存区为空。第一阶段 `YAS-2026-0069` 的报告、样本和人工审核记录保留。本轮仅修改任务状态、上下文/参数/商品指代衔接、请求响应契约、本地任务存储兼容、对应测试和文档；不做向量检索、工具注册表、执行规划器、数据库/账号、独立分类模型、完整提示词/推荐算法/界面重写，也不启动第三阶段。实际修改文件为：`src/features/assistant/task-state.js`、`src/features/assistant/task-state.test.js`、`src/features/assistant/assistantApi.js`、`src/features/assistant/hooks/useAssistant.js`、`src/features/assistant/hooks/useAssistant.test.js`、`src/contracts/assistant.js`、`src/lib/storage/storageClient.js`、`src/lib/storage/storageClient.test.js`、`src/lib/storage/storageKeys.js`、`src/lib/storage/clearUserData.js`、`server/schemas.cjs`、`server/services/assistant-service.cjs`、`server/services/assistant/assistant.test.js`、`server/services/assistant/intent-router.cjs`、`server/services/assistant/parameters.cjs`、`tests/baseline/xiaoy-capabilities.test.js`、`README.md`、`docs/frontend-architecture-migration-plan.md`、`docs/stage-delivery-test-report.md`、`docs/product-data-accuracy-audit.md`。
+
+**实现与体验。** 新增 `TaskState` schema/转换模块和测试，字段为 `schemaVersion`、`taskId`、`revision`、`status`、`subject`、`goal`、`conditions`、`conditionMeta`、`focusProducts`、`pending`、`progress`、`suspended`。状态有界归一化，暂存快照不能递归；条件来源区分 `explicit/profile/inferred`，作用域区分 `task/profile`；明确修改只改对应条件，撤销排除品牌真正移除当前值；商品顺序只接受服务端验证过的 ID。状态转换覆盖新任务、继续、条件修改、相关插问、暂停/结束、恢复、朋友场景、简化表达、撤销和引导补全。服务对象不明保持 `unknown`，朋友任务清空请求侧画像，不覆盖自身长期画像。
+
+前端新增独立 `TASK_STATE_KEY` 版本化存储，旧消息/画像继续通过既有迁移读取；任务状态损坏或未知版本不清空聊天，仅恢复可验证信息。请求携带任务快照，服务端以 schema 重新校验、重新验证商品和硬条件，并将有限状态摘要加入当前上下文；响应携带下一状态和对话决策。一次用户操作、一次请求尝试和一次接受的修订号分离，过期成功/失败/finally 不得写入新任务，重置或清除数据会使在途响应失效。离线和服务失败保留已确认条件，不把未执行步骤标记完成；重试使用新 attempt。
+
+**第一阶段问题对应证据。** 第一阶段样本记录的连续预算/妆效/场景/排除项丢失、朋友画像归属、比较插问后“第二个”、首次引导抢占、消息元数据和未来存储版本问题，本轮分别由 `transitionTaskState`、服务端请求快照、`focusProducts`、统一 pending/progress、任务存储兼容和请求有效性检查覆盖。第一阶段原有的肤质引导/跳过/结束、安全处理、失败诚实降级、旧按钮保护和产品事实约束保持；本轮没有把第一阶段缺陷记录改写成已完成。
+
+**验证与证据边界。** 自动验证命令、真实结果和限制以本累计报告中阶段二基线记录为准。测试使用模拟 provider、隔离存储和受控产品数据；未使用真实搜索、数据库或用户资料。`tests/browser/assistant-route-continuation.mjs` 在默认 Chromium 缺失后改用本机 Chrome，仍在等待首个 `/api/assistant` 响应处超时；手动生产 Fastify 页面可完成开幕结束、导航、小Y入口，并对“我想化妆”取得 HTTP 200/引导响应。该手动抽样不是浏览器套件通过，实体手机、完整无障碍人工体验和公网部署仍未验证。
+
+**隐私、降级、限制与回退。** 任务状态是匿名浏览器本地快照，服务端只处理本轮，不写共享 JSON 用户记忆；照片、密钥和完整敏感历史不进入新存储。旧消息与画像保留，未知状态/失败不清空原聊天；服务端模型失败仍如实返回错误，商品事实和本地推荐降级保持。当前实现不扩展完整妆容工作台修改、跨设备记忆、实时事实能力或新产品数据。回退范围为本轮实际代码、测试和文档，未提交工作树不是回退点；人工验收前不暂存、提交、推送、打标签或删分支。实际耗时未单独计时，不以目标工时替代实际记录。最终状态：**核心自动验证通过，浏览器回归未通过，待人工验收**。
+
+**本阶段无新增核验，继承上一条结论。** 产品、价格、规格、色号、成分、功效、评分、图片、商品链接、知识来源和授权状态均未变化；既有 pending/blocked 风险继续有效。
+
+### 2026-11-29 08:46 阶段二人工审核与上传授权（YAS-2026-0070）
+
+负责人在本会话明确确认“阶段二审核完毕，上传到 GitHub”，授权将本阶段已验证的代码、测试和文档在 `dev` 提交并正常推送。阶段二交付状态更新为**已完成人工审核**；此前自动验证、浏览器回归超时和真实模型调用边界均保留，不补造浏览器全量通过或真实模型质量结论。提交前再次 fetch：`dev`、HEAD、`origin/dev` 均为 `248b525aabdee558445ad59a2073c84d5ff498b0`，索引为空；实际提交 SHA、推送后的远端 SHA 和北京时间由本次交付回执补记。不新建第三阶段、架构阶段或标签，不删除分支。

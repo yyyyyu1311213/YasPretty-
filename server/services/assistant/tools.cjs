@@ -1,4 +1,5 @@
 const { AppError } = require('../../errors.cjs')
+const { brandMatches } = require('./brand-matching.cjs')
 
 function selectRecommendations(products, conditions, query = '') {
   const skinValues = Array.isArray(conditions.skinValues) && conditions.skinValues.length
@@ -11,7 +12,7 @@ function selectRecommendations(products, conditions, query = '') {
     && (!skinValues.length || skinValues.some((skin) => p.skins?.includes(skin)))
     && (!conditions.sensitive || p.skins?.includes('敏感肌'))
     && (!conditions.budget || Number.isFinite(p.price) && p.price <= conditions.budget)
-    && !conditions.excludedBrands?.some((brand) => p.brand.toLowerCase().includes(brand.toLowerCase()))
+    && !conditions.excludedBrands?.some((brand) => brandMatches(p.brand, brand))
     && !(/不(?:要|喜欢|想要)?哑光/.test(query) && p.finish === '哑光'))
     .map((product) => {
       const evidence = []

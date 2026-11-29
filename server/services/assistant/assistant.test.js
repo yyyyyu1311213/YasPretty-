@@ -12,6 +12,42 @@ const products = [
 const provider = () => ({ configured: true, modelName: 'synthetic', chat: vi.fn(async () => { throw new Error('synthetic unavailable') }), search: vi.fn(async () => []) })
 
 describe('AI-R01 server orchestration', () => {
+  it('accepts a task snapshot, carries conditions forward, and filters untrusted focus ids', async () => {
+    const api = service.createAssistantService({ products, zhipuProvider: { ...provider(), configured: false }, clock: () => new Date('2026-11-28T00:00:00.000Z') })
+    const first = await api.answer({ query: '推荐通勤粉底液，预算300元', profile: {} })
+    const second = await api.answer({ query: '预算改成200元', profile: { skin: '干皮' }, taskState: {
+      ...first.taskState,
+      focusProducts: [...first.taskState.focusProducts, 'not-real'],
+    } })
+    expect(second.taskState.conditions).toMatchObject({ budget: 200, scene: '通勤', category: '粉底液' })
+    expect(second.taskState.focusProducts).not.toContain('not-real')
+    expect(second.taskState.revision).toBe(first.taskState.revision + 1)
+  })
+
+  it('does not use the self profile for a friend task', async () => {
+    const api = service.createAssistantService({ products, zhipuProvider: { ...provider(), configured: false } })
+    const result = await api.answer({ query: '帮朋友选粉底，预算200元', profile: { skin: '油皮', budget: 20 } })
+    expect(result.taskState.subject).toBe('other')
+    expect(result.answer).not.toContain('油皮')
+    expect(result.taskState.conditions.budget).toBe(200)
+  })
+
+  it('handles a condition update and beauty-term insertion in the same turn', async () => {
+    const api = service.createAssistantService({ products, zhipuProvider: {
+      ...provider(), chat: vi.fn(async () => '柔雾通常指较低反光、边界柔和的妆效，具体观感会受产品和光线影响。'),
+    } })
+    const first = await api.answer({ query: '推荐通勤轻薄粉底液，预算300元', profile: {} })
+    const result = await api.answer({
+      query: '预算改成200元，保留通勤和轻薄，并解释柔雾是什么意思',
+      profile: {}, taskState: first.taskState,
+      messages: [{ role: 'user', content: '推荐通勤轻薄粉底液，预算300元' }, { role: 'assistant', content: first.answer }],
+    })
+    expect(result.intent).toBe('external_question')
+    expect(result.answer).toMatch(/柔雾/)
+    expect(result.answerMode).toBe('model')
+    expect(result.taskState.conditions).toMatchObject({ budget: 200, scene: '通勤', finish: '轻薄' })
+  })
+
   it.each(['推荐适合干皮的粉底液', '月光粉底液怎么样'])('audit: a clear route still permits grounded model expression: %s', async (query) => {
     const zhipuProvider = { ...provider(), chat: vi.fn(async () => '合成自然语言解释。[[PRODUCT:b]]') }
     const result = await service.createAssistantService({ products, zhipuProvider }).answer({ query, profile: { skin: '干皮' } })
@@ -111,8 +147,10 @@ describe('AI-R01 server orchestration', () => {
 
     const occasional = '我想选底妆，偶尔起皮'
     const next = await api.answer({ query: occasional, messages: [{ id: 'welcome', role: 'assistant', content: '先说需求' }] })
-    expect(next.guidedQuestion).toBeDefined()
-    expect(next.intent).toBe('clarification')
+    expect(next.guidedQuestion).toBeUndefined()
+    expect(next.intent).not.toBe('clarification')
+    expect(next.answer).not.toContain('请先告诉我你的肤质')
+    expect(next.taskState.conditions.skinValues).toBeUndefined()
   })
 
   it('does not ask about sex for safety-sensitive skin discomfort', async () => {

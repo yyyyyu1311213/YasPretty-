@@ -221,22 +221,21 @@ describe('YAS-2026-0069 current capability observations', () => {
     active.probes.wireFields = Object.keys(wire)
     active.probes.savedFields = Object.keys(saved)
     active.probes.droppedFields = Object.keys(wire).filter((key) => !(key in saved))
-    // This is a known current limitation, not the desired future contract.
-    expect(wire.coverage).toBeDefined(); expect(saved.coverage).toBeUndefined()
+    // Phase 2 keeps response metadata on the saved message for task context.
+    expect(wire.coverage).toBeDefined(); expect(saved.coverage).toBeDefined()
   })
   it('B38 request context limits', async () => {
-    start('B38', '请求8条4000字与产品ID截断')
+    start('B38', '请求8条长历史的字节截断与产品ID截断')
     const messages = Array.from({ length: 12 }, (_, i) => ({ role: 'assistant', content: `${i}:` + '合'.repeat(4100), productIds: ['a', 'b', 'c', 'unknown'], sources: [{ title: 'not forwarded' }] }))
-    // Record the discovered 64 KiB byte-limit rejection. Do not turn this into
-    // an expected successful conversation or shorten the Chinese fixture.
+    // Keep the long fixture; the client must bound each forwarded message by UTF-8 bytes.
     let failure
     try { await requestAssistant({ text: '陪我聊聊', profile: {}, messages }) }
     catch (error) { failure = { code: error.code, message: error.message } }
     const sent = requests.at(-1).payload.messages
     active.probes = { requests, failure, payloadBytes: Buffer.byteLength(JSON.stringify(requests.at(-1).payload)), sentCount: sent.length, contentLengths: sent.map((m) => m.content.length), sentFields: Object.keys(sent[0]) }
     expect(sent).toHaveLength(8)
-    expect(sent.every((m) => m.content.length === 4000 && m.productIds.length === 3)).toBe(true)
-    expect(requests.at(-1).status).toBe(413)
+    expect(sent.every((m) => Buffer.byteLength(m.content) <= 3000 && m.productIds.length === 3)).toBe(true)
+    expect(requests.at(-1).status).toBe(200)
   })
   it('B39 future storage version and rollback read semantics', () => {
     start('B39', '未知版本读取、同版本形状与回退风险')

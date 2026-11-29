@@ -25,6 +25,7 @@
  * @property {string[]} [productIds] 最多 3 个既有商品 ID，按回答顺序；仅助手消息参与指代定位。
  * @property {GuidedQuestion} [question]
  * @property {BeginnerContext} [beginnerContext] 仅助手消息携带，不是长期画像。
+ * @property {string[]} [focusProducts] 已由服务端验证的当前商品顺序。
  */
 
 /**
@@ -32,6 +33,7 @@
  * @property {string} query 去除首尾空白后 1–2000 字符。
  * @property {ConversationMessage[]} [messages] 省略时服务端使用 []，最多 12 条。
  * @property {AssistantProfile} [profile] 省略时服务端使用 {}。
+ * @property {TaskState} [taskState] 匿名会话的有界任务快照。
  */
 
 /**
@@ -67,6 +69,23 @@
  * @property {GuidedQuestion} [guidedQuestion] 有界的聊天点选问题；肤质观察含路线最多五轮，网络失败时复用同一纯规则。
  * @property {BeginnerContext} [beginnerContext] 用于建议后的下一步追问，切换话题不沿用。
  * @property {DialogueDecision} dialogueDecision 先回答、按需追问的服务端决策，不写入长期画像。
+ * @property {TaskState} [taskState] 服务端接受本轮后的下一状态。
+ */
+
+/**
+ * @typedef {object} TaskState
+ * @property {1} schemaVersion
+ * @property {string} taskId
+ * @property {number} revision
+ * @property {'active'|'awaiting_input'|'paused'|'completed'} status
+ * @property {'self'|'other'|'unknown'} subject
+ * @property {{intent: string, category: string}} goal
+ * @property {Object<string, string|number|boolean|string[]>} conditions
+ * @property {Object<string, {source: 'explicit'|'profile'|'inferred', scope: 'task'|'profile', modifiedRevision: number}>} conditionMeta
+ * @property {string[]} focusProducts
+ * @property {{kind: string, prompt: string, awaiting: boolean}|null} pending
+ * @property {{flow: string, step: number, completed: string[]}} progress
+ * @property {TaskState|null} suspended 非递归的可恢复快照。
  */
 
 /**

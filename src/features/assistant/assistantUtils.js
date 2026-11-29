@@ -7,6 +7,32 @@ import { isBaseSelection, isSkinSkip, needsBaseSkinGuidance } from './skinObserv
 const SCENE_OPTIONS = ['通勤', '约会', '拍照', '夏季', '秋冬', '长时间带妆', '答辩']
 const INTERNAL_PRODUCT_STATUS = /待核验|已核验|未核验|待确认|未标注|暂无信息|unknown|null/i
 
+function normalizeBrand(value) {
+  const normalized = String(value || '').normalize('NFKC').toLowerCase().replace(/[.\s·'’]/g, '')
+  return ['esteelauder', 'estéelauder', '雅诗兰黛'].includes(normalized) ? '雅诗兰黛' : normalized
+}
+
+function brandMatches(left, right) {
+  const a = normalizeBrand(left)
+  return Boolean(a && a === normalizeBrand(right))
+}
+
+function exclusionsFor(text, inherited = []) {
+  let excluded = [...new Set(inherited)]
+  for (const product of products) {
+    const aliases = [product.brand, ...(normalizeBrand(product.brand) === '雅诗兰黛' ? ['雅诗兰黛', 'Estée Lauder', 'Estee Lauder'] : [])]
+    const match = aliases.find((brand) => String(text).normalize('NFKC').toLowerCase().includes(brand.normalize('NFKC').toLowerCase()))
+    if (!match) continue
+    const index = String(text).toLowerCase().indexOf(match.toLowerCase())
+    const before = String(text).slice(0, index)
+    const excludedNow = /(?:不要|排除|不考虑)\s*$/.test(before) && !/(?:不用排除|不再排除|取消排除)\s*$/.test(before)
+    const removedNow = /(?:不用排除|不再排除|取消排除)\s*$/.test(before)
+    if (removedNow) excluded = excluded.filter((brand) => !brandMatches(brand, product.brand))
+    else if (excludedNow && !excluded.some((brand) => brandMatches(brand, product.brand))) excluded.push(product.brand)
+  }
+  return excluded
+}
+
 function hasPublicProductValue(value) {
   if (value === null || value === undefined || value === '') return false
   if (typeof value === 'number' && !Number.isFinite(value)) return false
@@ -68,17 +94,15 @@ function scoreProduct(product, profile) {
 }
 
 export function recommendProducts(profile, text) {
+  const inheritedExcludedBrands = Array.isArray(profile.excludedBrands) ? profile.excludedBrands : []
   const requestSkin = profile.skinValues || profile.skinSkipped ? { skinValues: profile.skinValues || [], skinSkipped: profile.skinSkipped, skinLabel: profile.skinLabel } : null
-  profile = { ...extractRequestConditions(text, profile), ...requestSkin }
+  profile = { ...extractRequestConditions(text, profile), ...requestSkin, excludedBrands: exclusionsFor(text, inheritedExcludedBrands) }
   if (requestSkin) delete profile.skin
-  const excludedBrands = [...new Set(products.map((p) => p.brand))].filter((brand) => {
-    const index = text.toLowerCase().indexOf(brand.toLowerCase())
-    return index >= 0 && /(?:不要|排除|不考虑)\s*$/.test(text.slice(0, index))
-  })
-  const mentioned = findMentionedProducts(text).filter((p) => !excludedBrands.includes(p.brand))
+  const excludedBrands = profile.excludedBrands || []
+  const mentioned = findMentionedProducts(text).filter((p) => !excludedBrands.some((brand) => brandMatches(brand, p.brand)))
   const skinValues = profile.skinValues?.length ? profile.skinValues : profile.skin ? [profile.skin] : []
   const pool = (mentioned.length ? mentioned : products).filter((product) => {
-    if (product.recommendationReady === false || excludedBrands.includes(product.brand)) return false
+    if (product.recommendationReady === false || excludedBrands.some((brand) => brandMatches(brand, product.brand))) return false
     if (profile.category && product.category !== profile.category) return false
     if (!profile.category && /底妆|粉底/.test(text) && product.category !== '粉底液') return false
     if (skinValues.length && !product.skins.some((skin) => skinValues.includes(skin))) return false

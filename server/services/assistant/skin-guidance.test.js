@@ -25,14 +25,13 @@ function conversation(profile = {}, configured = false) {
 const productIds = (reply) => reply.coverage.flatMap((part) => part.productIds)
 
 describe('YAS-2026-0065 answer-first 对话流程', () => {
-  it('缺少肤质的底妆选品先询问日常感受，不提前给出产品', async () => {
+  it('明确要求推荐底妆时先按已知条件回答，不阻塞在肤质引导', async () => {
     const flow = conversation()
     const result = await flow.send('想买一款通勤粉底，预算300，轻薄不显毛孔')
-    expect(result.intent).toBe('clarification')
-    expect(result.guidedQuestion.options.map(({ value }) => value)).toContain('skin-oily')
-    expect(productIds(result)).toEqual([])
-    expect(result.answer).toContain('继续选底妆')
-    expect(result.answer).not.toContain('甲牌')
+    expect(result.intent).toBe('catalog_recommendation')
+    expect(result.guidedQuestion).toBeUndefined()
+    expect(productIds(result)).toEqual(['mixed', 'oily'])
+    expect(result.answer).toContain('本次没有按肤质筛选')
   })
 
   it('用户只说明性别时询问具体需求，不推断为底妆或商品推荐', async () => {
@@ -48,43 +47,41 @@ describe('YAS-2026-0065 answer-first 对话流程', () => {
   it('性别回答不会结束肤质追问；自然表达补充肤质后继续原选品', async () => {
     const flow = conversation()
     const first = await flow.send('我是男生，想选粉底液，预算150元')
-    expect(first.guidedQuestion.options.map(({ value }) => value)).toContain('skin-oily')
+    expect(first.guidedQuestion).toBeUndefined()
     const identity = await flow.send('我是男生')
-    expect(identity.intent).toBe('clarification')
-    expect(identity.guidedQuestion).toEqual(first.guidedQuestion)
-    expect(productIds(identity)).toEqual([])
+    expect(identity.guidedQuestion).toBeUndefined()
 
     const result = await flow.send('我的肤质偏干，偶尔长痘')
     expect(result.intent).toBe('catalog_recommendation')
     expect(result.guidedQuestion).toBeUndefined()
     expect(productIds(result)).toEqual(['mixed'])
-    expect(result.answer).toContain('干性肤质')
+    expect(result.answer).toContain('干皮')
     expect(result.answer).not.toContain('平时到下午')
   })
 
   it('识别“肤质的话是干皮，偶尔长痘”并直接继续底妆推荐', async () => {
     const flow = conversation()
     const first = await flow.send('推荐一款通勤粉底液，预算150元')
-    expect(first.guidedQuestion).toBeDefined()
+    expect(first.guidedQuestion).toBeUndefined()
 
     const result = await flow.send('肤质的话是干皮，偶尔长痘')
     expect(result.intent).toBe('catalog_recommendation')
     expect(result.guidedQuestion).toBeUndefined()
     expect(productIds(result)).toEqual(['mixed'])
-    expect(result.answer).toContain('干性肤质')
+    expect(result.answer).toContain('干皮')
     expect(result.answer).not.toContain('平时到下午')
   })
 
   it('回答肤质时顺带追问推荐，不再重复肤质引导', async () => {
     const flow = conversation()
     const first = await flow.send('推荐一款通勤粉底液，预算150元')
-    expect(first.guidedQuestion).toBeDefined()
+    expect(first.guidedQuestion).toBeUndefined()
 
     const result = await flow.send('肤质的话是干皮，偶尔长痘，有什么推荐')
     expect(result.intent).toBe('catalog_recommendation')
     expect(result.guidedQuestion).toBeUndefined()
     expect(productIds(result)).toEqual(['mixed'])
-    expect(result.answer).toContain('干性肤质')
+    expect(result.answer).toContain('干皮')
     expect(result.answer).not.toMatch(/哪里容易出油|换个好回想/)
   })
 
@@ -125,7 +122,7 @@ describe('YAS-2026-0065 answer-first 对话流程', () => {
   it('明确跳过肤质后按原品类和预算筛选并说明筛选限制', async () => {
     const flow = conversation()
     const first = await flow.send('推荐一款粉底液，预算150元')
-    expect(first.guidedQuestion).toBeDefined()
+    expect(first.guidedQuestion).toBeUndefined()
     const result = await flow.send('直接推荐吧')
     expect(result.intent).toBe('catalog_recommendation')
     expect(result.guidedQuestion).toBeUndefined()
@@ -138,10 +135,10 @@ describe('YAS-2026-0065 answer-first 对话流程', () => {
     const first = await flow.send('怎么看肤质')
     expect(first.guidedQuestion).toBeDefined()
     const changed = await flow.send('换个问题，推荐通勤素颜霜')
-    expect(changed.intent).toBe('clarification')
-    expect(changed.guidedQuestion.initialQuery).toBe('换个问题，推荐通勤素颜霜')
+    expect(changed.intent).toBe('catalog_recommendation')
+    expect(changed.guidedQuestion).toBeUndefined()
     expect(productIds(changed)).toEqual([])
-    expect(changed.answer).toContain('继续选底妆')
+    expect(changed.answer).toContain('没有同时满足这些硬条件')
   })
 
   it('首轮已经明确要求跳过时不弹观察引导', async () => {
@@ -262,9 +259,9 @@ describe('YAS-2026-0065 answer-first 对话流程', () => {
   it('无模型配置时真实降级，不伪装成 AI 成功回答', async () => {
     const flow = conversation({}, false)
     const result = await flow.send('推荐一款通勤粉底，预算300')
-    expect(result.answerMode).toBe('clarification')
-    expect(result.guidedQuestion).toBeDefined()
-    expect(productIds(result)).toEqual([])
+    expect(result.answerMode).toBe('local')
+    expect(result.guidedQuestion).toBeUndefined()
+    expect(productIds(result)).toEqual(['mixed', 'oily'])
     expect(result.model).toBeNull()
     expect(flow.provider.chat).not.toHaveBeenCalled()
   })

@@ -41,12 +41,39 @@ const conversationMessageSchema = z.object({
   productIds: z.array(z.string().trim().min(1).max(120)).max(3).optional(),
   question: guidedQuestionSchema.optional(),
   beginnerContext: beginnerContextSchema.optional(),
+  focusProducts: z.array(z.string().trim().min(1).max(120)).max(3).optional(),
+}).strict()
+
+const taskConditionMetaSchema = z.object({
+  source: z.enum(['explicit', 'profile', 'inferred']),
+  scope: z.enum(['task', 'profile']),
+  modifiedRevision: z.number().int().min(0),
+}).strict()
+const suspendedTaskSchema = z.object({
+  schemaVersion: z.literal(1), taskId: z.string().trim().min(1).max(80), revision: z.number().int().min(0),
+  status: z.enum(['active', 'awaiting_input', 'paused', 'completed']), subject: z.enum(['self', 'other', 'unknown']),
+  goal: z.object({ intent: z.string().max(40), category: z.string().max(40) }).strict(),
+  conditions: z.record(z.string(), z.union([z.string().max(240), z.number().finite(), z.boolean(), z.array(z.string().max(240)).max(12)])).default({}),
+  conditionMeta: z.record(z.string(), taskConditionMetaSchema).default({}), focusProducts: z.array(z.string().max(120)).max(3),
+  pending: z.object({ kind: z.string().max(40), prompt: z.string().max(200), awaiting: z.boolean() }).nullable(),
+  progress: z.object({ flow: z.string().max(50), step: z.number().int().min(0).max(12), completed: z.array(z.string().max(50)).max(8) }).strict(),
+}).strict()
+const taskStateSchema = z.object({
+  schemaVersion: z.literal(1), taskId: z.string().trim().min(1).max(80), revision: z.number().int().min(0),
+  status: z.enum(['active', 'awaiting_input', 'paused', 'completed']), subject: z.enum(['self', 'other', 'unknown']),
+  goal: z.object({ intent: z.string().max(40), category: z.string().max(40) }).strict(),
+  conditions: z.record(z.string(), z.union([z.string().max(240), z.number().finite(), z.boolean(), z.array(z.string().max(240)).max(12)])).default({}),
+  conditionMeta: z.record(z.string(), taskConditionMetaSchema).default({}), focusProducts: z.array(z.string().max(120)).max(3),
+  pending: z.object({ kind: z.string().max(40), prompt: z.string().max(200), awaiting: z.boolean() }).nullable(),
+  progress: z.object({ flow: z.string().max(50), step: z.number().int().min(0).max(12), completed: z.array(z.string().max(50)).max(8) }).strict(),
+  suspended: suspendedTaskSchema.nullable(),
 }).strict()
 
 const assistantRequestSchema = z.object({
   query: z.string().trim().min(1).max(2000),
   messages: z.array(conversationMessageSchema).max(12).default([]),
   profile: profileSchema.default({}),
+  taskState: taskStateSchema.optional(),
 }).strict()
 
 const sourceSchema = z.object({
@@ -151,6 +178,7 @@ const assistantResponseSchema = z.object({
   coverage: z.array(assistantCoverageSchema).max(7).optional(),
   knowledgeEvidence: z.array(knowledgeEvidenceSchema).max(8).optional(),
   dialogueDecision: dialogueDecisionSchema,
+  taskState: taskStateSchema.optional(),
 }).strict()
 
 const userProfileSchema = z.object({
@@ -228,6 +256,7 @@ const makeupPlanResponseSchema = z.object({
 module.exports = {
   assistantRequestSchema,
   assistantResponseSchema,
+  taskStateSchema,
   dialogueDecisionSchema,
   candidateEvidenceSchema,
   makeupPlanRequestSchema,

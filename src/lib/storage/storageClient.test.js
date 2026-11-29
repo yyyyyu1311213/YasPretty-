@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { readJson, readJsonValue, writeJson, writeVersioned } from './storageClient'
+import { readJson, readJsonValue, readTaskState, writeJson, writeTaskState, writeVersioned } from './storageClient'
 
 describe('存储 JSON 与版本包装', () => {
   let values
@@ -75,5 +75,15 @@ describe('存储 JSON 与版本包装', () => {
     storage.setItem.mockImplementation(() => { throw error })
     expect(() => readJsonValue('raw', {})).toThrow(error)
     expect(() => writeJson('raw', {})).toThrow(error)
+  })
+
+  it('keeps task state in its own version envelope and rejects unknown versions without touching messages', () => {
+    const state = { schemaVersion: 1, taskId: 'task-1', revision: 1 }
+    writeTaskState('task', state)
+    expect(readTaskState('task')).toEqual(state)
+    values.set('task', JSON.stringify({ version: 2, value: { taskId: 'future' } }))
+    expect(readTaskState('task', null)).toBeNull()
+    values.set('messages', JSON.stringify({ version: 1, value: [{ role: 'user', content: '保留' }] }))
+    expect(readJson('messages', null).value[0].content).toBe('保留')
   })
 })

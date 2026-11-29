@@ -1,5 +1,7 @@
 import { STORAGE_VERSION } from './storageKeys'
 
+export const TASK_STATE_STORAGE_VERSION = 1
+
 export function readJson(key, fallback) {
   return readJsonValue(key, null) ?? fallback
 }
@@ -21,4 +23,14 @@ export function writeVersioned(key, value) {
 
 export function writeJson(key, value) {
   localStorage.setItem(key, JSON.stringify(value))
+}
+
+export function readTaskState(key, fallback = null) {
+  const value = readJsonValue(key, null)
+  if (!value || value.version !== TASK_STATE_STORAGE_VERSION || value.value === undefined) return fallback
+  return value.value
+}
+
+export function writeTaskState(key, value) {
+  writeJson(key, { version: TASK_STATE_STORAGE_VERSION, value })
 }

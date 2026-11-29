@@ -347,6 +347,10 @@ async function advanceGuidedIntakeCore(query, messages = [], profile = {}) {
     if (isSkinSkip(query)) return finishSkin(`${initial}；${query}`.slice(0, MAX_INITIAL_QUERY), current?.route, current?.selections || [], readSkinObservation(initial), true)
     return startSkin(original, current?.route, current?.selections || [], current ? current.step + 1 : 1)
   }
+  if (!current && context?.baseSelection && wantsDirectAnswer(query)) {
+    return { kind: 'continue', query: context.initialQuery, stopGuidance: true,
+      promptContext: '用户选择直接按原底妆需求回答，不再追问肤质。' }
+  }
   if (!current && (needsBaseSkinGuidance(query, profile)
     || asksSkinGuidance(query) || hasObservation && !isBaseMakeupRecommendation(query) && !observation.explicit)) {
     if (isBaseSelection(query) && isSkinSkip(query)) return finishSkin(query, 'general', [], observation, true)

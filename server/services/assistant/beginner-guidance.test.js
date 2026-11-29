@@ -8,9 +8,11 @@ const { createMakeupPlanService } = require('../makeup-plan-service.cjs')
 function conversation(profile = {}, provider = { configured: false }, extra = {}) {
   const api = createAssistantService({ products, zhipuProvider: provider, ...extra })
   const messages = [{ role: 'assistant', content: '嗨，我是小Y。先用一句话告诉我你想解决什么；我会继续引导。' }]
+  let taskState
   return { messages, async turn(query) {
-    const input = assistantRequestSchema.parse({ query, messages: messages.slice(-8), profile })
+    const input = assistantRequestSchema.parse({ query, messages: messages.slice(-8), profile, ...(taskState ? { taskState } : {}) })
     const result = await api.answer(input)
+    taskState = result.taskState
     messages.push({ role: 'user', content: query }, { role: 'assistant', content: result.answer,
       ...(result.beginnerContext ? { beginnerContext: result.beginnerContext } : {}),
       ...(result.guidedQuestion ? { question: result.guidedQuestion } : {}) })
@@ -192,7 +194,7 @@ describe('路线选择承接入门需求', () => {
     const result = await chat.turn('全脸都容易油')
     expect(result.guidedQuestion).toBeUndefined()
     expect(result.intent).toBe('catalog_recommendation')
-    expect(result.answer).toContain('按你提供的日常感受')
+    expect(result.answer).toMatch(/按你(?:提供的日常感受|描述的情况)/)
   })
 
   it.each(['route-women', 'route-men', 'route-general'])('answers a known brow goal immediately on %s', async (route) => {
@@ -329,9 +331,11 @@ describe('路线选择承接入门需求', () => {
     const chat = conversation()
     const original = '推荐个粉底，预算500元，不要NARS'
     const initial = await chat.turn(original)
-    expect(initial.guidedQuestion).toBeDefined()
+    expect(initial.guidedQuestion).toBeUndefined()
+    expect(initial.answer).not.toContain('排除NARS')
+    expect(initial.answer).not.toContain('[[PRODUCT:nars-light-reflecting]]')
     const corrected = await chat.turn('预算改为400元')
-    expect(corrected.guidedQuestion).toBeDefined()
+    expect(corrected.guidedQuestion).toBeUndefined()
     const result = await chat.turn('直接推荐吧')
     const ids = [...result.answer.matchAll(/\[\[PRODUCT:([^\]]+)\]\]/g)].map((match) => match[1])
     expect(ids.length).toBeGreaterThan(0)
@@ -344,8 +348,10 @@ describe('路线选择承接入门需求', () => {
     await chat.turn('我是干皮，推荐个粉底，预算500元')
     const result = await chat.turn('先按原问题直接回答')
     expect(result.guidedQuestion).toBeUndefined()
-    expect(result.answer).not.toContain('没有按肤质筛选')
-    expect(result.intent).toBe('external_question')
-    expect(provider.chat.mock.calls.at(-1)[0]).toContainEqual({ role: 'user', content: '我是干皮，推荐个粉底，预算500元' })
+    expect(result.intent).toBe('catalog_recommendation')
+    expect(provider.chat).toHaveBeenCalled()
+    expect(provider.chat.mock.calls.at(-1)[0][0].content).toContain('"budget":500')
+    expect(provider.chat.mock.calls.at(-1)[0][0].content).toContain('"skin":"干皮"')
+    expect(result.taskState.conditions).toMatchObject({ category: '粉底液', budget: 500, skin: '干皮' })
   })
 })

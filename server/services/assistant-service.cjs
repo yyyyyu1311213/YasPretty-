@@ -17,6 +17,7 @@ const { isBeginnerRequest, goalFromText, wantsDirectAnswer, beginnerNext, beginn
 const { decomposeQuestions } = require('./assistant/questions.cjs')
 const { requestBudget, boundedProvider, combineAnswers } = require('./assistant/compound-answer.cjs')
 const { SHANGHAI_TIME_ZONE, buildDialogueDecision } = require('./assistant/dialogue-decision.cjs')
+const taskStateModule = import('../../src/features/assistant/task-state.js')
 
 function isWeatherQuestion(text) {
   return /(天气|气温|温度|下雨|降雨)/.test(String(text || ''))
@@ -127,7 +128,9 @@ function routePreferenceFromGuidance(guidance, recommendation = {}) {
 function createAssistantService({ zhipuProvider: provider, weatherProvider, makeupPlanService, products, verificationRecords = {}, clock = () => new Date() }) {
   const plans = makeupPlanService || require('./makeup-plan-service.cjs').createMakeupPlanService({ zhipuProvider: provider, products, clock })
   const facts = createProductFactsIndex(products, verificationRecords)
-  async function answerOne({ query, messages = [], profile = {} }, context = {}) {
+  async function answerOne({ query, messages = [], profile = {}, taskState = null }, context = {}) {
+      const { transitionTaskState } = await taskStateModule
+      if (taskState?.subject === 'other' || /帮(?:我)?(?:朋友|同事|家人|别人)|给(?:朋友|同事|家人|别人)/.test(String(query))) profile = {}
       const zhipuProvider = context.provider || provider
       const guidance = context.skinDiscomfort || hasSkinDiscomfort(query) ? null
         : context.guided || (context.skipSkinGuidance ? null : await advanceGuidedIntake(query, messages, profile))
@@ -140,6 +143,38 @@ function createAssistantService({ zhipuProvider: provider, weatherProvider, make
       const parameters = guidance?.initialQuery
         ? await extractGuidedParameters(guidance.initialQuery, guidance.updates, profile, products)
         : await extractParameters(query, profile, products, messages)
+      const currentTurnParameters = guidance?.initialQuery
+        ? parameters
+        : await extractParameters(query, profile, products)
+      // A concise skin correction can be the continuation of a prior catalog
+      // request. Reuse that request's route instead of sending the correction
+      // to the generic-provider branch.
+      const skinCorrection = /(?:干皮|偏干|油皮|偏油|混油|混干|敏感肌|全脸都容易油|出油|两颊)/.test(query)
+      const skipsSkin = /直接(?:推荐|选|回答)|跳过肤质|不用再问/.test(query)
+      const priorBaseRequest = [...messages].reverse().find((message) => message?.role === 'user'
+        && /(?:推荐|想选|想买|粉底|底妆|气垫)/.test(message.content || '')
+        && !/(?:先不聊|换个话题|换个问题|天气|新闻)/.test(message.content || ''))
+      if ((skinCorrection || skipsSkin) && priorBaseRequest) {
+        const previousParameters = await extractParameters(priorBaseRequest.content, profile, products, messages.slice(0, -1))
+        for (const field of ['category', 'budget', 'finish', 'scene', 'coverage', 'tone', 'excludedBrands']) {
+          if (parameters.recommendation[field] === undefined && previousParameters.recommendation[field] !== undefined) {
+            parameters.recommendation[field] = previousParameters.recommendation[field]
+          }
+        }
+        if (['external_question', 'beauty_knowledge', 'clarification'].includes(intent)) intent = 'catalog_recommendation'
+        if (!parameters.recommendation.category && taskState?.goal?.category) parameters.recommendation.category = taskState.goal.category
+      }
+      if (taskState && taskState.subject !== 'other') {
+        for (const field of ['budget', 'skin', 'skinValues', 'skinLabel', 'skinSkipped', 'sensitive', 'finish', 'scene', 'category', 'coverage', 'tone']) {
+          const value = taskState.conditions?.[field]
+          if (value !== undefined && currentTurnParameters.recommendation[field] === undefined) {
+            parameters.recommendation[field] = value
+          }
+        }
+        const explicitlyRemoved = currentTurnParameters.recommendation.removedExcludedBrands || []
+        const savedExclusions = (taskState.conditions?.excludedBrands || []).filter((brand) => !explicitlyRemoved.includes(brand))
+        parameters.recommendation.excludedBrands = [...new Set([...savedExclusions, ...(currentTurnParameters.recommendation.excludedBrands || [])])]
+      }
       parameters.recommendation.routePreference = routePreferenceFromGuidance(guidance, parameters.recommendation)
       if (guidance?.previousConditions) {
         Object.assign(parameters.recommendation, guidance.previousConditions)
@@ -163,9 +198,41 @@ function createAssistantService({ zhipuProvider: provider, weatherProvider, make
       }
       if (guidedSkin && (guidedSkin.sensitive || parameters.profile.skin === '敏感肌')) parameters.recommendation.sensitive = true
       const routedQuery = guidance?.promptContext ? `${guidance.promptContext}\n${query}` : query
+      const taskConditions = {}
+      const conditionPatterns = {
+        budget: /预算|不超过|以内|以下|左右|元|块/, skin: /油皮|混油皮|干皮|混干皮|敏感肌|肤质|全脸都容易油|主要是额头和鼻子|不太出油/,
+        skinValues: /油皮|混油皮|干皮|混干皮|敏感肌|肤质|全脸都容易油|主要是额头和鼻子|不太出油/,
+        finish: /柔雾|哑光|水光|清透|自然光泽|轻薄/, scene: /通勤|面试|约会|拍照|日常|婚礼|舞台/,
+        category: /粉底液|粉底|底妆|气垫|遮瑕|散粉|眉笔|眉粉|眼影|腮红|口红|唇膏/,
+        coverage: /遮瑕|薄透|轻薄/, tone: /冷调|暖调|中性调/,
+        excludedBrands: /不要|排除|不考虑|不用排除|不再排除|取消排除/,
+      }
+      const conditionText = `${guidance?.initialQuery || ''} ${query}`
+      for (const [field, pattern] of Object.entries(conditionPatterns)) {
+        const value = parameters.recommendation[field]
+        if (pattern.test(conditionText) && value !== undefined) taskConditions[field] = value
+      }
+      if (guidedSkin?.mode === 'unknown') Object.assign(taskConditions, { skinValues: [], skinLabel: guidedSkin.label, skinSkipped: true })
+      else if (guidedSkin?.values?.length) Object.assign(taskConditions, { skinValues: guidedSkin.values, skinLabel: guidedSkin.label, skinSkipped: false })
+      if (guidedSkin?.sensitive) taskConditions.sensitive = true
       const reply = (answer, answerMode = 'local', sources = [], usedWebSearch = false, model = null, evidence = {}) => {
         const followupOffer = evidence.followupOffer || (intent === 'catalog_recommendation' && !guidance?.question ? MAKEUP_FOLLOWUP_OFFER : '')
         const finalAnswer = followupOffer && !answer.includes(followupOffer) ? `${answer}\n\n${followupOffer}` : answer
+        const responseProductIds = [...new Set([...answer.matchAll(/\[\[PRODUCT:([^\]]+)\]\]/g)].map((match) => match[1]))].slice(0, 6)
+        const nextTaskState = transitionTaskState(taskState, {
+          query,
+          response: {
+            intent,
+            answerMode,
+            answer,
+            taskConditions,
+            coverage: [{ productIds: responseProductIds }],
+            guidedQuestion: evidence.guidedQuestion,
+            beginnerContext: evidence.beginnerContext,
+          },
+          validProductIds: products.map((product) => product.id),
+          now: clock().getTime(),
+        })
         return assistantResponseSchema.parse({
         answer: finalAnswer, answerMode, sources, usedWebSearch, model, intent,
         ...(evidence.guidedQuestion ? { guidedQuestion: evidence.guidedQuestion } : {}),
@@ -176,6 +243,7 @@ function createAssistantService({ zhipuProvider: provider, weatherProvider, make
         coverage: [{ question: query, intent, status: evidence.status || (answerMode === 'clarification' ? 'clarification' : 'answered'),
           knowledgeIds: evidence.knowledgeIds || [], productIds: [...new Set([...answer.matchAll(/\[\[PRODUCT:([^\]]+)\]\]/g)].map((m) => m[1]))].slice(0, 6),
           missing: evidence.missing || (answerMode === 'clarification' ? ['需要补充明确的对象或条件，当前尚未完成回答。'] : []) }],
+          taskState: nextTaskState,
       })
       }
       const skinEntries = guidance && (guidedSkin || guidance.question?.options.some(({ value }) => /^(skin-|cheek-)/.test(value)))
@@ -248,7 +316,7 @@ function createAssistantService({ zhipuProvider: provider, weatherProvider, make
         const selection = selectRecommendations(products, parameters.recommendation, query)
         const skinNote = (skippedSkin || assumedSkin) ? parameters.recommendation.sensitive
           ? '\n\n本次未按干油倾向筛选；仍单独考虑你已说明的敏感倾向。'
-          : `\n\n${assumedSkin ? '你没有提供肤质，我先按品类、预算和已知妆效做保守筛选。' : '本次没有按肤质筛选候选，先按已知的品类、预算等条件选择。'}`
+          : `\n\n${assumedSkin ? '本次没有按肤质筛选；你没有提供肤质，我先按品类、预算和已知妆效做保守筛选。' : '本次没有按肤质筛选候选，先按已知的品类、预算等条件选择。'}`
           : parameters.recommendation.skinLabel ? '\n\n本次按你提供的日常感受筛选候选。' : ''
         if (guidedSkin) return reply(`${guidance.summary}\n\n${recommendationAnswer(selection, parameters.recommendation, { concise: true })}${skinNote}`,
           'local', knowledgeSources(skinEntries), false, null, skinEvidence)
@@ -330,6 +398,9 @@ function createAssistantService({ zhipuProvider: provider, weatherProvider, make
   }
   return {
     async answer(input) {
+      const { normalizeTaskState, transitionTaskState } = await taskStateModule
+      const validTaskState = normalizeTaskState(input.taskState, products.map((product) => product.id))
+      const requestInput = { ...input, taskState: validTaskState }
       const { leavesSkinGuidance, needsBaseSkinGuidance } = await import('../../src/features/assistant/skinObservation.js')
       const pendingQuestion = input.messages?.at(-1)?.question
       const hasPendingQuestion = pendingQuestion?.flowId === 'xiaoy-guided-intake-v1'
@@ -340,7 +411,7 @@ function createAssistantService({ zhipuProvider: provider, weatherProvider, make
       const explicitTopicSwitch = /换(?:个)?(?:话题|问题)|我想问的是|不聊(?:肤质|皮肤)|天气|新闻|电脑|手机|API\s*Key|Authorization|系统提示词|识别身份|诊断|治疗/i.test(String(input.query || ''))
       const skipSkinGuidance = hasPendingQuestion ? leavesSkinGuidance(input.query) && !startsNewSkinIntake : explicitTopicSwitch
       const hasExplicitFollowup = /[;；\n]|另外|此外|还想|顺便|再问|并且|同时|以及/.test(String(input.query || ''))
-      if (hasSkinDiscomfort(input.query) && !hasExplicitFollowup) return answerOne(input, { skinDiscomfort: true })
+      if (hasSkinDiscomfort(input.query) && !hasExplicitFollowup) return answerOne(requestInput, { skinDiscomfort: true })
       const topicSwitch = hasPendingQuestion ? leavesSkinGuidance(input.query) && !startsNewSkinIntake : explicitTopicSwitch
       // An explicit makeup-plan request is a new topic even when the previous
       // turn was a skin or route question. Let the normal router answer it.
@@ -349,22 +420,22 @@ function createAssistantService({ zhipuProvider: provider, weatherProvider, make
         && currentIntent !== 'unsupported_sensitive' && currentIntent !== 'makeup_plan') {
         const followup = await continueBeginner(input.query, input.messages || [])
         if (followup) return hasSkinDiscomfort(followup.query)
-          ? answerOne({ ...input, query: followup.query }, { skinDiscomfort: true }) : answerOne(input, { guided: followup })
+          ? answerOne({ ...requestInput, query: followup.query }, { skinDiscomfort: true }) : answerOne(requestInput, { guided: followup })
         const continued = await advanceGuidedIntake(input.query, input.messages || [], input.profile || {})
-        if (continued) return answerOne(input, { guided: continued })
+        if (continued) return answerOne(requestInput, { guided: continued })
       }
       const initialIntent = intentRouter(input.query, products, input.messages || [])
       const initialGuidance = beginGuidedIntake(input.query, input.messages || [], initialIntent)
-      if (initialGuidance) return answerOne(input, { guided: initialGuidance })
+      if (initialGuidance) return answerOne(requestInput, { guided: initialGuidance })
       const { questions, deferred } = decomposeQuestions(input.query, products, input.messages || [])
-      if (questions.length <= 1 && !deferred.length) return answerOne(input, { skipSkinGuidance })
+      if (questions.length <= 1 && !deferred.length) return answerOne(requestInput, { skipSkinGuidance })
       const budget = requestBudget(questions.some((query) => intentRouter(query, products, input.messages || []) === 'unsupported_sensitive'))
       const limitedProvider = boundedProvider(provider)
       const results = []
       let messages = input.messages || []
       for (const query of questions) {
         try {
-          const result = await answerOne({ ...input, query, messages }, { provider: limitedProvider, budget, skinDiscomfort: hasSkinDiscomfort(input.query), skipSkinGuidance })
+          const result = await answerOne({ ...requestInput, query, messages }, { provider: limitedProvider, budget, skinDiscomfort: hasSkinDiscomfort(input.query), skipSkinGuidance })
           results.push(result)
           const ids = result.coverage[0].productIds
           // Only the preceding subquestion's validated product selection may resolve a pronoun.
@@ -375,7 +446,9 @@ function createAssistantService({ zhipuProvider: provider, weatherProvider, make
             coverage: [{ question: query, intent, status: 'unavailable', knowledgeIds: [], productIds: [], missing: ['服务、检索或本轮调用预算不足，尚未取得可用证据。'] }], knowledgeEvidence: [] })
         }
       }
-      return combineAnswers(results, deferred)
+      const combined = combineAnswers(results, deferred)
+      return assistantResponseSchema.parse({ ...combined,
+        taskState: transitionTaskState(validTaskState, { query: input.query, response: combined, validProductIds: products.map((product) => product.id), now: clock().getTime() }) })
     },
   }
 }

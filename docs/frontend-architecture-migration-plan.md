@@ -2023,3 +2023,14 @@ README、FINAL-PROMPT、可复用/运行时提示词和两份累计报告同步�
 本轮23:24:58核对：git fetch origin dev成功，当前dev、HEAD与origin/dev仍为cdb8ace1bf0b98079cf254531ab620966244ef2f，原阶段一8路径现场保留、暂存区为空。此次只同步本报告、迁移计划与两份累计报告的确认记录，测试脚本和业务代码不变；沿用已记录的866/866、构建与浏览器成功/失败证据，不声称重新运行业务测试。文档同步后执行git diff --check及索引检查。
 
 本任务原有的禁止暂存、提交、推送、打标签、删分支和stash约束继续有效；本次人工审核确认不扩大该授权，也不自动开启第二阶段。ARCH-14保持done，无新ARCH current/标签；本轮无新提交SHA或归档。**本阶段无新增核验，继承上一条结论。**
+### 2026-11-29 小Y智能体优化第二阶段（YAS-2026-0070，核心自动验证通过，浏览器回归未通过，待人工验收）
+
+本轮只实施统一任务状态、上下文/参数/商品指代衔接、请求响应契约、本地任务存储兼容和对应测试。修改前基线为 `248b525aabdee558445ad59a2073c84d5ff498b0`；2026-11-29 00:19（北京时间）执行 `git fetch origin dev` 后，当前 `dev`、HEAD 与 `origin/dev` 均为该 SHA，索引为空。第一阶段 `YAS-2026-0069` 已由负责人完成人工审核，但不把其建议或历史 `cdb8ace` 当作本轮基线。
+
+实际修改文件包括 `src/features/assistant/task-state.js`、`src/features/assistant/task-state.test.js`、`src/features/assistant/assistantApi.js`、`src/features/assistant/hooks/useAssistant.js`、`src/features/assistant/hooks/useAssistant.test.js`、`src/contracts/assistant.js`、`src/lib/storage/storageClient.js`、`src/lib/storage/storageClient.test.js`、`src/lib/storage/storageKeys.js`、`src/lib/storage/clearUserData.js`、`server/schemas.cjs`、`server/services/assistant-service.cjs`、`server/services/assistant/assistant.test.js`、`server/services/assistant/intent-router.cjs`、`server/services/assistant/parameters.cjs`、`tests/baseline/xiaoy-capabilities.test.js`，以及 `README.md`、本迁移计划、阶段报告和产品审计台账。`TaskState` 字段为 `schemaVersion/taskId/revision/status/subject/goal/conditions/conditionMeta/focusProducts/pending/progress/suspended`，对文本、条件、列表、商品和进度设上限，暂存快照禁止递归。明确条件记录 `explicit` 来源、`task` 作用域与最近修订；画像默认值和推测不覆盖明确条件，撤销排除品牌会移除当前值。服务端重新校验状态、商品 ID 和硬条件，朋友任务不读取自身画像；模型输出仍通过既有响应 schema 和受控商品事实进入下一状态。
+
+在线请求提交有效快照并只接受当前会话/尝试/修订的响应；离线或失败只保留已确认条件，不推进未完成进度，重试使用新请求尝试。独立 `TASK_STATE_KEY` 通过既有 `storageClient` 版本化读写，旧消息和画像读取优先保留，损坏或未知版本不清空聊天；清除用户数据同时清除任务状态并使旧响应失效。`intentRouter` 继续作为统一入口，状态参与有限上下文，不增加独立模型分类器或第三阶段能力。
+
+最终验证已运行 `npm test`（阶段二基线结果见累计报告）、`npm run build`、`git diff --check` 和服务端语法检查。浏览器脚本等待首个 `/api/assistant` 响应超时，手动生产页面的单次 HTTP 200 仅作诊断，不视为套件通过。当前仍不提交、推送、打标签、删除分支或进入第三阶段；实际耗时未单独计时，不以目标工时替代实际记录。
+
+**2026-11-29 08:46（北京时间）人工审核收尾。** 项目负责人确认阶段二审核完毕并授权在 `dev` 正常提交、推送。阶段二保持本次实际自动验证结果和浏览器回归超时限制；不新建架构阶段或标签，不进入第三阶段。提交 SHA 与远端核对结果在推送回执及后续累计记录中补充。
