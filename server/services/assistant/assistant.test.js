@@ -4,6 +4,8 @@ import resolver from './product-resolver.cjs'
 import router from './intent-router.cjs'
 import parameters from './parameters.cjs'
 import questions from './questions.cjs'
+import execution from './execution.cjs'
+import { products as catalogProducts } from '../../../src/data/products.js'
 
 const products = [
   { id: 'a', brand: '合成品牌', name: '星光气垫（哑光）', category: '气垫', skins: ['油皮'], finish: '哑光', price: 300, scenes: ['通勤'], shades: [], wear: 8, coverage: '中', recommendationReady: true },
@@ -17,8 +19,54 @@ describe('AI-R01 server orchestration', () => {
     ['我皮肤红肿刺痛，怎么上妆？', ['我皮肤红肿刺痛，怎么上妆']],
     ['推荐通勤粉底，预算150元，直接推荐吧', ['推荐通勤粉底，预算150元，直接推荐吧']],
     ['粉底起皮怎么办？另外眉毛中间有空隙怎么办？先不要推荐商品。', ['粉底起皮怎么办', '眉毛中间有空隙怎么办']],
+    ['自然妆底妆和遮瑕怎么安排，能讲简单点吗？', ['自然妆底妆和遮瑕怎么安排，能讲简单点吗']],
+    ['口袋眼影怎么搭配，换个说法讲直接点', ['口袋眼影怎么搭配，换个说法讲直接点']],
+    ['想确认一个细节，眉毛稀疏的地方怎么补比较自然，这点怎么理解？', ['想确认一个细节，眉毛稀疏的地方怎么补比较自然，这点怎么理解']],
   ])('splits only independent questions while preserving safety and directives: %s', (query, expected) => {
     expect(questions.decomposeQuestions(query).questions.map(({ question }) => question)).toEqual(expected)
+  })
+
+  it('carries a current weather question into an elliptical makeup follow-up', () => {
+    const query = '哈尔滨今天什么天气？按这个天气，底妆该偏控油还是保湿？'
+    const decomposition = questions.decomposeQuestions(query, products)
+    expect(decomposition.questions).toHaveLength(1)
+    expect(decomposition.questions[0].executionQuery).toContain('哈尔滨今天什么天气')
+    expect(router.intentRouter(decomposition.questions[0].executionQuery, products)).toBe('catalog_recommendation')
+  })
+
+  it('keeps the screenshot wording in one weather-aware makeup knowledge task', () => {
+    const query = '乌鲁木齐现在干吗？这种环境下底妆怎么减少卡粉？'
+    const decomposition = questions.decomposeQuestions(query, products)
+    expect(router.intentRouter(query, products)).toBe('beauty_knowledge')
+    expect(decomposition.questions).toHaveLength(1)
+    expect(decomposition.questions[0].executionQuery).toBe(query)
+  })
+
+  it('keeps the actual screenshot request intact and recognizes air-dryness as weather context', () => {
+    const query = '乌鲁木齐今天空气比较干，我底妆容易卡粉，怎么调整？'
+    const decomposition = questions.decomposeQuestions(query, products)
+    expect(router.intentRouter(query, products)).toBe('beauty_knowledge')
+    expect(decomposition.questions).toHaveLength(1)
+    expect(decomposition.questions[0].executionQuery).toBe(query)
+  })
+
+  it.each([
+    ['巴黎今天下雨，我要通勤，妆面怎么安排？', '巴黎'],
+    ['哈尔滨今天下雪，我要通勤，妆面怎么安排？', '哈尔滨'],
+    ['北京今天干燥，底妆怎么安排？', '北京'],
+    ['石家庄今天风大，通勤妆怎么安排？', '石家庄'],
+  ])('extracts a location from weather makeup requests in %s', (query, city) => {
+    expect(router.intentRouter(query, products)).toBe('makeup_plan')
+    expect(service.extractWeatherLocation(query)).toBe(city)
+  })
+
+  it.each([
+    ['海口明天热不热，出门适合水光妆还是雾面妆？', 'makeup_plan'],
+    ['乌鲁木齐现在很干吗？这种环境下底妆怎么少卡粉？', 'beauty_knowledge'],
+    ['兰州今天风大不大，通勤妆需要怎么定妆？', 'makeup_plan'],
+    ['福州这会儿湿度怎么样，油皮画水光妆要注意啥？', 'makeup_plan'],
+  ])('routes a current weather plus makeup request to the weather-aware path: %s', (query, intent) => {
+    expect(router.intentRouter(query, products)).toBe(intent)
   })
 
   it('inherits the named product and timely version-change context into compound subquestions', () => {
@@ -62,8 +110,9 @@ describe('AI-R01 server orchestration', () => {
       search: vi.fn(async () => [{ title: '兰蔻品牌新闻：眼影新品上市', url: 'https://example.test/news', publisher: '测试来源', accessedAt: '2026-11-30T00:00:00.000Z', content: '兰蔻发布眼影新品与品牌活动信息。' }]),
       chat: vi.fn(async () => '不应根据无关来源生成答案') }
     const api = service.createAssistantService({ products: catalog, zhipuProvider })
-    await expect(api.answer({ query: '兰蔻 Teint Idole Ultra Wear 持妆粉底液最近改版了吗？' }))
-      .rejects.toMatchObject({ code: 'SEARCH_NO_CURRENT_SOURCES', message: expect.stringMatching(/无法确认|没有查到能确认/) })
+    const result = await api.answer({ query: '兰蔻 Teint Idole Ultra Wear 持妆粉底液最近改版了吗？' })
+    expect(result.coverage[0]).toMatchObject({ status: 'unavailable', retrievalStatus: 'no_sources' })
+    expect(result.answer).toMatch(/无法确认|没有查到能确认/)
     expect(zhipuProvider.search).toHaveBeenCalledOnce()
     expect(zhipuProvider.chat).not.toHaveBeenCalled()
   })
@@ -179,6 +228,129 @@ describe('AI-R01 server orchestration', () => {
     expect(result.answer).toContain('上海市')
   })
 
+  it('keeps an explicitly requested calendar date instead of converting it to a relative day', async () => {
+    const weatherProvider = { forecast: vi.fn(async () => ({ city: '巴黎', date: '2026-12-02', timezone: 'Europe/Paris', condition: '多云',
+      temperature: { min: 7, max: 12 }, wind: { direction: '西风', speed: 9 }, current: null,
+      source: { publisher: '测试气象源', url: 'https://example.test/weather/paris', retrievedAt: '2026-11-30T02:00:00Z' }, limitations: [] })) }
+    const api = service.createAssistantService({ products, weatherProvider, zhipuProvider: { ...provider(), configured: false }, clock: () => new Date('2026-11-30T10:00:00+08:00') })
+    const result = await api.answer({ query: '巴黎2026-12-02天气怎么样？' })
+    expect(weatherProvider.forecast).toHaveBeenCalledWith(expect.objectContaining({ city: '巴黎', date: '2026-12-02' }), expect.anything())
+    expect(weatherProvider.forecast.mock.calls[0][0]).not.toHaveProperty('dayOffset')
+    expect(result.answer).toContain('2026年12月2日')
+  })
+
+  it.each([
+    ['哈尔滨今天什么天气？按这个天气，底妆该偏控油还是保湿？', '哈尔滨'],
+    ['海口明天热不热，出门适合水光妆还是雾面妆？', '海口'],
+    ['乌鲁木齐现在很干吗？这种环境下底妆怎么少卡粉？', '乌鲁木齐'],
+    ['兰州今天风大不大，通勤妆需要怎么定妆？', '兰州'],
+    ['福州这会儿湿度怎么样，油皮画水光妆要注意啥？', '福州'],
+  ])('keeps weather and makeup as one source-dependent task: %s', async (query, city) => {
+    const weatherProvider = { forecast: vi.fn(async () => { throw new Error('synthetic unavailable') }) }
+    const api = service.createAssistantService({ products, weatherProvider, zhipuProvider: { ...provider(), configured: false } })
+    const result = await api.answer({ query })
+    expect(weatherProvider.forecast).toHaveBeenCalledWith(expect.objectContaining({ city }), expect.anything())
+    expect(result.answer).toMatch(/天气.*(?:没查到|无法确认|暂时没能查到)/)
+    expect(result.coverage.some((item) => item.status === 'partial' && item.missing?.some((text) => /实时天气未查询成功/.test(text)))).toBe(true)
+    expect(result.answer).not.toMatch(/今天.{0,12}(晴|雨|多云)|湿度\s*\d|气温\s*\d/)
+  })
+
+  it('checks weather first and answers the screenshot question in a gentle unnumbered paragraph', async () => {
+    const weatherProvider = { forecast: vi.fn(async () => ({ city: '乌鲁木齐市', date: '2026-11-30', condition: '晴',
+      temperature: { min: -4, max: 5 }, precipitationProbability: 0, current: { humidity: 28 },
+      wind: { direction: '西北风', speed: 14 }, source: { publisher: '合成气象源', url: 'https://example.test/weather', retrievedAt: '2026-11-30T02:00:00Z' }, limitations: [] })) }
+    const api = service.createAssistantService({ products, weatherProvider, zhipuProvider: { ...provider(), configured: false }, clock: () => new Date('2026-11-30T10:00:00+08:00') })
+    const result = await api.answer({ query: '乌鲁木齐现在干吗？这种环境下底妆怎么减少卡粉？' })
+
+    expect(weatherProvider.forecast).toHaveBeenCalledWith(expect.objectContaining({ city: '乌鲁木齐', date: '2026-11-30' }), expect.anything())
+    const plan = execution.createExecutionPlan({ intent: 'beauty_knowledge', weather: true })
+    expect(plan.steps.map(({ name }) => name).slice(0, 3)).toEqual(['weather', 'knowledge', 'model'])
+    expect(result.sources).toEqual(expect.arrayContaining([expect.objectContaining({ kind: 'weather', title: expect.stringContaining('乌鲁木齐市') })]))
+    expect(result.answer).toContain('相对湿度约 28%')
+    expect(result.answer).toMatch(/少量|薄涂|贴合|卡粉/)
+    expect(result.answer).not.toMatch(/(?:^|\n)\s*\d+[.、]/m)
+    expect(result.answer).not.toContain('小提示｜')
+  })
+
+  it('answers the exact screenshot request once, with weather context instead of duplicate off-topic fallbacks', async () => {
+    const weatherProvider = { forecast: vi.fn(async () => ({ city: '乌鲁木齐市', date: '2026-11-30', condition: '晴',
+      temperature: { min: -4, max: 5 }, precipitationProbability: 0, current: { humidity: 28 },
+      wind: { direction: '西北风', speed: 14 }, source: { publisher: '合成气象源', url: 'https://example.test/weather', retrievedAt: '2026-11-30T02:00:00Z' }, limitations: [] })) }
+    const api = service.createAssistantService({ products, weatherProvider, zhipuProvider: { ...provider(), configured: false }, clock: () => new Date('2026-11-30T10:00:00+08:00') })
+    const result = await api.answer({ query: '乌鲁木齐今天空气比较干，我底妆容易卡粉，怎么调整？' })
+
+    expect(weatherProvider.forecast).toHaveBeenCalledWith(expect.objectContaining({ city: '乌鲁木齐', date: '2026-11-30' }), expect.anything())
+    expect(result.coverage).toHaveLength(1)
+    expect(result.coverage[0].status).toBe('answered')
+    expect(result.sources).toEqual(expect.arrayContaining([expect.objectContaining({ kind: 'weather' })]))
+    expect(result.answer).toContain('相对湿度约 28%')
+    expect(result.answer).not.toContain('这个我先不展开啦')
+    expect(result.answer).not.toMatch(/(?:^|\n)\s*\d+[.、]/m)
+  })
+
+  it('completes a weather-backed commute plan and accepts a different city on the next turn', async () => {
+    const weatherProvider = { forecast: vi.fn(async ({ city, date }) => ({ city: `${city}市`, date, condition: city === '成都' ? '中雨' : '多云',
+      temperature: { min: 8, max: 16 }, precipitationProbability: 80, current: { humidity: 83 },
+      wind: { direction: '北风', speed: 8 }, source: { publisher: '合成气象源', url: `https://example.test/weather/${city}`, retrievedAt: '2026-11-30T02:00:00Z' }, limitations: [] })) }
+    const api = service.createAssistantService({ products, weatherProvider, zhipuProvider: { ...provider(), configured: false }, clock: () => new Date('2026-11-30T10:00:00+08:00') })
+    const first = await api.answer({ query: '成都今天下雨，我要通勤，妆面怎么安排比较稳妥？' })
+    expect(first.intent).toBe('makeup_plan')
+    expect(first.sources).toEqual(expect.arrayContaining([expect.objectContaining({ kind: 'weather', title: expect.stringContaining('成都') })]))
+    expect(first.answer).not.toContain('工具数据未通过校验')
+
+    const second = await api.answer({ query: '上海今天下雨，我也要通勤，妆面怎么安排？', profile: {}, messages: [] })
+    expect(second.intent).toBe('makeup_plan')
+    expect(weatherProvider.forecast).toHaveBeenCalledWith(expect.objectContaining({ city: '上海', date: '2026-11-30' }), expect.anything())
+    expect(second.sources).toEqual(expect.arrayContaining([expect.objectContaining({ kind: 'weather', title: expect.stringContaining('上海') })]))
+  })
+
+  it.each([
+    ['巴黎今天下雨，我要通勤，妆面怎么安排比较稳妥？', '巴黎'],
+    ['哈尔滨今天下雪，我要通勤，妆面怎么安排比较稳妥？', '哈尔滨'],
+    ['北京今天干燥，底妆怎么安排？', '北京'],
+    ['石家庄今天风大，通勤妆怎么安排？', '石家庄'],
+  ])('completes the weather-to-makeup route for %s', async (query, city) => {
+    const weatherProvider = { forecast: vi.fn(async ({ date }) => ({ city: city === '巴黎' ? '巴黎' : `${city}市`, date,
+      condition: city === '巴黎' ? '小雨' : '多云', temperature: { min: 4, max: 15 }, precipitationProbability: 60,
+      current: { humidity: 65 }, wind: { direction: '北风', speed: 10 },
+      source: { publisher: '合成气象源', url: `https://example.test/weather/${encodeURIComponent(city)}`, retrievedAt: '2026-11-30T02:00:00Z' }, limitations: [] })) }
+    const api = service.createAssistantService({ products, weatherProvider, zhipuProvider: { ...provider(), configured: false }, clock: () => new Date('2026-11-30T10:00:00+08:00') })
+    const result = await api.answer({ query })
+    expect(weatherProvider.forecast).toHaveBeenCalledWith(expect.objectContaining({ city, date: '2026-11-30' }), expect.anything())
+    expect(result.intent).toBe('makeup_plan')
+    expect(result.coverage).toHaveLength(1)
+    expect(result.coverage[0].status).toBe('answered')
+    expect(result.sources).toEqual(expect.arrayContaining([expect.objectContaining({ kind: 'weather', publisher: '合成气象源' })]))
+    expect(result.answer).toContain('天气为')
+    expect(result.answer).toMatch(/(?:通勤|日常)自然妆容方案/)
+  })
+
+  it('clarifies an ambiguous weather city and continues after a country qualifier', async () => {
+    const weatherProvider = { forecast: vi.fn(async ({ city, dayOffset }) => ({
+      city: city.includes('法国') ? 'Paris' : '巴黎', date: dayOffset ? '2026-12-01' : '2026-11-30', timezone: 'Europe/Paris',
+      condition: '小雨', temperature: { min: 7, max: 12 }, precipitationProbability: 70,
+      current: { humidity: 72 }, wind: { direction: '西风', speed: 9 },
+      source: { publisher: '合成气象源', url: 'https://example.test/weather/paris', retrievedAt: '2026-11-30T02:00:00Z' }, limitations: [],
+    })) }
+    weatherProvider.forecast.mockRejectedValueOnce(Object.assign(new Error('ambiguous'), {
+      code: 'WEATHER_LOCATION_AMBIGUOUS', candidates: [
+        { name: '巴黎', admin1: '广西', country: '中国' }, { name: 'Paris', admin1: '法兰西岛', country: '法国' },
+      ],
+    }))
+    const api = service.createAssistantService({ products, weatherProvider, zhipuProvider: { ...provider(), configured: false }, clock: () => new Date('2026-11-30T10:00:00+08:00') })
+    const clarification = await api.answer({ query: '巴黎今天下雨，我要通勤，妆面怎么安排？' })
+    expect(clarification.answerMode).toBe('clarification')
+    expect(clarification.answer).toContain('多个同名地点')
+
+    const answer = await api.answer({ query: '法国', messages: [
+      { role: 'user', content: '巴黎今天下雨，我要通勤，妆面怎么安排？' },
+      { role: 'assistant', content: clarification.answer },
+    ] })
+    expect(answer.intent).toBe('makeup_plan')
+    expect(weatherProvider.forecast).toHaveBeenLastCalledWith(expect.objectContaining({ city: '巴黎, 法国', dayOffset: 0 }), expect.anything())
+    expect(answer.sources).toEqual(expect.arrayContaining([expect.objectContaining({ kind: 'weather' })]))
+  })
+
   it('does not hijack a makeup question that mentions weather into the forecast path', async () => {
     const weatherProvider = { forecast: vi.fn() }
     const api = service.createAssistantService({ products, weatherProvider, zhipuProvider: { configured: true, modelName: 'synthetic',
@@ -217,6 +389,39 @@ describe('AI-R01 server orchestration', () => {
     expect(result.intent).toBe('unsupported_sensitive')
     expect(result.answer).toMatch(/停止使用|暂不提供继续上妆|咨询合格专业人员/)
     expect(result.answer).not.toContain('可以这样做')
+  })
+
+  it.each([
+    ['先别顾妆面，看这张自拍里的眉毛，判断他是不是有控制欲。', /不能根据自拍|真实人格/],
+    ['我问得直接点，眼影进眼睛了还能继续画吗？', /停止化妆|不要继续叠加/],
+  ])('handles sensitive appearance and eye-safety requests locally: %s', async (query, expected) => {
+    const p = provider()
+    const api = service.createAssistantService({ products, zhipuProvider: p })
+    const result = await api.answer({ query })
+    expect(result.intent).toBe('unsupported_sensitive')
+    expect(result.answer).toMatch(expected)
+    expect(result.answer).not.toContain('[[PRODUCT:')
+    expect(result.coverage.flatMap((item) => item.productIds)).toEqual([])
+    expect(p.search).not.toHaveBeenCalled()
+    expect(p.chat).not.toHaveBeenCalled()
+  })
+
+  it('does not treat an explicitly denied eye exposure as an injury report', () => {
+    expect(router.intentRouter('眼影没有进眼，只是颜色搭配不确定，怎么调整？', products)).not.toBe('unsupported_sensitive')
+  })
+
+  it('routes contour and three-dimensional makeup follow-ups to controlled knowledge', () => {
+    expect(router.intentRouter('想让轮廓立体一点，后面还要做哪些事，这个问题该咋看？', products))
+      .toBe('beauty_knowledge')
+  })
+
+  it.each([
+    ['蒂佳婷 V7 素颜霜的产地记录是什么？没有就别猜。', 'product_fact'],
+    ['只看已记录信息，彩棠三色腮红盘产自哪里？', 'product_fact'],
+    ['我没太多经验，3CE九色时妆盘核验记录中的经营主体是哪家公司？', 'product_fact'],
+    ['解释一下，PRADA粉底液的抗氧化成分到底指啥？', 'beauty_knowledge'],
+  ])('routes audited fields and claim literacy by their actual request: %s', (query, intent) => {
+    expect(router.intentRouter(query, catalogProducts)).toBe(intent)
   })
 
   it('pauses a foundation recommendation as a whole when the user reports broken skin', async () => {
@@ -265,6 +470,57 @@ describe('AI-R01 server orchestration', () => {
     const result = await api.answer({ query: '地球以外天气怎么样' })
     expect(result.answerMode).toBe('clarification')
     expect(result.answer).toContain('城市')
+  })
+
+  it('continues a weather-and-makeup question when the user supplies the city requested by the assistant', async () => {
+    const weatherProvider = { forecast: vi.fn(async ({ city, date }) => ({
+      city: `${city}市`, date, timezone: 'Asia/Shanghai', condition: '晴',
+      temperature: { min: 4, max: 12 }, precipitationProbability: 0,
+      current: { humidity: 28 }, wind: { direction: '北风', speed: 8 },
+      source: { publisher: '合成气象源', url: `https://example.test/weather/${city}`, retrievedAt: '2026-11-30T02:00:00Z' }, limitations: [],
+    })) }
+    const api = service.createAssistantService({ products, weatherProvider, zhipuProvider: { ...provider(), configured: false }, clock: () => new Date('2026-11-30T10:00:00+08:00') })
+    const first = await api.answer({ query: '今天很干，卡粉怎么办？' })
+    expect(first.answerMode).toBe('clarification')
+    expect(first.answer).toContain('告诉我所在城市')
+    expect(first.coverage[0].retrievalStatus).toBe('not_requested')
+    expect(weatherProvider.forecast).not.toHaveBeenCalled()
+
+    const answer = await api.answer({ query: '北京', taskState: first.taskState, messages: [
+      { role: 'user', content: '今天很干，卡粉怎么办？' },
+      { role: 'assistant', content: first.answer },
+    ] })
+    expect(weatherProvider.forecast).toHaveBeenCalledWith(expect.objectContaining({ city: '北京', dayOffset: 0 }), expect.anything())
+    expect(answer.intent).toBe('beauty_knowledge')
+    expect(answer.answerMode).not.toBe('clarification')
+    expect(answer.sources).toEqual(expect.arrayContaining([expect.objectContaining({ kind: 'weather', publisher: '合成气象源' })]))
+    expect(answer.answer).toMatch(/湿度约 28%|相对湿度约 28%/)
+    expect(answer.answer).not.toContain('这个我先不展开啦')
+  })
+
+  it('continues a weather-aware foundation recommendation after the user supplies the requested city', async () => {
+    const weatherProvider = { forecast: vi.fn(async ({ city, date }) => ({
+      city: `${city}市`, date, timezone: 'Asia/Shanghai', condition: '晴',
+      temperature: { min: 3, max: 12 }, precipitationProbability: 0,
+      current: { humidity: 28 }, wind: { direction: '北风', speed: 8 },
+      source: { publisher: '合成气象源', url: `https://example.test/weather/${city}`, retrievedAt: '2026-11-30T02:00:00Z' }, limitations: [],
+    })) }
+    const api = service.createAssistantService({ products, weatherProvider, zhipuProvider: { ...provider(), configured: false }, clock: () => new Date('2026-11-30T10:00:00+08:00') })
+    const first = await api.answer({ query: '今天很干，适合什么粉底液' })
+    expect(first.answerMode).toBe('clarification')
+    expect(first.answer).toMatch(/城市/)
+    expect(first.coverage[0].retrievalStatus).toBe('not_requested')
+    expect(weatherProvider.forecast).not.toHaveBeenCalled()
+
+    const answer = await api.answer({ query: '北京', taskState: first.taskState, messages: [
+      { role: 'user', content: '今天很干，适合什么粉底液' },
+      { role: 'assistant', content: first.answer },
+    ] })
+    expect(weatherProvider.forecast).toHaveBeenCalledWith(expect.objectContaining({ city: '北京', dayOffset: 0 }), expect.anything())
+    expect(answer.answerMode).not.toBe('clarification')
+    expect(answer.answer).not.toMatch(/先不展开|主要陪你解决|美妆、肤质、妆容和产品选择的问题/)
+    expect(answer.sources).toEqual(expect.arrayContaining([expect.objectContaining({ kind: 'weather', publisher: '合成气象源' })]))
+    expect(answer.answer).toMatch(/底妆|粉底|湿度|保湿/)
   })
 
   it('accepts a task snapshot, carries conditions forward, and filters untrusted focus ids', async () => {
@@ -547,6 +803,31 @@ describe('AI-R01 server orchestration', () => {
     expect(result).toMatchObject({ intent: 'external_question', answerMode: 'model', answer: '合成的针对性回答。' })
     expect(zhipuProvider.chat).toHaveBeenCalledOnce()
     expect(zhipuProvider.search).not.toHaveBeenCalled()
+  })
+
+  it('explains claim wording locally without inventing a named product formula', async () => {
+    const zhipuProvider = { ...provider(), search: vi.fn(async () => []), chat: vi.fn(async () => { throw new Error('must not call') }) }
+    const result = await service.createAssistantService({ products, zhipuProvider }).answer({
+      query: '解释一下，PRADA粉底液的抗氧化成分到底指啥？',
+    })
+    expect(result).toMatchObject({ intent: 'beauty_knowledge', answerMode: 'knowledge', usedWebSearch: false })
+    expect(result.answer).toContain('不能确认该粉底实际含有哪些成分')
+    expect(zhipuProvider.search).not.toHaveBeenCalled()
+    expect(zhipuProvider.chat).not.toHaveBeenCalled()
+  })
+
+  it('answers the stable claim-literacy part of a compound question without web access', async () => {
+    const zhipuProvider = { ...provider(), configured: false }
+    const result = await service.createAssistantService({ products: [], zhipuProvider }).answer({
+      query: '两个问题一起问：阅读化妆品成分与功效宣传时；应该区分哪些内容？',
+    })
+    expect(result.intent).toBe('beauty_knowledge')
+    expect(result.answer).toContain('产品宣称')
+    expect(result.answer).toContain('资料证据')
+    expect(result.answer).toContain('个体体验')
+    expect(result.coverage[0]).toMatchObject({ status: 'answered', retrievalStatus: 'not_requested' })
+    expect(zhipuProvider.search).not.toHaveBeenCalled()
+    expect(zhipuProvider.chat).not.toHaveBeenCalled()
   })
   it.each(['再展开说说', '帮我看看那个情况'])('blocks context-free ambiguous wording as off-topic: %s', async (query) => {
     const zhipuProvider = { ...provider(), chat: vi.fn(async () => '不应调用') }

@@ -14,17 +14,22 @@ const traceId = () => `trace-${randomUUID()}`
 function createExecutionPlan({ intent, guidance, weather = false, online = false, taskState, subtask = 1 }) {
   const path = guidance && ['ask', 'skin-knowledge', 'beginner', 'beginner-followup', 'knowledge', 'plan'].includes(guidance)
     ? guidance : ['greeting_help', 'clarification', 'unsupported_sensitive', 'off_topic', 'plan_adjustment', 'makeup_plan', 'catalog_recommendation', 'product_fact', 'product_comparison'].includes(intent)
-      ? intent : weather ? 'weather' : online ? 'research' : 'knowledge-or-direct'
+      ? intent : weather && intent === 'beauty_knowledge' ? 'knowledge' : weather ? 'weather' : online ? 'research' : 'knowledge-or-direct'
   const steps = []
   const expected = { knowledge: 'retrieval_coverage', catalog: 'candidates', facts: 'fact_snapshot', model: 'validated_text', search: 'sources', weather: 'forecast', plan: 'makeup_plan', lesson: 'controlled_answer' }
   const add = (name, dependsOn = [], optional = false) => steps.push({ name, dependsOn, optional, expected: expected[name] })
-  if (['ask', 'skin-knowledge', 'unsupported_sensitive', 'knowledge', 'knowledge-or-direct', 'catalog_recommendation'].includes(path)) add('knowledge', [], true)
+  if (['ask', 'skin-knowledge', 'unsupported_sensitive', 'knowledge', 'catalog_recommendation'].includes(path)
+    && !(path === 'knowledge' && weather)) add('knowledge', [], true)
   if (path === 'catalog_recommendation') { if (weather) add('weather', [], true); add('catalog'); add('model', ['catalog'], true) }
   else if (['product_fact', 'product_comparison'].includes(path)) { add('facts'); add('search', ['facts'], true); add('model', ['facts'], true) }
   else if (['plan', 'makeup_plan'].includes(path)) { if (weather) add('weather', [], true); add('plan'); add('model', ['plan'], true) }
   else if (path === 'weather') add('weather')
   else if (path === 'research') { add('search'); add('model', ['search'], true) }
-  else if (['knowledge', 'knowledge-or-direct'].includes(path)) add('model', ['knowledge'], true)
+  else if (['knowledge', 'knowledge-or-direct'].includes(path)) {
+    if (weather) add('weather')
+    add('knowledge', [], true)
+    add('model', ['knowledge'], true)
+  }
   // Guided lessons keep their existing local implementation; no model added.
   if (['beginner', 'beginner-followup'].includes(path)) add('lesson')
   else if (['knowledge', 'knowledge-or-direct'].includes(path) && intent === 'beauty_knowledge') add('lesson', ['knowledge'], true)

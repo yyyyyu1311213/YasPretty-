@@ -3,7 +3,7 @@ import weatherModule from './weather-provider.cjs'
 import executionModule from '../services/assistant/execution.cjs'
 import registry from '../services/assistant/tool-registry.cjs'
 
-const { configureProxy, createWeatherProvider, weatherCodeLabel, windDirectionLabel } = weatherModule
+const { configureProxy, createWeatherProvider, weatherCodeLabel, windDirectionLabel, isKnownWeatherCity } = weatherModule
 
 function response(body, ok = true) {
   return {
@@ -24,6 +24,7 @@ function fetchFixture() {
       current: {
         temperature_2m: 8,
         apparent_temperature: 6,
+        relative_humidity_2m: 32,
         weather_code: 2,
         wind_speed_10m: 12,
         wind_direction_10m: 45,
@@ -42,6 +43,11 @@ function fetchFixture() {
 }
 
 describe('Open-Meteo weather provider', () => {
+  it('recognizes only cities with configured local coordinates for colloquial weather questions', () => {
+    expect(isKnownWeatherCity('乌鲁木齐')).toBe(true)
+    expect(isKnownWeatherCity('乌鲁木齐市')).toBe(true)
+    expect(isKnownWeatherCity('虚构城')).toBe(false)
+  })
   it('gives explicit WEATHER_PROXY_URL precedence over existing proxy variables', () => {
     const env = { HTTPS_PROXY: 'http://old-proxy:8080', HTTP_PROXY: 'http://old-proxy:8080' }
     const setProxyFromEnv = vi.fn()
@@ -101,8 +107,64 @@ describe('Open-Meteo weather provider', () => {
       temperature: { min: 4, max: 10 },
       precipitationProbability: 30,
       wind: { direction: '东北风', speed: 12 },
+      current: { humidity: 32 },
       source: { publisher: 'Open-Meteo' },
     })
+  })
+
+  it('asks for clarification when the exact city name has multiple locations', async () => {
+    const fetchImpl = vi.fn(async (url) => {
+      if (url.startsWith('https://geocoding-api.open-meteo.com')) return response({ results: [
+        { name: '巴黎', latitude: 48.85341, longitude: 2.3488, country: '法国', country_code: 'FR', admin1: '法兰西岛', timezone: 'Europe/Paris' },
+        { name: '巴黎', latitude: 23.05236, longitude: 106.90179, country: '中国', country_code: 'CN', admin1: '广西', timezone: 'Asia/Shanghai' },
+      ] })
+      return response({ timezone: 'Europe/Paris', current: { relative_humidity_2m: 55 }, daily: {
+        time: ['2026-11-07', '2026-11-08', '2026-11-09'], weather_code: [2, 61, 3],
+        temperature_2m_max: [10, 9, 11], temperature_2m_min: [4, 2, 5],
+      } })
+    })
+    const provider = createWeatherProvider({ fetchImpl, now: () => new Date('2026-11-07T00:00:00.000Z') })
+    await expect(provider.forecast({ city: '巴黎', date: '2026-11-07' })).rejects.toMatchObject({
+      code: 'WEATHER_LOCATION_AMBIGUOUS', candidates: expect.arrayContaining([expect.objectContaining({ country: '法国' })]),
+    })
+    expect(fetchImpl).toHaveBeenCalledOnce()
+  })
+
+  it('uses the supplied country qualifier and its timezone for forecast dates', async () => {
+    const fetchImpl = vi.fn(async (url) => {
+      if (url.startsWith('https://geocoding-api.open-meteo.com')) return response({ results: [
+        { name: 'Paris', latitude: 48.85341, longitude: 2.3488, country: 'France', country_code: 'FR', admin1: 'Ile-de-France', timezone: 'Europe/Paris' },
+        { name: 'Paris', latitude: 23.05236, longitude: 106.90179, country: 'China', country_code: 'CN', admin1: 'Guangxi', timezone: 'Asia/Shanghai' },
+      ] })
+      return response({ timezone: 'Europe/Paris', current: {}, daily: {
+        time: ['2026-11-06', '2026-11-07', '2026-11-08'], weather_code: [2, 61, 3],
+        temperature_2m_max: [10, 9, 11], temperature_2m_min: [4, 2, 5],
+      } })
+    })
+    const provider = createWeatherProvider({ fetchImpl, now: () => new Date('2026-11-07T00:30:00.000Z') })
+    const result = await provider.forecast({ city: '巴黎, France', dayOffset: 0 })
+    expect(result).toMatchObject({ city: 'Paris', region: 'Ile-de-France' })
+    expect(result.date).toBe('2026-11-07')
+    const forecastUrl = new URL(fetchImpl.mock.calls[1][0])
+    expect(forecastUrl.searchParams.get('latitude')).toBe('48.85341')
+    expect(forecastUrl.searchParams.get('timezone')).toBe('Europe/Paris')
+    expect(forecastUrl.searchParams.get('forecast_days')).toBe('3')
+  })
+
+  it('uses the location local date for tomorrow even when Shanghai is on another date', async () => {
+    const fetchImpl = vi.fn(async (url) => {
+      if (url.startsWith('https://geocoding-api.open-meteo.com')) return response({ results: [
+        { name: 'Honolulu', latitude: 21.3069, longitude: -157.8583, country: 'United States', country_code: 'US', timezone: 'Pacific/Honolulu' },
+      ] })
+      return response({ timezone: 'Pacific/Honolulu', current: {}, daily: {
+        time: ['2026-11-06', '2026-11-07', '2026-11-08'], weather_code: [2, 61, 3],
+        temperature_2m_max: [10, 9, 11], temperature_2m_min: [4, 2, 5],
+      } })
+    })
+    const provider = createWeatherProvider({ fetchImpl, now: () => new Date('2026-11-07T02:00:00.000Z') })
+    const result = await provider.forecast({ city: 'Honolulu', dayOffset: 1 })
+    expect(result.date).toBe('2026-11-07')
+    expect(new URL(fetchImpl.mock.calls[1][0]).searchParams.get('timezone')).toBe('Pacific/Honolulu')
   })
 
   it('rejects an empty geocoding result instead of inventing weather', async () => {

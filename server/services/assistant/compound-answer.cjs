@@ -42,13 +42,13 @@ function combineAnswers(results, deferred = []) {
     if (previous && previous.body === row.body) previous.question = `${previous.question}、${row.question}`
     else mergedRows.push({ ...row })
   }
-  const sections = mergedRows.map((row, index) => `${index + 1}. ${row.question}\n${row.body}`)
+  const sections = mergedRows.map((row) => row.body)
   const coverage = results.flatMap((result) => result.coverage)
   if (deferred.length) {
     const question = deferred.join('；')
     coverage.push({ question, intent: 'clarification', status: 'unavailable', knowledgeIds: [], productIds: [], missing: ['一次最多处理6个问题，剩下的请分开问。'],
       answerMode: 'clarification', usedWebSearch: false, retrievalStatus: 'not_requested', sourceCount: 0, sources: [] })
-    sections.push(`下面这项请单独问，我再认真处理：${question}\n一次最多处理 6 个问题，剩下的请分开问。` )
+    sections.push(`剩下这部分我还没来得及处理，方便分开问我吗？${question}` )
   }
   const incomplete = coverage.filter((item) => item.status !== 'answered')
   if (incomplete.length) {
@@ -56,7 +56,7 @@ function combineAnswers(results, deferred = []) {
       const missing = item.missing.filter((entry) => entry && !answerAlreadyContains(sections, entry))
       return missing.length ? `“${item.question}”：${missing.join('；')}` : ''
     }).filter(Boolean)
-    if (additions.length) sections.push(`有一项我还不能确认：\n${additions.join('\n')}`)
+    if (additions.length) sections.push(`有一处我还不能确认：${additions.join('；')}`)
   }
   const answer = sections.join('\n\n')
   const attemptedWebSearch = results.some((result) => result.usedWebSearch || result.answerMode === 'search'

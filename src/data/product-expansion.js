@@ -3595,6 +3595,7 @@ export const expansionVerificationRecords = Object.fromEntries(productExpansionR
       brand: record.brand,
       marketplaceTitle: record.marketplaceTitle,
       officialStoreName: record.officialStoreName,
+      businessEntity: record.businessEntity,
       officialStoreFlag: record.officialStoreFlag,
       officialMarkerType: record.officialMarkerType,
       specification: record.specification,

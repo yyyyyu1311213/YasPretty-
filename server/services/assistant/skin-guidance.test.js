@@ -14,7 +14,7 @@ function conversation(profile = {}, configured = false) {
   const api = service.createAssistantService({ products: fixture, zhipuProvider: provider,
     weatherProvider: { forecast: vi.fn(async () => { throw new Error('synthetic weather unavailable') }) } })
   const messages = [{ role: 'assistant', content: '先用一句话告诉我你想解决什么', id: 'welcome' }]
-  return { messages, provider, async send(query) {
+  return { messages, provider, api, async send(query) {
     const result = await api.answer({ query, messages: messages.slice(-8), profile })
     messages.push({ role: 'user', content: query }, { role: 'assistant', content: result.answer,
       question: result.guidedQuestion, beginnerContext: result.beginnerContext })
@@ -183,6 +183,29 @@ describe('YAS-2026-0065 answer-first 对话流程', () => {
     expect(result.usedWebSearch).toBe(false)
     expect(result.sources.some((source) => source.kind === 'knowledge')).toBe(true)
     expect(result.answer).toContain('少量开始')
+  })
+
+  it('does not continue a previous beginner lesson for an independent brow technique question', async () => {
+    const flow = conversation({}, true)
+    flow.provider.chat.mockResolvedValue(JSON.stringify({ sections: [{ id: 'mens-natural-brows', techniques: ['先梳理眉毛，再少量补齐明显空隙。'] }] }))
+    const answer = await flow.api.answer({ query: '眉毛怎么画？', messages: [{ role: 'assistant', content: '上一轮新手课程', beginnerContext: {
+      version: 1, initialQuery: '我想学日常化妆', route: 'general', goal: 'goal-daily', time: 'time-five', updates: [], lastStep: 'daily',
+      conditions: { scene: '通勤' },
+    } }] })
+    expect(answer.intent).toBe('beauty_knowledge')
+    expect(answer.answer).not.toContain('按5分钟以内的时间')
+    expect(answer.answer).not.toContain('薄底妆和眉毛整理')
+    expect(answer.answer).not.toContain('按你选择的')
+  })
+
+  it('continues the beginner lesson when the user explicitly asks what comes next', async () => {
+    const flow = conversation()
+    const next = await flow.api.answer({ query: '然后呢？', messages: [{ role: 'assistant', content: '上一轮新手课程', beginnerContext: {
+      version: 1, initialQuery: '我想学日常化妆', route: 'general', goal: 'goal-daily', time: 'time-five', updates: [], lastStep: 'daily',
+      conditions: { scene: '通勤' },
+    } }] })
+    expect(next.intent).toBe('beauty_knowledge')
+    expect(next.answer).toContain('5分钟以内')
   })
 
   it.each(['我想要自然修饰的妆容。', '我想学一套日常彩妆。'])

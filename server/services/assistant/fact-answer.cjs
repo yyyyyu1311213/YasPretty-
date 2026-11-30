@@ -12,7 +12,7 @@ const claimsSchema = z.object({ claims: z.array(z.object({
 }).strict()).max(12) }).strict()
 
 const publicLabels = { specification: '规格', saleUnit: '销售单元', refill: '是否附替换芯', setContents: '套装内容',
-  packagingContents: '包装清单', efficacy: '功效', skins: '适合肤质', finish: '妆效', coverage: '遮瑕', wear: '参考持妆时间', shades: '色号', origin: '产地' }
+  packagingContents: '包装清单', efficacy: '功效', skins: '适合肤质', finish: '妆效', coverage: '遮瑕', wear: '参考持妆时间', shades: '色号', origin: '产地', businessEntity: '经营主体', officialStoreName: '官方店铺', officialStoreFlag: '官方店铺标记', verificationDate: '核验日期' }
 const labelFor = (field) => publicLabels[field] || fieldLabels[field]
 
 function renderLocalFacts(snapshots, sources, query) {
@@ -27,6 +27,7 @@ function renderLocalFacts(snapshots, sources, query) {
       if (fact.status === 'conflict') { conflicts.push(label); continue }
       if (fact.value === null || fact.status === 'unknown') {
         if (fact.field === 'usageDuration') lines.push('可用天数未知，取决于每次用量和使用频率。')
+        else if (['businessEntity', 'officialStoreName', 'officialStoreFlag', 'verificationDate', 'origin'].includes(fact.field)) gaps.push(label)
         else gaps.push(label)
         continue
       }
@@ -35,7 +36,7 @@ function renderLocalFacts(snapshots, sources, query) {
       else if (fact.field === 'netContent') lines.push('净含量为 ' + value + '。')
       else lines.push(label + '：' + value)
     }
-    if (gaps.length) lines.push(gaps.join('、') + '目前未知。' + (gaps.includes(labelFor('refill')) ? '购买时请看所选套装的包装清单。' : ''))
+    if (gaps.length) lines.push(gaps.join('、') + '目前未知（暂无可确认记录）。' + (gaps.includes(labelFor('refill')) ? '购买时请看所选套装的包装清单。' : ''))
     if (conflicts.length) lines.push(conflicts.join('、') + '的资料不一致，暂时无法确认。')
     return name + '：' + lines.join('\n')
   })

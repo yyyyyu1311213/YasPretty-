@@ -79,11 +79,7 @@ function searchFallbackAnswer(webResults, weather = null) {
     })
     return `${weather.date.label}${weather.location}天气：\n\n${summaries.join('\n\n')}\n\n以上是目前找到的来源摘要；天气可能变化，出行前请留意当地气象部门的临近预报。`
   }
-  const summaries = webResults.slice(0, 3).map((result, index) => {
-    const excerpt = String(result.content || '').replace(/\s+/g, ' ').trim().slice(0, 160)
-    return `${index + 1}. ${result.title}${excerpt ? `：${excerpt}` : ''} [${index + 1}]`
-  })
-  return `我找到了一些可参考的来源，但现在还不能整理成完整回答。不同页面的发布时间和说法可能不一致，建议打开来源确认：\n\n${summaries.join('\n\n')}`
+  return `我找到了${webResults.length}条候选来源，但这次没能可靠整理出与问题直接对应的答案。为避免把检索摘要或无关片段误当成结论，我先不引用原文内容；你可以在下方来源列表逐条核对，或稍后重试。`
 }
 
 
@@ -97,14 +93,14 @@ function recommendationAnswer(selection, conditions = {}, { concise = false } = 
   }
   if (!selection.length) return '目前没有找到同时符合这些条件的选择。可以调整预算或品类再看看。'
   if (concise) {
-    const lines = selection.map(({ product: p }, index) => {
+    const lines = selection.map(({ product: p }) => {
       const reasons = [conditions.budget && '参考价在预算内', conditions.finish === p.finish && `符合${p.finish}偏好`,
         conditions.scene && p.scenes?.includes(conditions.scene) && `可用于${conditions.scene}`].filter(Boolean)
-      return `${index + 1}. ${p.brand} ${p.name}${reasons.length ? `：${reasons.join('、')}` : ''}。`
+      return `${p.brand} ${p.name}${reasons.length ? `：${reasons.join('、')}` : ''}。`
     })
-    return `继续看这几款${conditions.category || '底妆'}：\n\n${lines.join('\n')}\n\n建议少量试用，并在自然光下试色。\n${productMarkers(selection.map(({ product }) => product))}`
+    return `可以先看看这几款${conditions.category || '底妆'}：${lines.join(' ')}建议少量试用，并在自然光下试色。\n${productMarkers(selection.map(({ product }) => product))}`
   }
-  return `按你的条件，可以先看看这几款：\n\n${selection.map(({ product: p, evidence }, i) => `${i + 1}. ${p.brand} ${p.name}：${evidence.join('；') || '符合当前品类条件'}。`).join('\n\n')}\n\n建议少量试用，并在自然光下确认颜色。\n${productMarkers(selection.map(({ product }) => product))}`
+  return `按你的条件，可以先看看${selection.map(({ product: p, evidence }) => `${p.brand} ${p.name}：${evidence.join('；') || '符合当前品类条件'}`).join('；')}。建议少量试用，并在自然光下确认颜色。\n${productMarkers(selection.map(({ product }) => product))}`
 }
 
 function clarificationAnswer(resolution) {
@@ -121,7 +117,7 @@ function planAnswer(plan) {
   const notes = boundaries.length ? `\n\n手法的适用限制：\n${boundaries.join('\n')}` : ''
   const contextSummary = plan.externalContextSummary && !/^方案依据你提供的肤质/.test(plan.externalContextSummary)
     ? `\n\n${plan.externalContextSummary}` : ''
-  return `${plan.title}\n\n${plan.summary}${contextSummary}\n\n${plan.steps.map((step, i) => `${i + 1}. ${step.category}：${step.technique}${step.colorDirection && step.colorDirection !== '不涉及颜色' ? `\n颜色方向：${step.colorDirection}` : ''}`).join('\n\n')}${notes}\n\n方案已生成，可按你的感受调整。\n${productMarkers(plan.recommendedProductIds.map((id) => ({ id })))}`
+  return `${plan.title}\n\n${plan.summary}${contextSummary}\n\n${plan.steps.map((step) => `${step.category}：${step.technique}${step.colorDirection && step.colorDirection !== '不涉及颜色' ? ` 颜色方向：${step.colorDirection}` : ''}`).join('\n\n')}${notes}\n\n方案已生成，你可以根据自己的感受再做调整。\n${productMarkers(plan.recommendedProductIds.map((id) => ({ id })))}`
 }
 
 function validateAnswer(raw, allowedProducts) {

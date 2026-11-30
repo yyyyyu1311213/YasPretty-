@@ -1,11 +1,19 @@
-const { intentRouter, isCatalogSizeQuestion, hasSkinDiscomfort } = require('./intent-router.cjs')
+const { intentRouter, isWeatherText, isCatalogSizeQuestion, hasSkinDiscomfort } = require('./intent-router.cjs')
 const { namedProducts, resolveProducts } = require('./product-resolver.cjs')
 const { factQuery } = require('./fact-query.cjs')
 const { isDiscussionExclusion } = require('../../knowledge/knowledge-query.cjs')
 
 function isQuestion(text) {
   if (isDiscussionExclusion(text)) return false
-  return /怎么|如何|什么|是否|能否|能不能|有(?:没有|几个|哪些)|多少|多大|多久|哪里|哪款|哪个|吗|么|呢|区别|差别|不同|顺序|先.*还是|教程|步骤|技巧|原理|怎么办|推荐|比较|对比|解释|介绍|教我|方案|完整妆容|起皮|卡粉|刺痛|红肿|破损|瘙痒/.test(text)
+  return /怎么|如何|什么|是否|能否|能不能|有(?:没有|几个|哪些)|多少|多大|多久|哪里|哪款|哪个|吗|么|呢|区别|差别|不同|顺序|先.*还是|教程|步骤|技巧|原理|怎么办|推荐|比较|对比|解释|介绍|教我|方案|完整妆容|起皮|卡粉|刺痛|红肿|破损|瘙痒|天气|气温|温度|下雨|降雨|下雪|湿度|干不干|热不热|冷不冷|风大|几度/.test(text)
+}
+
+// These clauses change the requested presentation, rather than adding an
+// independent question. Keeping them attached prevents a harmless request
+// such as "能讲简单点吗" from becoming an off-topic refusal section.
+function isAnswerStyleModifier(text) {
+  return /^(?:能|能不能|可以|请|麻烦)?(?:讲|说|解释|回答|写|表达)(?:得|的)?(?:简单|简短|直接|清楚|通俗|白话|接地气|详细)(?:一点|点|些)?(?:吗|呢)?$/u.test(text)
+    || /^(?:简单点|简单一点|说简单点|讲简单点|直接点|说直接点|怎么理解|换个说法|通俗点|短一点|简短点|(?:这点|这个|这里|这句话|这个问题)(?:该|要)?(?:怎么理解|什么意思|啥意思|咋看|怎么看))$/u.test(text)
 }
 
 function suppressesProductSuggestions(text) {
@@ -39,18 +47,34 @@ function inheritCompoundContext(parent, question, products = [], messages = [], 
   return `商品：${productContext}。${timeContext}${question}`
 }
 
+function inheritWeatherContext(parent, question) {
+  if (!/(?:根据|结合|按照|按|参考)(?:这个|这种)天气|(?:这种|这个)环境下/.test(question)) return question
+  const weatherQuestion = String(parent).split(/[？?；;。\n]+/)
+    .map((part) => part.trim())
+    .find((part) => /(?:天气|气温|温度|下雨|降雨|下雪|湿度|干不干|很干|闷不闷|热不热|冷不冷|风大|多少度|几度)/.test(part))
+  return weatherQuestion ? `${weatherQuestion}；${question}` : question
+}
+
 function decomposeQuestions(query, products = [], messages = []) {
   const suppressProducts = suppressesProductSuggestions(query)
-  const chunks = String(query).trim()
+  const fullQuery = String(query).trim()
+  const weatherMakeupTask = isWeatherText(fullQuery)
+    && ['makeup_plan', 'catalog_recommendation', 'beauty_knowledge'].includes(intentRouter(fullQuery, products, messages))
+  const chunks = (weatherMakeupTask ? [fullQuery] : fullQuery
     .replace(/(?:另外|此外|还有|并且|同时|顺便|以及|还想知道|再问)(?:说说|问一下)?/g, '；')
     .replace(/(?:和|并)(?=怎么|如何|是否|能否|为什么|什么是)/g, '；')
     .replace(/[，,]\s*(?=并(?:请)?(?:解释|说明|讲讲|告诉我))/g, '；')
-    .split(/[？?；;。\n]+/).map((text) => text.trim()).filter((text) => text && !isProductDirective(text))
+    .split(/[？?；;。\n]+/).map((text) => text.trim()).filter((text) => text && !isProductDirective(text)))
   const questions = []
   for (const chunk of chunks) {
     let pending = ''
-    for (const piece of chunk.split(/[，,]/).map((text) => text.trim()).filter(Boolean)) {
+    const pieces = weatherMakeupTask ? [chunk] : chunk.split(/[，,]/).map((text) => text.trim()).filter(Boolean)
+    for (const piece of pieces) {
       const directDirective = /^(?:直接|先按这些条件|不用再问|你先说结论)(?:推荐|选|回答|给我建议|吧|了)/u.test(piece)
+      if (pending && isAnswerStyleModifier(piece)) {
+        pending = `${pending}，${piece}`
+        continue
+      }
       if (pending && isQuestion(pending) && isQuestion(piece) && !hasSkinDiscomfort(pending) && !directDirective) {
         questions.push(pending)
         pending = piece
@@ -80,8 +104,10 @@ function decomposeQuestions(query, products = [], messages = []) {
   let previousProducts = []
   const initialProducts = resolveProducts(grouped[0] || '', products, messages).products
   let previousSubject = grouped[0]?.split(/[，,；;。？！?!]/)[0]?.trim() || ''
+  const compoundWeatherQuestion = grouped.find((question) => /(?:天气|气温|温度|下雨|降雨|下雪|湿度|干不干|很干|闷不闷|热不热|冷不冷|风大|多少度|几度)/.test(question))
   const prepared = grouped.slice(0, 6).map((question, index) => {
-    const executionQuery = index === 0 ? question : inheritCompoundContext(String(query), question, products, messages, previousProducts,
+    const withWeatherContext = index > 0 && compoundWeatherQuestion ? inheritWeatherContext(compoundWeatherQuestion, question) : question
+    const executionQuery = index === 0 ? question : inheritCompoundContext(String(query), withWeatherContext, products, messages, previousProducts,
       previousSubject)
     const directProducts = namedProducts(question, products)
     const contextualProducts = directProducts.length ? directProducts

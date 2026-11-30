@@ -38,6 +38,32 @@ function filterResearchResults(results, request) {
   })
 }
 
+const researchTopicRules = [
+  { pattern: /彩妆|眼妆|唇妆|眉妆|眼影|口红|唇膏|粉底|气垫|腮红|修容|遮瑕|睫毛|眉笔|彩妆品/, evidence: /彩妆|眼妆|唇妆|眉妆|眼影|口红|唇膏|粉底|气垫|腮红|修容|遮瑕|睫毛|眉笔/ },
+  { pattern: /护肤|护肤品|面霜|精华|乳液|爽肤水|洁面|防晒/, evidence: /护肤|面霜|精华|乳液|爽肤水|洁面|防晒|护肤品/ },
+  { pattern: /美妆|化妆品/, evidence: /美妆|化妆品|彩妆|眼影|口红|粉底|气垫|腮红|修容|遮瑕|睫毛|眉笔|面霜|精华|乳液|防晒/ },
+]
+const researchEventRules = [
+  { pattern: /新品|上新|上市|发售|发布|推出|上架/, evidence: /新品|上新|上市|发售|发布|推出|上架|联名系列/ },
+  { pattern: /促销|优惠|折扣|活动|双十二|双11|618/, evidence: /促销|优惠|折扣|活动|双十二|双11|618|券|满减/ },
+  { pattern: /价格|售价|多少钱|现价/, evidence: /价格|售价|多少钱|元|¥|￥/ },
+  { pattern: /成分|配方|抗氧化/, evidence: /成分|配方|原料|抗氧化/ },
+  { pattern: /口碑|测评|评价|销量|排行/, evidence: /口碑|测评|评价|销量|排行|榜单/ },
+]
+
+function filterTopicalResearchResults(results, query = '') {
+  const text = String(query || '')
+  const topicRules = researchTopicRules.filter((rule) => rule.pattern.test(text))
+  const eventRules = researchEventRules.filter((rule) => rule.pattern.test(text))
+  if (!topicRules.length && !eventRules.length) return results
+  return results.filter((result) => {
+    const evidence = `${result.title || ''} ${result.content || ''}`
+    if (topicRules.length && !topicRules.some((rule) => rule.evidence.test(evidence))) return false
+    if (eventRules.length && !eventRules.some((rule) => rule.evidence.test(evidence))) return false
+    return true
+  })
+}
+
 function filterProductResearchResults(results, product, query = '', allowedDomains = []) {
   if (!product) return results
   const { classifyProductResearchTopic, topicEvidenceMatches, isAllowedOfficialSource } = require('./product-research-policy.cjs')
@@ -82,4 +108,4 @@ function filterProductResearchResults(results, product, query = '', allowedDomai
   })
 }
 
-module.exports = { requestsWebSearch, buildResearchRequest, filterResearchResults, filterProductResearchResults }
+module.exports = { requestsWebSearch, buildResearchRequest, filterResearchResults, filterTopicalResearchResults, filterProductResearchResults }

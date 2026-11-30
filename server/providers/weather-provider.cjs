@@ -44,6 +44,7 @@ const geocodingResponseSchema = z.object({
     country: z.string().optional(),
     country_code: z.string().optional(),
     admin1: z.string().optional(),
+    timezone: z.string().optional(),
   }).passthrough()).default([]),
 }).passthrough()
 
@@ -52,6 +53,7 @@ const forecastResponseSchema = z.object({
   current: z.object({
     temperature_2m: z.number().finite().optional(),
     apparent_temperature: z.number().finite().optional(),
+    relative_humidity_2m: z.number().finite().optional(),
     weather_code: z.number().int().optional(),
     wind_speed_10m: z.number().finite().optional(),
     wind_direction_10m: z.number().finite().optional(),
@@ -77,6 +79,12 @@ const WEATHER_CODES = new Map([
 ])
 
 const WIND_DIRECTIONS = ['北风', '东北风', '东风', '东南风', '南风', '西南风', '西风', '西北风']
+const COUNTRY_CODES = new Map([
+  ['中国', 'cn'], ['china', 'cn'], ['法国', 'fr'], ['france', 'fr'], ['美国', 'us'], ['united states', 'us'],
+  ['英国', 'gb'], ['united kingdom', 'gb'], ['日本', 'jp'], ['japan', 'jp'], ['加拿大', 'ca'], ['canada', 'ca'],
+  ['澳大利亚', 'au'], ['australia', 'au'], ['德国', 'de'], ['germany', 'de'], ['意大利', 'it'], ['italy', 'it'],
+  ['西班牙', 'es'], ['spain', 'es'], ['俄罗斯', 'ru'], ['russia', 'ru'],
+])
 
 // Stable city-center coordinates avoid a second cold-start request for common queries.
 const CITY_COORDINATES = Object.freeze({
@@ -98,6 +106,10 @@ function weatherCodeLabel(code) {
   return WEATHER_CODES.get(code) || '天气状况待核验'
 }
 
+function isKnownWeatherCity(city) {
+  return Object.prototype.hasOwnProperty.call(CITY_COORDINATES, String(city || '').replace(/市$/, '').trim())
+}
+
 function windDirectionLabel(degrees) {
   if (!Number.isFinite(degrees)) return ''
   const index = Math.round((degrees % 360) / 45) % 8
@@ -108,6 +120,28 @@ function createRequestError(message, cause) {
   const error = new AppError('WEATHER_PROVIDER_UNAVAILABLE', message, 503)
   if (cause) error.cause = cause
   return error
+}
+
+function createAmbiguousLocationError(city, candidates) {
+  const error = new AppError('WEATHER_LOCATION_AMBIGUOUS', `“${city}”对应多个地点。`, 422)
+  error.candidates = candidates.map(({ name, admin1, country, country_code }) => ({ name, admin1: admin1 || '', country: country || '', countryCode: country_code || '' }))
+  return error
+}
+
+function createLocationNotFoundError(message) {
+  return new AppError('WEATHER_LOCATION_NOT_FOUND', message, 404)
+}
+
+function dateInTimeZone(date, timeZone) {
+  const parts = new Intl.DateTimeFormat('en-CA', { timeZone, year: 'numeric', month: '2-digit', day: '2-digit' }).formatToParts(date)
+  const values = Object.fromEntries(parts.map(({ type, value }) => [type, value]))
+  return `${values.year}-${values.month}-${values.day}`
+}
+
+function addDays(date, offset) {
+  const [year, month, day] = date.split('-').map(Number)
+  const value = new Date(Date.UTC(year, month - 1, day + offset, 12))
+  return `${value.getUTCFullYear()}-${String(value.getUTCMonth() + 1).padStart(2, '0')}-${String(value.getUTCDate()).padStart(2, '0')}`
 }
 
 function createWeatherProvider({
@@ -176,11 +210,15 @@ function createWeatherProvider({
   }
 
   async function geocode(city, budget) {
-    const normalizedCity = String(city).trim().replace(/[市地区县]$/u, '')
-    const cached = geocodeCache.get(normalizedCity)
+    const parts = String(city).trim().split(/[,，]/u).map((value) => value.trim()).filter(Boolean)
+    const normalizedCity = (parts[0] || '').replace(/[市地区县]$/u, '')
+    const qualifier = parts.slice(1).join(' ')
+    const cacheKey = `${normalizedCity}|${qualifier.toLocaleLowerCase()}`
+    const cached = geocodeCache.get(cacheKey)
     if (cached && cached.expiresAt > Date.now()) return cached.location
 
-    const coordinates = CITY_COORDINATES[normalizedCity]
+    const hasChinaQualifier = /中国|china|\bcn\b/i.test(qualifier)
+    const coordinates = !qualifier || hasChinaQualifier ? CITY_COORDINATES[normalizedCity] : null
     if (coordinates) {
       const location = {
         name: `${normalizedCity}市`,
@@ -188,21 +226,42 @@ function createWeatherProvider({
         longitude: coordinates[1],
         country: '中国',
         country_code: 'CN',
+        timezone: 'Asia/Shanghai',
       }
-      geocodeCache.set(normalizedCity, { location, expiresAt: Date.now() + 24 * 60 * 60 * 1000 })
+      geocodeCache.set(cacheKey, { location, expiresAt: Date.now() + 24 * 60 * 60 * 1000 })
       return location
     }
 
     const params = new URLSearchParams({
       name: normalizedCity.slice(0, 40),
-      count: '5',
-      language: 'zh',
+      count: '100',
+      language: /[\p{Script=Latin}]/u.test(normalizedCity) ? 'en' : 'zh',
       format: 'json',
     })
+    if (qualifier) params.set('name', `${normalizedCity}, ${qualifier}`.slice(0, 60))
     const data = await getJson(`${OPEN_METEO_GEOCODING}?${params.toString()}`, geocodingResponseSchema, budget)
-    const result = data.results.find((item) => item.country_code?.toUpperCase() === 'CN') || data.results[0]
-    if (!result) throw createRequestError('没有找到这个城市的天气数据。')
-    geocodeCache.set(normalizedCity, { location: result, expiresAt: Date.now() + 24 * 60 * 60 * 1000 })
+    const normalizeName = (value) => String(value || '').trim().toLocaleLowerCase().replace(/[市地区县]$/u, '')
+    const exact = data.results.filter((item) => normalizeName(item.name) === normalizeName(normalizedCity))
+    const qualified = qualifier
+      ? data.results.filter((item) => {
+        const normalizedQualifier = qualifier.toLocaleLowerCase()
+        const countryCode = COUNTRY_CODES.get(normalizedQualifier)
+        return countryCode
+          ? String(item.country_code || '').toLocaleLowerCase() === countryCode
+          : `${item.country || ''} ${item.country_code || ''} ${item.admin1 || ''}`.toLocaleLowerCase().includes(normalizedQualifier)
+      })
+      : exact
+    if (qualifier && data.results.length && !qualified.length) {
+      throw createLocationNotFoundError(`没有找到“${normalizedCity}”在“${qualifier}”的天气数据。`)
+    }
+    const matches = qualifier ? qualified : exact
+    const identities = new Set(matches.map((item) => `${item.latitude},${item.longitude}`))
+    if (!qualifier && identities.size > 1) throw createAmbiguousLocationError(normalizedCity, matches.slice(0, 5))
+    const result = matches[0]
+    if (!result) throw createRequestError(`没有找到“${normalizedCity}”的天气数据。`)
+    if (!result.timezone && result.country_code === 'CN') result.timezone = 'Asia/Shanghai'
+    if (!result.timezone) throw createRequestError('无法确认这个地点的当地时区，请补充国家或地区后重试。')
+    geocodeCache.set(cacheKey, { location: result, expiresAt: Date.now() + 24 * 60 * 60 * 1000 })
     return result
   }
 
@@ -211,21 +270,26 @@ function createWeatherProvider({
     configured: true,
     providerName: 'Open-Meteo',
 
-    async forecast({ city, date }, options = {}) {
+    async forecast({ city, date, dayOffset }, options = {}) {
       const budget = { deadline: Math.min(options.deadline || Infinity, Date.now() + timeoutMs * 2 + 250), retries: 1,
         signal: options.signal, beforeAttempt: options.beforeAttempt }
       const location = await geocode(city, budget)
+      const timeZone = location.timezone
+      const localToday = dateInTimeZone(now(), timeZone)
+      const targetDate = dayOffset !== undefined
+        ? addDays(localToday, Math.max(0, Math.min(2, Number(dayOffset) || 0)))
+        : date || localToday
       const params = new URLSearchParams({
         latitude: String(location.latitude),
         longitude: String(location.longitude),
-        current: 'temperature_2m,apparent_temperature,weather_code,wind_speed_10m,wind_direction_10m',
+        current: 'temperature_2m,apparent_temperature,relative_humidity_2m,weather_code,wind_speed_10m,wind_direction_10m',
         daily: 'weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max,wind_speed_10m_max,wind_direction_10m_dominant',
-        timezone: 'Asia/Shanghai',
+        timezone: timeZone,
         forecast_days: '3',
       })
       const forecastUrl = `${OPEN_METEO_FORECAST}?${params.toString()}`
       const data = await getJson(forecastUrl, forecastResponseSchema, budget)
-      const index = data.daily.time.indexOf(date)
+      const index = data.daily.time.indexOf(targetDate)
       if (index < 0) throw createRequestError('天气数据源没有返回目标日期。')
 
       const max = data.daily.temperature_2m_max[index]
@@ -235,7 +299,8 @@ function createWeatherProvider({
       return {
         city: location.name,
         region: location.admin1 || '',
-        date,
+        date: targetDate,
+        timezone: data.timezone,
         condition: weatherCodeLabel(data.daily.weather_code[index]),
         temperature: { min, max },
         precipitationProbability: data.daily.precipitation_probability_max?.[index] ?? null,
@@ -246,6 +311,7 @@ function createWeatherProvider({
         current: data.current ? {
           temperature: data.current.temperature_2m,
           apparentTemperature: data.current.apparent_temperature,
+          humidity: data.current.relative_humidity_2m,
           condition: weatherCodeLabel(data.current.weather_code),
           windDirection: windDirectionLabel(data.current.wind_direction_10m),
           windSpeed: data.current.wind_speed_10m,
@@ -265,5 +331,6 @@ module.exports = {
   configureProxy,
   createWeatherProvider,
   weatherCodeLabel,
+  isKnownWeatherCity,
   windDirectionLabel,
 }

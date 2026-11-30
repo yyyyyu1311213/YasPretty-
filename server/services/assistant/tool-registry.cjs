@@ -38,7 +38,7 @@ const definitions = {
     output: z.object({ productId: text, fields: z.array(factRecordSchema), sources: z.array(assistantProductSourceSchema), mismatch: z.boolean() }).passthrough() },
   search: { purpose: '取得当轮外部来源', remote: true, retry: 'provider_only', input: text, output: z.array(source.extend({ content: text })).max(10) },
   weather: { purpose: '适配已有天气查询', remote: true, retry: 'provider_only',
-    input: z.object({ city: text, date: z.string().date() }),
+    input: z.object({ city: text, date: z.string().date().optional(), dayOffset: z.number().int().min(0).max(2).optional() }),
     output: z.object({ city: text, date: z.string().date(), condition: text, temperature: z.object({ min: z.number().finite(), max: z.number().finite() }),
       wind: z.object({ direction: z.string(), speed: z.number().finite().nullable() }), source: z.object({ url: z.string().url(), publisher: text, retrievedAt: z.string().datetime() }), limitations: z.array(text) }).passthrough() },
   plan: { purpose: '复用既有schema、一次修复及本地方案降级', remote: false, retry: false, input: makeupPlanRequestSchema, output: makeupPlanSchema },

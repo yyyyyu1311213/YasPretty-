@@ -1,5 +1,7 @@
 import { describe, expect, it, vi } from 'vitest'
 import service from '../assistant-service.cjs'
+import { products as catalogProducts } from '../../../src/data/products.js'
+import { productVerificationRecords } from '../../../src/data/product-verification.js'
 
 const products = [
   { id: 'sample-matte', brand: '合成品牌', name: '星光气垫（哑光）', category: '气垫', skins: ['油皮'], finish: '哑光', coverage: '中', price: 300, wear: 8, scenes: [], shades: [], recommendationReady: true },
@@ -29,6 +31,45 @@ describe('AI-R02 product facts through the assistant', () => {
     const result = await api.answer({ query: '星光气垫（哑光）的' + field + '？' })
     expect(result.answer).toContain(field + '目前未知')
     expect(result.answer).not.toContain('品类：')
+  })
+  it.each([
+    ['经营主体', 'businessEntity', '合成品牌官方旗舰店：有限公司'],
+    ['官方店铺名称', 'officialStoreName', '合成品牌官方旗舰店'],
+    ['核验日期', 'verificationDate', '2026-11-01'],
+  ])('answers the requested audited identity field only: %s', async (question, field, value) => {
+    const records = structuredClone(verificationRecords)
+    records['sample-matte'].reviewedFacts.businessEntity = '合成品牌官方旗舰店：有限公司'
+    const { api, provider } = setup(false)
+    const target = service.createAssistantService({ products, verificationRecords: records, zhipuProvider: provider })
+    const result = await target.answer({ query: `星光气垫（哑光）的${question}是什么？` })
+    expect(result.answer).toContain(value)
+    expect(result.answer).not.toContain('品类：')
+    expect(result.answer).not.toContain('300元')
+    expect(result.coverage[0].productIds).toContain('sample-matte')
+    expect(provider.chat).not.toHaveBeenCalled()
+  })
+  it('states when a requested audited identity field has no controlled record', async () => {
+    const { api } = setup()
+    const result = await api.answer({ query: '星光气垫（哑光）的经营主体是哪家公司？' })
+    expect(result.answer).toMatch(/经营主体.*(?:暂无可确认记录|目前未知)/)
+    expect(result.answer).not.toContain('品类：')
+    expect(result.answer).not.toContain('适合肤质')
+  })
+  it.each([
+    ['别只说品牌，Lancôme菁纯丝绒雾面唇膏背后的核验经营主体是哪家？', '欧莱雅(中国)有限公司'],
+    ['蒂佳婷 V7 素颜霜的产地记录是什么？没有就别猜。', '韩国'],
+    ['按日常实操来说，植村秀经典砍刀眉笔对应哪家官方旗舰店？', 'shu uemura植村秀官方旗舰店'],
+    ['我没太多经验，3CE九色时妆盘核验记录中的经营主体是哪家公司？', '欧莱雅（中国）有限公司广东分公司'],
+    ['只看已记录信息，彩棠三色腮红盘产自哪里？', '中国'],
+    ['别只给结论，花西子雕花口红对应哪家官方旗舰店？', '花西子旗舰店'],
+    ['按日常实操来说，花西子蝶翼清影高光修容一体盘核验记录中的经营主体是哪家公司？', '杭州宜格化妆品有限公司'],
+  ])('answers benchmark audited field without substituting an overview: %s', async (query, value) => {
+    const api = service.createAssistantService({ products: catalogProducts, verificationRecords: productVerificationRecords,
+      zhipuProvider: { configured: false, search: vi.fn(), chat: vi.fn() } })
+    const result = await api.answer({ query })
+    expect(result.answer).toContain(value)
+    expect(result.answer).not.toContain('品类：')
+    expect(result.coverage[0].status).toBe('answered')
   })
   const searchResult = (overrides = {}) => ({ title: '合成品牌 星光气垫（哑光）官方旗舰店商品页', url: 'https://detail.tmall.com/item.htm?id=100',
     publisher: '合成品牌官方旗舰店', accessedAt: '2026-11-21T05:00:00.000Z', content: '合成品牌 星光气垫（哑光），价格：280元。仅为自动测试数据。', ...overrides })

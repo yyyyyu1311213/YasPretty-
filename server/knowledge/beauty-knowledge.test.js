@@ -84,7 +84,8 @@ describe('受控美妆知识库', () => {
   it('keeps local fallback friendly and concise while retaining safety boundaries', () => {
     const safety = knowledgeEntries.filter((entry) => entry.id === 'skin-reaction-safety')
     const answer = knowledgeModule.localKnowledgeAnswer(safety)
-    expect(answer).toContain('小提示｜')
+    expect(answer).not.toContain('小提示｜')
+    expect(answer).not.toContain('适用条件：')
     expect(answer).toContain('停止使用')
     expect(answer).toContain('专业人员')
     expect(answer.length).toBeLessThan(320)

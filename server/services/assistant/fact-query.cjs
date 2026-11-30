@@ -23,7 +23,11 @@ const fieldPatterns = {
   wear: /持妆|带妆/,
   coverage: /遮瑕/,
   finish: /妆效|(?:哑光|水光|光泽)(?:吗|么|[？?])/,
-  origin: /产地|哪国生产/,
+  origin: /产地|产自(?:哪里|何处|哪国)?|哪国生产/,
+  businessEntity: /经营主体|经营公司|哪家公司|公司主体|背后.*(?:公司|主体)/,
+  officialStoreName: /官方(?:旗舰店|店铺名称)|对应哪家(?:官方)?店|哪家(?:官方)?店铺|哪家官方旗舰店/,
+  officialStoreFlag: /是否官方|官方(?:认证|标记)|旗舰店身份/,
+  verificationDate: /核验日期|核验时间|什么时候核验|哪天核验/,
   skins: /适合|卡粉|脱妆|暗沉/,
 }
 function factQuery(query, products) {
@@ -34,9 +38,11 @@ function factQuery(query, products) {
   const fields = Object.entries(fieldPatterns).filter(([, pattern]) => pattern.test(question)).map(([field]) => field)
   if (fields.includes('netContent') && !fields.includes('specification')) fields.unshift('specification')
   const overview = fields.length === 0
+  const archivalRecordQuestion = fields.some((field) => ['origin', 'businessEntity', 'officialStoreName', 'officialStoreFlag', 'verificationDate'].includes(field))
+    && /核验|受控|记录|已记录|官方旗舰店/.test(String(query || ''))
   return { fields: overview ? ['category', 'skins', 'finish', 'coverage', 'cautions'] : fields,
-    overview, online: isProductResearchRequired({ query, intent: 'product_fact', productMatched: products.length > 0 })
-      || fields.some((field) => ['price', 'ingredients', 'promotion', 'launch', 'reviews', 'purchaseLink', 'versionChange'].includes(field)) || /最新|最近|目前|今年|20\d{2}/.test(question),
+    overview, online: !archivalRecordQuestion && (isProductResearchRequired({ query, intent: 'product_fact', productMatched: products.length > 0 })
+      || fields.some((field) => ['price', 'ingredients', 'promotion', 'launch', 'reviews', 'purchaseLink', 'versionChange'].includes(field)) || /最新|最近|目前|今年|20\d{2}/.test(question)),
     sku: question.match(/(?:SKU|货号|商品编号)\s*[:：]?\s*([a-z0-9-]+)/i)?.[1] || null,
     quantity: question.match(/\d+(?:\.\d+)?\s*(?:g|ml|克|毫升)/i)?.[0] || null,
     advice: /便携|方便携带|放包|补妆/.test(question) }

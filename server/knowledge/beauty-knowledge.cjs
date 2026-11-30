@@ -120,7 +120,8 @@ function localKnowledgeAnswer(selected) {
     const ordered = entry.safetyLast
       ? [...new Set([...entry.techniques, ...entry.limitations, ...entry.safetyBoundaries])]
       : [...new Set([...entry.safetyBoundaries, ...entry.techniques, ...entry.limitations])]
-    return `小提示｜${entry.title}\n${entry.opening ? `${entry.opening}\n` : ''}适用条件：${entry.conditions.join('；')}\n${ordered.join('')}`
+    const introduction = entry.opening || entry.conditions.join('')
+    return `${introduction}${ordered.join('')}`
   }).join('\n\n')
 }
 

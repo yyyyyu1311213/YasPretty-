@@ -5,7 +5,7 @@ import extracts from './research-answer.cjs'
 import productResearch from './product-research-policy.cjs'
 
 const now = new Date('2026-11-25T16:30:00.000Z')
-const source = { title: '合成资料', url: 'https://example.test/reference', content: '合成外部资料，仅用于回归。', publisher: '合成来源', accessedAt: now.toISOString(), publishDate: '2026-11-26' }
+const source = { title: '合成彩妆粉底液成分与新品发布资料', url: 'https://example.test/reference', content: '合成彩妆粉底液成分及彩妆新品发布资料，仅用于回归。', publisher: '合成来源', accessedAt: now.toISOString(), publishDate: '2026-11-26' }
 const provider = () => ({ configured: true, modelName: 'synthetic', search: vi.fn(async () => [source]), chat: vi.fn(async () => JSON.stringify({ excerpts: [{ source: 1, quote: source.content }] })) })
 
 describe('external research requests', () => {
@@ -31,6 +31,16 @@ describe('external research requests', () => {
       { ...source, publishDate: '', title: '彩妆新品 2026.11.26' },
       { ...source, publishDate: '2024-11-26', title: '彩妆新品 2026.11.26' },
     ], request)).toHaveLength(2)
+  })
+  it('requires topic and event evidence for broad timely beauty queries', () => {
+    const results = [
+      { title: '眼部彩妆行业赛道报告', content: '眼部彩妆行业的市场规模和渠道趋势分析。' },
+      { title: '2026年11月30日品牌日报', content: 'CareBears推出低咖啡因新品；多个品牌联名系列发布。' },
+      { title: '平台劳动规则新闻', content: '美团和淘宝闪购处理超时扣款争议。' },
+      { title: '品牌发布三色眼影新品', content: '品牌发布全新三色眼影盘，今日正式上市。' },
+    ]
+    expect(research.filterTopicalResearchResults(results, '今天有哪些彩妆新品？'))
+      .toEqual([results[3]])
   })
   it('filters product version research to the named brand, model and change evidence', () => {
     const product = { brand: 'LANCÔME', name: 'Teint Idole Ultra Wear 持妆粉底液' }
@@ -86,11 +96,38 @@ describe('external research requests', () => {
     expect(JSON.parse(zhipuProvider.chat.mock.calls[0][0].at(-1).content)).toMatchObject({ question: query, sources: [{ publishDate: '2026-11-26' }] })
     expect(zhipuProvider.chat.mock.calls[0][0][0].content).toContain('不要自行联网')
   })
-  it('does not generate current facts when only stale sources return', async () => {
+  it('clearly reports unavailable current facts when only stale sources return', async () => {
     const zhipuProvider = provider()
     zhipuProvider.search.mockResolvedValue([{ ...source, publishDate: '2024-11-26' }])
-    await expect(service.createAssistantService({ products: [], zhipuProvider, clock: () => now }).answer({ query: '今天的彩妆新品' }))
-      .rejects.toMatchObject({ code: 'SEARCH_NO_CURRENT_SOURCES' })
+    const result = await service.createAssistantService({ products: [], zhipuProvider, clock: () => now }).answer({ query: '今天的彩妆新品' })
+    expect(result.coverage[0]).toMatchObject({ status: 'unavailable', retrievalStatus: 'no_sources' })
+    expect(result.answer).toContain('不会把旧资料当作今日结果')
+    expect(zhipuProvider.chat).not.toHaveBeenCalled()
+  })
+  it('returns a clear non-assertive unavailable response when current-source search fails', async () => {
+    const zhipuProvider = provider()
+    zhipuProvider.search.mockRejectedValue(Object.assign(new Error('quota'), { code: 'PROVIDER_QUOTA_EXHAUSTED' }))
+    const result = await service.createAssistantService({ products: [], zhipuProvider, clock: () => now }).answer({
+      query: 'PRADA粉底液现在有优惠券吗？',
+    })
+    expect(result).toMatchObject({ answerMode: 'search', usedWebSearch: true })
+    expect(result.answer).toMatch(/没查到可用的可靠来源.*无法确认/)
+    expect(result.coverage[0]).toMatchObject({ status: 'unavailable', retrievalStatus: 'search_failed' })
+    expect(result.sources).toEqual([])
+    expect(zhipuProvider.chat).not.toHaveBeenCalled()
+  })
+  it('does not pass same-day but off-topic pages into the answer for beauty launches', async () => {
+    const zhipuProvider = provider()
+    zhipuProvider.search.mockResolvedValue([
+      { ...source, title: '眼部彩妆行业赛道报告', content: '眼部彩妆行业的市场规模和渠道趋势分析。' },
+      { ...source, url: 'https://example.test/brand-daily', title: '2026年11月30日品牌日报', content: 'CareBears推出低咖啡因新品；多个品牌联名系列发布。' },
+      { ...source, url: 'https://example.test/platform-news', title: '平台劳动规则新闻', content: '美团和淘宝闪购处理超时扣款争议。' },
+    ])
+    const result = await service.createAssistantService({ products: [], zhipuProvider, clock: () => new Date('2026-11-30T03:00:00.000Z') })
+      .answer({ query: '今天有哪些彩妆新品？' })
+    expect(result.coverage[0]).toMatchObject({ status: 'unavailable', retrievalStatus: 'no_sources' })
+    expect(result.answer).toContain('没有查到目标日期的可靠来源')
+    expect(result.sources).toEqual([])
     expect(zhipuProvider.chat).not.toHaveBeenCalled()
   })
   it('retains sources when model organization fails and does not invent sources on empty search', async () => {
@@ -99,7 +136,8 @@ describe('external research requests', () => {
     const api = service.createAssistantService({ products: [], zhipuProvider, clock: () => now })
     expect(await api.answer({ query: '联网搜索粉底液最新成分' })).toMatchObject({ answerMode: 'search', usedWebSearch: true, sources: [{ url: source.url }] })
     zhipuProvider.search.mockResolvedValue([])
-    await expect(api.answer({ query: '联网搜索粉底液最新成分' })).rejects.toMatchObject({ code: 'SEARCH_EMPTY' })
+    const unavailable = await api.answer({ query: '联网搜索粉底液最新成分' })
+    expect(unavailable.coverage[0]).toMatchObject({ status: 'unavailable', retrievalStatus: 'search_failed' })
   })
   it('asks for a search topic without calling providers', async () => {
     const zhipuProvider = provider()
@@ -108,12 +146,13 @@ describe('external research requests', () => {
     expect(zhipuProvider.search).not.toHaveBeenCalled()
     expect(zhipuProvider.chat).not.toHaveBeenCalled()
   })
-  it.each(['作为AI，我无法直接联网搜索实时信息。[1]', '我没有能力访问互联网。[1]', '请自己搜索彩妆新品。', '根据来源回答。[99]'])('falls back to actual sources for an unusable model answer: %s', async (answer) => {
+  it.each(['作为AI，我无法直接联网搜索实时信息。[1]', '我没有能力访问互联网。[1]', '请自己搜索彩妆新品。', '根据来源回答。[99]'])('falls back safely when the model cannot organize relevant sources: %s', async (answer) => {
     const zhipuProvider = provider()
     zhipuProvider.chat.mockResolvedValue(answer)
     const result = await service.createAssistantService({ products: [], zhipuProvider, clock: () => now }).answer({ query: '请联网搜索今天的彩妆新品，并给出来源' })
     expect(result.answerMode).toBe('search')
-    expect(result.answer).toContain(source.content)
+    expect(result.answer).toContain('没能可靠整理出与问题直接对应的答案')
+    expect(result.answer).not.toContain(source.content)
     expect(result.answer).not.toContain(answer)
     expect(result.coverage[0].status).toBe('partial')
     expect(result.sources[0].url).toBe(source.url)

@@ -40,6 +40,7 @@ function productFactRecords(product, verification = {}) {
     evidence: evidence ? [evidence] : [], limitations: identityConflict ? ['商品身份或版本记录存在冲突，不能合并事实。'] : limitations,
   })
   const records = []
+  const archivedSource = { ...manualSource, id: product.id + ':audit', title: product.name + ' · 人工核验记录' }
   records.push(make('fullSize', catalogSize, 'recorded', { ...fullSizePolicy, id: product.id + ':' + fullSizePolicy.id }, fullSizePolicy.limitations))
   const catalogSpec = text(product.specification)
   const reviewedSpec = recorded ? text(reviewed.specification) : null
@@ -57,6 +58,11 @@ function productFactRecords(product, verification = {}) {
   const priceConflict = recorded && Number.isFinite(reviewed.listPrice) && Number.isFinite(product.price) && reviewed.listPrice !== product.price
   records.push(make('price', product.price === null || product.price === undefined ? null : product.price + '元', priceConflict ? 'conflict' : recorded ? 'recorded' : 'pending', recorded ? manualSource : catalogSource, [priceConflict ? '产品库与核验记录的价格冲突，无法确认。' : '历史参考价不能冒充实时价格；价格问题需要先检索。']))
   records.push(make('origin', recorded ? reviewed.origin : product.madeIn, recorded && reviewed.originStatus === 'verified_parameter_screenshot' ? 'recorded' : 'pending', recorded ? manualSource : catalogSource))
+  records.push(make('businessEntity', recorded ? reviewed.businessEntity || reviewed.companyName : null, recorded ? 'recorded' : 'unknown', recorded ? archivedSource : null,
+    ['该信息来自既有人工核验记录，仅代表记录时的经营主体。']))
+  records.push(make('officialStoreName', recorded ? reviewed.officialStoreName || commerce.officialStoreName : null, recorded ? 'recorded' : 'unknown', recorded ? archivedSource : null))
+  records.push(make('officialStoreFlag', recorded ? reviewed.officialStoreFlag || commerce.officialStoreFlag : null, recorded ? 'recorded' : 'unknown', recorded ? archivedSource : null))
+  records.push(make('verificationDate', recorded ? reviewed.verifiedAt : null, recorded ? 'recorded' : 'unknown', recorded ? archivedSource : null))
   for (const [field, value] of Object.entries({ category: product.category, skins: product.skins, finish: product.finish, coverage: product.coverage,
     wear: Number.isFinite(product.wear) ? product.wear + '小时' : null, cautions: product.cautions,
     shades: product.shadeRecommendationReady !== false ? (product.shades || []).map((shade) => shade.name) : null })) {
