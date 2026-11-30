@@ -159,8 +159,8 @@ export default function FaceStudy({ onBack, onOpenProduct }) {
   const status = { idle: '选择一张清晰的单人正面照', loading: '正在检测人脸与重建立体表面…', building: '正在准备模型…', scanning: '正在将模型贴合照片…', fading: '正在呈现面部模型…', complete: '面部重建完成', error: '本次重建未完成' }[phase]
   return <div className="face-study-page"><section className="face-study content-section" aria-labelledby="face-study-title">
     <button className="face-back" type="button" onClick={onBack}><ArrowLeft size={16} />返回首页</button>
-    <header className="face-heading"><p className="eyebrow">YASPRETTY · FACE STUDY</p><h1 id="face-study-title">看见自己的面部轮廓</h1><p>从一张照片，探索五官比例与适合自己的妆容手法。</p></header>
-    <div className="face-comparison"><p>识别模型 · MediaPipe 在当前浏览器本地处理；PRNet 仅在同意后交由 YasPretty 服务临时处理。结果展示与妆容建议继续使用现有页面和规则。</p><div className="face-actions" role="group" aria-label="识别模型">
+    <header className="face-heading"><p className="eyebrow">YASPRETTY · FACE STUDY</p><h1 id="face-study-title">看见自己的面部轮廓</h1></header>
+    <div className="face-comparison"><div className="face-actions face-engine-options" role="group" aria-label="识别模型">
       {ENGINE_OPTIONS.map(([id, label]) => <button key={id} className="face-button" aria-pressed={engine === id} disabled={busy} onClick={() => switchEngine(id)}>{label}</button>)}
     </div>{mediaPipeAvailable === false && <p role="status">MediaPipe 资源未准备好，请运行 `npm run setup:face-engines` 并重新加载页面。</p>}{prnetAvailable === false && <p role="status">PRNet 权重和 Python 推理环境未准备好；选择后可查看未就绪状态，暂不能运行该模型。</p>}</div>
     <div className="face-privacy"><p>{engine === 'MEDIAPIPE_FACE_GEOMETRY' ? '照片与模型仅在当前浏览器内处理，不会发送到服务器。取消或删除后清除本次结果与预览。' : '照片会发送到 YasPretty 面部分析服务用于本次处理，不发送第三方、不写入日志或持久保存。处理结束后释放照片；删除或离开页面会清除预览和结果，并取消未完成请求。'}</p>
@@ -178,20 +178,20 @@ export default function FaceStudy({ onBack, onOpenProduct }) {
       {(preview || busy) && <button className="face-button face-button--quiet" type="button" onClick={clearPhoto}><Trash2 size={16} />{busy ? '取消并清除' : '删除照片与结果'}</button>}
     </div>
     {cameraOpen && <div className="face-camera"><video ref={videoRef} autoPlay playsInline muted /><div><button className="face-button" type="button" onClick={takePhoto}>拍照分析</button><button className="face-button" type="button" onClick={() => { sequenceRef.current++; stopCamera() }} aria-label="关闭相机"><X size={17} /></button></div></div>}
-    <p className="face-status" role="status" aria-live="polite"><ScanFace size={17} />{status}</p>
+    <p className={`face-status is-${phase}`} role="status" aria-live="polite"><ScanFace size={17} />{status}</p>
     {error && <p className="face-error" role="alert">{error}</p>}
     {!preview && !cameraOpen && <div className="face-empty"><ScanFace size={52} strokeWidth={1} /><p>自然光 · 正面 · 眉眼无遮挡</p><span>JPG / PNG / WebP，最大 8 MB</span></div>}
     {preview && !result && <div className={`face-stage face-stage--preview is-${phase}`}><img className="face-stage__photo" src={preview} alt="本次分析的照片" />{phase === 'loading' && <div className="face-scanline" aria-hidden="true" />}</div>}
     {result && <Suspense fallback={<div className="face-empty">正在准备立体展示…</div>}><FaceStudyViewer result={result} preview={preview} phase={phase} showPhoto={showPhoto} annotations={annotations} onReady={startReveal} onUnavailable={() => { clearTimeout(timerRef.current); setPhase('error'); setError('当前设备无法显示 3D 模型。照片保留，可换支持 WebGL 的浏览器重试。') }} /></Suspense>}
-    {phase === 'complete' && <>
+    {phase === 'complete' && <div className="face-complete-results" key={`${result.engine}-${result.inferenceMs}`}>
       <div className="face-result-tools"><button className="face-button" onClick={startReveal} type="button"><RotateCcw size={15} />重播扫描</button><button className="face-button" onClick={() => setShowPhoto((value) => !value)} type="button">{showPhoto ? '只看模型' : '对照原照片'}</button><span>拖动模型可查看立体轮廓</span></div>
-      <p className="face-model-note">{result.engine === 'PRNET' ? 'PRNet' : 'MediaPipe Face Landmarker + Face Geometry'} · {result.vertices.length.toLocaleString()} 个表面顶点 · {result.engine === 'PRNET' ? '服务端' : '浏览器本地'}推理 {(result.inferenceMs / 1000).toFixed(2)} 秒 · 请求耗时 {(result.requestMs / 1000).toFixed(2)} 秒（含首次加载，不含页面动画）</p>
+      <p className="face-model-note">{result.engine === 'PRNET' ? 'PRNet' : 'MediaPipe'} · {result.vertices.length.toLocaleString()} 个表面顶点 · {result.engine === 'PRNET' ? '服务端' : '浏览器本地'}推理 {(result.inferenceMs / 1000).toFixed(2)} 秒 · 请求耗时 {(result.requestMs / 1000).toFixed(2)} 秒</p>
       {result.qualityIssues.length > 0 && <p className="face-quality">拍摄提示：{result.qualityIssues.join('；')}</p>}
       <FaceFeatureReport features={[...annotations, describeFaceContour(overrides.contour)]} overrides={overrides} onCorrect={correctFeature} onOpenProduct={onOpenProduct} />
       <p className="face-limitations">单张照片生成的是估计表面，不是真实深度或骨骼测量。光线、表情、妆容及遮挡会影响结果；目前没有经过标定的重建准确率。若模型不贴合，请重新选择照片。以上只作妆容参考，结果不会带入小Y。</p>
-    </>}
+    </div>}
   </section></div>
 }
 
-const ENGINE_OPTIONS = [['MEDIAPIPE_FACE_GEOMETRY', 'MediaPipe Face Geometry'], ['PRNET', 'PRNet']]
+const ENGINE_OPTIONS = [['MEDIAPIPE_FACE_GEOMETRY', 'MediaPipe'], ['PRNET', 'PRNet']]
 function engineReady(engine, availability) { return engine === 'MEDIAPIPE_FACE_GEOMETRY' ? availability.mediaPipeAvailable === true : availability.prnetAvailable === true }

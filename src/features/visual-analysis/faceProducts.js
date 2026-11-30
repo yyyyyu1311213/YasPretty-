@@ -1,3 +1,5 @@
+import { buildFaceMakeupReport } from './faceMakeupReport'
+
 // Match tools to application techniques. No skin-tone, budget or efficacy inference.
 const categories = {
   brow: ['眉妆'], eyes: ['眼线', '眼影', '睫毛膏'], eyeSpacing: ['眼线', '眼影', '睫毛膏'], nose: ['修容'],
@@ -32,4 +34,36 @@ export function matchFaceProducts(step, feature, products) {
     }
   }
   return matches
+}
+export function buildFaceProductOverview(features, products, limit = 6) {
+  const matched = new Map()
+  const groups = []
+  for (const step of buildFaceMakeupReport(features)) {
+    const feature = features.find((entry) => entry.id === step.featureId)
+    const stepMatches = matchFaceProducts(step, feature, products)
+    const reason = step.style ? `对应${step.style}` : `用于${step.title}步骤`
+    groups.push(stepMatches.map(({ product }) => ({ product, reason })))
+    for (const { product } of stepMatches) {
+      const existing = matched.get(product.id)
+      if (existing) {
+        if (!existing.reason.includes(step.title)) existing.reason = `${existing.reason} · ${step.title}`
+        continue
+      }
+      matched.set(product.id, { product, reason })
+    }
+  }
+  const overview = []
+  for (let index = 0; overview.length < limit; index++) {
+    let found = false
+    for (const group of groups) {
+      const match = group[index]
+      if (!match) continue
+      found = true
+      const product = matched.get(match.product.id)
+      if (!overview.some((entry) => entry.product.id === product.product.id)) overview.push(product)
+      if (overview.length === limit) break
+    }
+    if (!found) break
+  }
+  return overview
 }

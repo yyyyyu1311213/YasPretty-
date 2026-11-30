@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest'
 import { getCatalogProducts } from '../catalog/catalogService'
-import { matchFaceProducts } from './faceProducts'
+import { buildFaceProductOverview, matchFaceProducts } from './faceProducts'
 
 describe('face technique product matching', () => {
   const feature = { source: 'geometry', limited: false, code: 'round' }
@@ -34,5 +34,22 @@ describe('face technique product matching', () => {
       expect(matchFaceProducts(step, feature, [{ ...base, ...bad }])).toEqual([])
     }
     expect(matchFaceProducts(step, feature, [])).toEqual([])
+  })
+  it('summarizes only matched catalog products, removes duplicates and keeps the list concise', () => {
+    const features = [
+      { id: 'brow', source: 'geometry', limited: false, code: 'straight', title: '眉形' },
+      { id: 'eyes', source: 'geometry', limited: false, code: 'almond', title: '眼型' },
+      { id: 'eyeSpacing', source: 'geometry', limited: false, code: 'wide', title: '眼距' },
+      { id: 'nose', source: 'geometry', limited: false, code: 'wide', title: '鼻翼宽度' },
+      { id: 'lips', source: 'geometry', limited: false, code: 'balanced', title: '唇形' },
+      { id: 'cheeks', source: 'unknown', limited: true, code: 'unknown', title: '腮红布局' },
+      { id: 'contour', source: 'user', limited: true, code: 'unknown', title: '脸型自选' },
+    ]
+    const overview = buildFaceProductOverview(features, getCatalogProducts())
+    expect(overview).toHaveLength(6)
+    expect(new Set(overview.map(({ product }) => product.id)).size).toBe(overview.length)
+    expect(overview.every(({ product, reason }) => getCatalogProducts().includes(product) && reason.length > 0)).toBe(true)
+    expect(overview.some(({ product }) => product.category === '唇妆')).toBe(true)
+    expect(buildFaceProductOverview(features, [], 6)).toEqual([])
   })
 })
