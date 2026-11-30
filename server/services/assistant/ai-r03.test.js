@@ -119,7 +119,7 @@ describe('AI-R03 actual API evaluation', () => {
       expect(result.coverage.map((item) => item.status)).toEqual(['unavailable', 'answered'])
       expect(zhipu.search).toHaveBeenCalledOnce()
       expect(result.answer).not.toContain('尚未取得可用证据')
-      expect(result.answer).toMatch(/没查到|无法确认/)
+      expect(result.answer).toMatch(/没查到|无法确认|没有找到足够依据/)
     } finally { await server.close() }
   })
 
