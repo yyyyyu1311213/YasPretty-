@@ -167,6 +167,14 @@ const assistantCoverageSchema = z.object({
   knowledgeIds: z.array(z.string().min(1).max(100)).max(8),
   productIds: z.array(z.string().min(1).max(120)).max(6),
   missing: z.array(z.string().min(1).max(300)).max(24),
+  // Compound requests keep the execution truth for each sub-question so the
+  // top-level answer cannot hide a web/model/fallback branch as "local".
+  answerMode: z.enum(['model', 'knowledge', 'search', 'weather', 'clarification', 'local']).optional(),
+  usedWebSearch: z.boolean().optional(),
+  retrievalStatus: z.enum(['not_requested', 'not_configured', 'searched', 'source_verified', 'source_excerpt_fallback',
+    'no_sources', 'sources_rejected', 'search_failed', 'source_conflict', 'budget_exceeded']).optional(),
+  sourceCount: z.number().int().min(0).max(48).optional(),
+  sources: z.array(z.union([sourceSchema, require('./knowledge/product-facts-schema.cjs').assistantProductSourceSchema])).max(48).optional(),
 }).strict()
 
 const traceIdSchema = z.string().regex(/^trace-[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/)

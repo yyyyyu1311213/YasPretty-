@@ -48,6 +48,25 @@ describe('AI-R02 product facts through the assistant', () => {
     provider.configured = false
     expect((await api.answer({ query: '星光气垫（哑光）价格' })).answer).not.toContain('280元')
   })
+  it('accepts product-matched Bevol evidence without treating it as a catalog purchase URL', async () => {
+    const resultPage = { title: '合成品牌 星光气垫（哑光）价格信息', url: 'https://bebd.bevol.com/product/sample-matte',
+      publisher: 'Bevol', accessedAt: '2026-11-21T05:00:00.000Z', content: '合成品牌 星光气垫（哑光）页面售价：280元。仅为自动测试数据。' }
+    const { api, provider } = setup(true, { search: vi.fn(async () => [resultPage]), chat: vi.fn(async () => JSON.stringify({ claims: [claim()] })) })
+    const result = await api.answer({ query: '星光气垫（哑光）最新价格是多少？' })
+    expect(provider.search).toHaveBeenCalledWith(expect.any(String), expect.objectContaining({ domains: expect.arrayContaining(['bebd.bevol.com']) }))
+    expect(result).toMatchObject({ usedWebSearch: true, answerMode: 'search' })
+    expect(result.sources.some((source) => source.url === resultPage.url)).toBe(true)
+  })
+  it.each([
+    ['unconfigured provider', false, undefined, 'not_configured'],
+    ['search error', true, vi.fn(async () => { throw new Error('synthetic search failure') }), 'search_failed'],
+    ['empty results', true, vi.fn(async () => []), 'no_sources'],
+    ['unqualified results', true, vi.fn(async () => [searchResult({ url: 'https://example.test/product' })]), 'sources_rejected'],
+  ])('preserves retrieval status for %s', async (_, configured, search, retrievalStatus) => {
+    const { api } = setup(configured, search ? { search } : {})
+    const result = await api.answer({ query: '星光气垫（哑光）最新价格是多少？' })
+    expect(result.coverage[0]).toMatchObject({ retrievalStatus, usedWebSearch: false, sourceCount: 1 })
+  })
   it.each([
     ['nonexistent product', claim({ productId: 'invented' })],
     ['invalid reference', claim({ sourceIds: ['search:99'] })],

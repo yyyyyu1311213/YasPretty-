@@ -2,6 +2,7 @@ const { productContext, referencePattern, resolveProducts } = require('./product
 const { searchKnowledge } = require('../../knowledge/beauty-knowledge.cjs')
 const { isBeginnerRequest, goalFromText } = require('./beginner-guidance.cjs')
 const { requestsWebSearch } = require('./research-request.cjs')
+const { hasProductFactQuestion, classifyProductResearchTopic, resolveProductResearchTarget, isProductResearchRequired } = require('./product-research-policy.cjs')
 
 const discomfortTerms = '红肿|刺痛|灼痛|灼热|破损|皮肤破|瘙痒|明显不适|刮破|剃破|出血|渗液'
 const negatedDiscomfort = new RegExp(`(?:没有|没|并无|未见|无|不再)(?:明显)?(?:${discomfortTerms})(?:[、和或及与]*(?:${discomfortTerms}))*`, 'g')
@@ -13,8 +14,10 @@ const isKnowledge = (text, productRelated) => /怎么涂|怎么上|怎么用|怎
   && (productRelated || /粉底|底妆|妆|遮瑕|肤质|皮|工具|刷|海绵|口红|气垫|睫毛|柔雾|哑光|水光|清透|轻薄|持妆/.test(text))
 const isFact = (text) => /规格|色号|容量|净含量|多少克|多少毫升|包装|SKU|货号|价格|多少钱|成分|产地|功效|哪里买|官网|保质期|能用多久|可以用多久|大概用多久|用多长时间|便携|方便携带|补妆方便|适合.*(?:吗|么|[？?])/i.test(text)
   || /正装|替换芯|替换装|补充装|套装/.test(text) && /吗|还是|是否|含不含|有没有|[？?]/.test(text)
+const isVersionChange = (text) => /改版|改款|换代|版本(?:更新|变化|升级)?|新版|旧版|新旧版本|配方(?:变化|更新|升级|改了)|换配方|包装(?:更新|变化|升级)|升级版/.test(String(text || ''))
 const isTimely = (text, intent = '') => /(?:今天|今日|明天|明日|当前|实时).{0,8}(?:天气|气温|下雨|降雨)|(?:天气|气温|下雨|降雨).{0,8}(?:今天|今日|明天|明日|当前|实时)/.test(text)
   || /最新|近期研究|当前市场|目前市场|实时价格|最新价格|当前价格|近期价格|当前促销|最新促销|近期促销|目前成分|当前成分|最新成分|当前口碑|最新口碑|上市|新品|发售|新闻|销量|排行|真假|哪里买/.test(text)
+  || isVersionChange(text)
   || /(?:最近|近期).{0,12}(?:政策|规定|退票|航班|签证|费率|法规|公告)/.test(text)
   || intent === 'product_fact' && /(?:价格|售价|促销|成分|配方|口碑|市场信息|上市信息)/.test(text)
 const isWeatherText = (text) => /天气|气温|温度|下雨|降雨/.test(text)
@@ -60,12 +63,22 @@ function intentRouter(query, products = [], messages = [], knowledgeOptions = {}
   // web evidence. Do not stop at a product-fact clarification just because the
   // user named a category such as foundation or cushion.
   if (!isWeatherText(text) && isTimely(text) && !specified && !reference) return 'external_research'
+  // A concrete product named outside the controlled catalog still needs a
+  // source-backed answer for explicit product facts; never treat it as a
+  // generic category recommendation.
+  if (!specified && !reference && classifyProductResearchTopic(text)
+    && resolveProductResearchTarget(text, products)
+    && isProductResearchRequired({ query: text, intent: 'external_research', productMatched: false })) return 'external_research'
   if (knowledgeOptions.taskState?.goal?.intent === 'catalog_recommendation'
     && /^(?:预算|肤质|皮肤|妆效|场景|排除|不要|不考虑|不用排除|不再排除|取消排除|想要(?:哑光|水光)|继续推荐)/.test(text)
     && !/是什么|为什么|怎么|解释|区别|原理/.test(text)) return 'catalog_recommendation'
   if (isCatalogSizeQuestion(text)) return 'product_fact'
   if (isExternalObject(text) && !context) return 'off_topic'
   if (/调整方案|减少步骤|增加步骤|替换产品/.test(text)) return 'plan_adjustment'
+  // Version, formula and packaging changes are external current facts. Even
+  // when a catalog item is named, its controlled snapshot cannot establish a
+  // recent change, so use the source-validated research path.
+  if (isVersionChange(text) && (specified || reference || context)) return 'external_research'
   if (/(对比|比较|区别|差多少|哪个好|哪个更)/.test(text) && (specified || reference)) return 'product_comparison'
   if (isCompletePlan(text)) return 'makeup_plan'
   if ((isBeginnerRequest(text) || goalFromText(text) === 'goal-daily') && !isRecommendation(text)) return 'beauty_knowledge'
@@ -93,6 +106,7 @@ function needsOnlineResearch(query, intent = intentRouter(query)) {
   if (intent === 'off_topic') return false
   if (['unsupported_sensitive', 'greeting_help', 'clarification'].includes(intent)) return false
   return intent === 'external_research' || requestsWebSearch(query) || isTimely(query, intent)
+    || isProductResearchRequired({ query, intent, productMatched: intent === 'product_fact' })
 }
 
-module.exports = { intentRouter, needsOnlineResearch, hasSkinDiscomfort, hasBeautyScope, isCatalogSizeQuestion, isUnverifiableGuarantee, isContextualFollowup }
+module.exports = { intentRouter, needsOnlineResearch, hasSkinDiscomfort, hasBeautyScope, isCatalogSizeQuestion, isUnverifiableGuarantee, isContextualFollowup, isVersionChange }

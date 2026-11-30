@@ -2,6 +2,7 @@ import { describe, expect, it, vi } from 'vitest'
 import research from './research-request.cjs'
 import service from '../assistant-service.cjs'
 import extracts from './research-answer.cjs'
+import productResearch from './product-research-policy.cjs'
 
 const now = new Date('2026-11-25T16:30:00.000Z')
 const source = { title: '合成资料', url: 'https://example.test/reference', content: '合成外部资料，仅用于回归。', publisher: '合成来源', accessedAt: now.toISOString(), publishDate: '2026-11-26' }
@@ -30,6 +31,42 @@ describe('external research requests', () => {
       { ...source, publishDate: '', title: '彩妆新品 2026.11.26' },
       { ...source, publishDate: '2024-11-26', title: '彩妆新品 2026.11.26' },
     ], request)).toHaveLength(2)
+  })
+  it('filters product version research to the named brand, model and change evidence', () => {
+    const product = { brand: 'LANCÔME', name: 'Teint Idole Ultra Wear 持妆粉底液' }
+    const results = research.filterProductResearchResults([
+      { title: '兰蔻品牌新闻与护肤新品', url: 'https://example.test/brand', content: '兰蔻发布其他护肤产品信息。' },
+      { title: '兰蔻 Teint Idole Ultra Wear 持妆粉底液版本说明', url: 'https://example.test/foundation', content: 'Teint Idole Ultra Wear 持妆粉底液的配方已调整。' },
+      { title: '兰蔻持妆粉底液｜兰蔻官网', url: 'https://example.test/foundation-cn', content: '持妆粉底液产品信息。' },
+      { title: '兰蔻 Teint Idole 持妆粉底液参数', url: 'https://example.test/foundation-facts', content: 'Teint Idole 持妆粉底液的规格与妆效信息。' },
+      { title: '兰蔻 Teint Idole 眼影', url: 'https://example.test/eyes', content: 'Teint Idole 眼影新品上市。' },
+      { title: '兰蔻护肤新品｜兰蔻官网', url: 'https://example.test/skincare', content: '全新精华与面霜上市。' },
+    ], product, '兰蔻持妆粉底液最近改版了吗，它的配方有变化吗')
+    expect(results.map(({ url }) => url)).toEqual(['https://example.test/foundation'])
+  })
+  it('retains only an identity-matched official current product page as limited formula-change evidence', () => {
+    const product = { brand: 'Estée Lauder', name: '持妆粉底液' }
+    const results = research.filterProductResearchResults([
+      { title: '雅诗兰黛持妆粉底液产品页', url: 'https://www.esteelauder.com.cn/products/double-wear', content: 'Double Wear 持妆粉底液产品信息。' },
+      { title: '雅诗兰黛护肤产品页', url: 'https://www.esteelauder.com.cn/skincare', content: '雅诗兰黛精华与面霜产品信息。' },
+    ], product, '雅诗兰黛持妆粉底液最近改版了吗', ['bebd.bevol.com', 'esteelauder.com.cn'])
+    expect(results).toHaveLength(1)
+    expect(results[0]).toMatchObject({ evidenceKind: 'current_product_page', url: 'https://www.esteelauder.com.cn/products/double-wear' })
+  })
+  it('resolves named out-of-catalog products and limits research to Bevol and the matching brand site', () => {
+    expect(productResearch.resolveProductResearchTarget('Dior Forever 粉底液现在多少钱', [])).toMatchObject({
+      brand: 'dior', name: expect.stringMatching(/Forever/i), catalog: false,
+    })
+    expect(productResearch.officialResearchDomains({ brand: 'dior' }, [])).toEqual(expect.arrayContaining(['bebd.bevol.com', 'dior.cn']))
+    expect(productResearch.resolveProductResearchTarget('粉底液现在多少钱', [])).toBeNull()
+  })
+  it('rejects mismatched official-source results even when the brand is correct', () => {
+    const product = { brand: 'Dior', name: '锁妆柔润亮泽粉底液' }
+    const results = research.filterProductResearchResults([
+      { title: 'Dior 眼影新品价格', url: 'https://dior.cn/eyes', content: 'Dior 眼影价格 300元。' },
+      { title: 'Dior 锁妆柔润亮泽粉底液价格', url: 'https://dior.cn/foundation', content: 'Dior 锁妆柔润亮泽粉底液售价 690元。' },
+    ], product, 'Dior 锁妆柔润亮泽粉底液现在多少钱', ['bebd.bevol.com', 'dior.cn'])
+    expect(results.map(({ url }) => url)).toEqual(['https://dior.cn/foundation'])
   })
   it('routes explicit research without a classifier or beginner intake', async () => {
     const zhipuProvider = provider()

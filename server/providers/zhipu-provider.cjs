@@ -174,15 +174,20 @@ function createZhipuProvider({
     },
 
     async search(query, options = {}) {
+      const domains = Array.isArray(options.domains) ? options.domains
+        .map((domain) => String(domain || '').toLowerCase().replace(/^www\./, '').trim())
+        .filter((domain) => /^[a-z0-9.-]+$/.test(domain) && !domain.startsWith('.') && !domain.endsWith('.'))
+        .slice(0, 8) : []
       const data = await request('/api/paas/v4/web_search', {
         search_query: String(query || '').trim().slice(0, 70),
-        search_engine: searchEngine,
+        search_engine: options.searchEngine || searchEngine,
         // The assistant router has already decided this is a current-fact query.
         // Skip a second intent gate so explicit weather/news requests are searched.
         search_intent: false,
         count: options.count || 5,
         search_recency_filter: options.recency || 'noLimit',
         content_size: options.contentSize || 'medium',
+        ...(domains.length ? { search_domain_filter: domains.join(',') } : {}),
       }, searchResponseSchema, options)
 
       const seen = new Set()
@@ -208,6 +213,7 @@ function createZhipuProvider({
       }
       return results
     },
+    searchEngineName: searchEngine,
   }
 }
 

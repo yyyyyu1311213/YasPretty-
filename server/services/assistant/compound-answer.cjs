@@ -3,8 +3,21 @@ const { buildDialogueDecision } = require('./dialogue-decision.cjs')
 
 function requestBudget(reserveSafety = false) { return { knowledgeChars: reserveSafety ? 6200 : 7200, knowledgeEntries: reserveSafety ? 7 : 8 } }
 
+function summarizeAnswerMode(results) {
+  const modes = new Set(results.map((result) => result.answerMode))
+  if (results.some((result) => result.usedWebSearch || result.answerMode === 'search'
+    || result.coverage?.some((item) => ['search_failed', 'no_sources', 'sources_rejected', 'source_conflict'].includes(item.retrievalStatus)))) return 'search'
+  if (modes.size === 1) return results[0]?.answerMode || 'clarification'
+  if (results.some((result) => result.answerMode === 'weather' || result.sources.some((source) => source.kind === 'weather'))) return 'weather'
+  if (modes.has('model')) return 'model'
+  if (modes.has('knowledge')) return 'knowledge'
+  if (modes.has('clarification')) return 'clarification'
+  return 'local'
+}
+
 function combineAnswers(results, deferred = []) {
   const sources = [], keys = new Map(), evidence = new Map()
+  const answerMode = summarizeAnswerMode(results)
   const sectionLimit = Math.floor(14000 / results.length)
   // Reject a whole oversized section; never cut a sentence or silently mark it completed.
   results = results.map((result) => result.answer.length <= sectionLimit ? result : {
@@ -33,7 +46,8 @@ function combineAnswers(results, deferred = []) {
   const coverage = results.flatMap((result) => result.coverage)
   if (deferred.length) {
     const question = deferred.join('；')
-    coverage.push({ question, intent: 'clarification', status: 'unavailable', knowledgeIds: [], productIds: [], missing: ['一次最多处理6个问题，剩下的请分开问。'] })
+    coverage.push({ question, intent: 'clarification', status: 'unavailable', knowledgeIds: [], productIds: [], missing: ['一次最多处理6个问题，剩下的请分开问。'],
+      answerMode: 'clarification', usedWebSearch: false, retrievalStatus: 'not_requested', sourceCount: 0, sources: [] })
     sections.push(`下面这项请单独问，我再认真处理：${question}\n一次最多处理 6 个问题，剩下的请分开问。` )
   }
   const incomplete = coverage.filter((item) => item.status !== 'answered')
@@ -45,11 +59,13 @@ function combineAnswers(results, deferred = []) {
     if (additions.length) sections.push(`有一项我还不能确认：\n${additions.join('\n')}`)
   }
   const answer = sections.join('\n\n')
+  const attemptedWebSearch = results.some((result) => result.usedWebSearch || result.answerMode === 'search'
+    || result.coverage?.some((item) => ['search_failed', 'no_sources', 'sources_rejected', 'source_conflict'].includes(item.retrievalStatus)))
   return assistantResponseSchema.parse({
-    answer, intent: 'compound', answerMode: results.every((r) => r.answerMode === 'knowledge') ? 'knowledge' : 'local',
-    sources, usedWebSearch: results.some((r) => r.usedWebSearch), model: null, coverage, knowledgeEvidence: [...evidence.values()],
+    answer, intent: 'compound', answerMode,
+    sources, usedWebSearch: attemptedWebSearch, model: null, coverage, knowledgeEvidence: [...evidence.values()],
     dialogueDecision: buildDialogueDecision({ query: results.map((result) => result.coverage[0]?.question).join('；'),
-      intent: 'compound', answerMode: 'local', sources, evidence: {} }),
+      intent: 'compound', answerMode, sources, evidence: {} }),
   })
 }
 
@@ -58,4 +74,4 @@ function answerAlreadyContains(sections, text) {
   return body.includes(text)
 }
 
-module.exports = { requestBudget, combineAnswers }
+module.exports = { requestBudget, combineAnswers, summarizeAnswerMode }

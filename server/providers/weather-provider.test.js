@@ -58,6 +58,15 @@ describe('Open-Meteo weather provider', () => {
     expect(env).toEqual({ HTTPS_PROXY: 'http://system-proxy:7890', HTTP_PROXY: 'http://system-proxy:7890' })
   })
 
+  it('does not promote a Windows system proxy to the global provider configuration', () => {
+    const env = {}
+    const setProxyFromEnv = vi.fn()
+    expect(configureProxy('', { env, platform: 'win32', systemProxy: 'http://system-proxy:7890', useSystemProxy: false, setProxyFromEnv }))
+      .toBe('')
+    expect(env).toEqual({})
+    expect(setProxyFromEnv).toHaveBeenCalledOnce()
+  })
+
   it('keeps direct access when no proxy is configured', () => {
     const env = {}
     const setProxyFromEnv = vi.fn()

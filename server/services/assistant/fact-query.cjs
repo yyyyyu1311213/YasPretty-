@@ -1,4 +1,5 @@
 const { productNameVariants } = require('./product-resolver.cjs')
+const { isProductResearchRequired } = require('./product-research-policy.cjs')
 
 const fieldPatterns = {
   specification: /规格|容量|多少(?:克|毫升)|\d+\s*(?:g|ml|克|毫升)/i,
@@ -13,6 +14,7 @@ const fieldPatterns = {
   ingredients: /成分|配方/,
   promotion: /促销|优惠|折扣|活动/,
   launch: /上市|发售|新品/,
+  versionChange: /改版|改款|换代|版本(?:更新|变化|升级)?|新版|旧版|新旧版本|配方(?:变化|更新|升级|改了)|换配方|包装(?:更新|变化|升级)|升级版/,
   reviews: /口碑|测评|销量|排行/,
   purchaseLink: /哪里买|购买链接|商品链接|官网/,
   shelfLife: /保质期|有效期/,
@@ -33,7 +35,8 @@ function factQuery(query, products) {
   if (fields.includes('netContent') && !fields.includes('specification')) fields.unshift('specification')
   const overview = fields.length === 0
   return { fields: overview ? ['category', 'skins', 'finish', 'coverage', 'cautions'] : fields,
-    overview, online: fields.some((field) => ['price', 'ingredients', 'promotion', 'launch', 'reviews', 'purchaseLink'].includes(field)) || /最新|最近|目前|今年|20\d{2}/.test(question),
+    overview, online: isProductResearchRequired({ query, intent: 'product_fact', productMatched: products.length > 0 })
+      || fields.some((field) => ['price', 'ingredients', 'promotion', 'launch', 'reviews', 'purchaseLink', 'versionChange'].includes(field)) || /最新|最近|目前|今年|20\d{2}/.test(question),
     sku: question.match(/(?:SKU|货号|商品编号)\s*[:：]?\s*([a-z0-9-]+)/i)?.[1] || null,
     quantity: question.match(/\d+(?:\.\d+)?\s*(?:g|ml|克|毫升)/i)?.[0] || null,
     advice: /便携|方便携带|放包|补妆/.test(question) }

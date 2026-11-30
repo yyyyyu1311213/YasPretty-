@@ -57,8 +57,8 @@ for (const name of ['plan', 'lesson']) {
   definitions[name].sources = (result) => result.sources || (result.knowledgeEvidence || []).flatMap((item) => item.sources)
 }
 
-function bindProvider(scope, provider) {
-  return { configured: Boolean(provider?.configured), modelName: provider?.modelName,
+function bindProvider(scope, provider, { onSearchAttempt } = {}) {
+  return { configured: Boolean(provider?.configured), modelName: provider?.modelName, searchEngineName: provider?.searchEngineName,
     chat: (messages, options = {}) => scope.run('model', definitions.model, messages,
       async (control) => {
         const result = await provider.chat(messages, { ...options, ...control, maxAttempts: options.maxAttempts || 2, includeMetadata: true })
@@ -70,7 +70,23 @@ function bindProvider(scope, provider) {
         return result?.text
       }, { managedAttempts: provider?.executionControls === true, timeoutMs: options.timeoutMs || 20000 }),
     search: (query, options = {}) => scope.run('search', definitions.search, query,
-      (control) => provider.search(query, { ...options, ...control }), { managedAttempts: provider?.executionControls === true, timeoutMs: 12000 }),
+      (control) => {
+        const markAttempt = () => {
+          ;(options.onAttempt || onSearchAttempt)?.()
+        }
+        if (provider?.executionControls === true) {
+          return provider.search(query, {
+            ...options,
+            ...control,
+            beforeAttempt: () => {
+              control.beforeAttempt?.()
+              markAttempt()
+            },
+          })
+        }
+        markAttempt()
+        return provider.search(query, { ...options, ...control })
+      }, { managedAttempts: provider?.executionControls === true, timeoutMs: 12000 }),
   }
 }
 module.exports = { definitions, bindProvider, sourceKey }

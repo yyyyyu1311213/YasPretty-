@@ -2,12 +2,25 @@ const normalize = (text) => String(text || '').normalize('NFKD').replace(/\p{M}/
 const withoutCategory = (text) => text.replace(/粉底液|遮瑕液|遮瑕蜜|气垫|散粉/g, '')
 // Search vocabulary only: these names do not change catalog identities or facts.
 const brandNames = [['lancome', '兰蔻'], ['dior', '迪奥'], ['esteelauder', '雅诗兰黛']]
+const productAliases = {
+  'estee-lauder-double-wear': ['dw', 'double wear', 'doublewear', '雅诗兰黛dw', '雅诗兰黛 double wear', '雅诗兰黛double wear'],
+}
 function brandAliases(brand) {
   const name = normalize(brand)
   const aliases = brandNames.find((group) => group.includes(name) || normalize(group.join('')) === name)
   return [...new Set([name, ...(aliases || [])])].filter(Boolean)
 }
 const mentionsBrand = (text, product) => brandAliases(product.brand).some((alias) => normalize(text).includes(alias))
+function productAliasMatches(text, product) {
+  const aliases = productAliases[product.id] || []
+  const normalizedText = normalize(text)
+  return aliases.some((alias) => {
+    const normalizedAlias = normalize(alias)
+    // DW is only meaningful with the controlled Estée Lauder brand context.
+    if (normalizedAlias === 'dw') return mentionsBrand(text, product) && normalizedText.includes(normalizedAlias)
+    return normalizedText.includes(normalizedAlias)
+  })
+}
 
 function productNameVariants(product) {
   const name = String(product.name || '')
@@ -105,11 +118,13 @@ function namedProducts(query, products) {
       const shortAlias = version && (!statedVersion || normalize(version).includes(normalize(statedVersion)))
         ? aliases.find((alias) => compact.includes(alias)) : null
       const variant = variants.find((value) => value && text.includes(value) && (branded || !genericName.test(value)))
+      const alias = productAliasMatches(text, product) && (branded || !productAliases[product.id]?.some((value) => normalize(value) === 'dw'))
       const stem = variants.map(withoutCategory).find((value) => value.length > 2 && compact.includes(value))
+      const matchedAlias = alias ? productAliases[product.id].map(normalize).find((value) => text.includes(value)) : null
       const index = variant ? withoutCategory(text.slice(0, text.indexOf(variant))).length
-        : stem ? compact.indexOf(stem) : shortAlias ? compact.indexOf(shortAlias) : -1
+        : stem ? compact.indexOf(stem) : shortAlias ? compact.indexOf(shortAlias) : matchedAlias ? text.indexOf(matchedAlias) : -1
       if (index < 0 || (!branded && genericName.test(name))) return []
-      return [{ product, index: clauseOffset + index, clauseOffset, matched: variant || stem || shortAlias }]
+      return [{ product, index: clauseOffset + index, clauseOffset, matched: variant || stem || shortAlias || matchedAlias }]
     })
   })
   // A short name embedded in a longer version name is not a second product.
@@ -140,4 +155,4 @@ function resolveProducts(query, products, messages = []) {
   return resolveRecentChoice(String(query).trim(), products, messages)
 }
 
-module.exports = { namedProducts, productNameVariants, productContext, resolveProducts, referencePattern, questionForSelection }
+module.exports = { namedProducts, productNameVariants, productContext, resolveProducts, referencePattern, questionForSelection, productAliasMatches, brandAliases }

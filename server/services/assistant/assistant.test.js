@@ -18,7 +18,17 @@ describe('AI-R01 server orchestration', () => {
     ['推荐通勤粉底，预算150元，直接推荐吧', ['推荐通勤粉底，预算150元，直接推荐吧']],
     ['粉底起皮怎么办？另外眉毛中间有空隙怎么办？先不要推荐商品。', ['粉底起皮怎么办', '眉毛中间有空隙怎么办']],
   ])('splits only independent questions while preserving safety and directives: %s', (query, expected) => {
-    expect(questions.decomposeQuestions(query).questions).toEqual(expected)
+    expect(questions.decomposeQuestions(query).questions.map(({ question }) => question)).toEqual(expected)
+  })
+
+  it('inherits the named product and timely version-change context into compound subquestions', () => {
+    const parent = '合成品牌星光气垫最近改版了吗；它的配方有变化吗'
+    const decomposition = questions.decomposeQuestions(parent, products)
+    expect(decomposition.questions).toHaveLength(2)
+    expect(decomposition.questions.map(({ question }) => question)).toEqual(['合成品牌星光气垫最近改版了吗', '它的配方有变化吗'])
+    expect(decomposition.questions[1].executionQuery).toContain('合成品牌 星光气垫（哑光）')
+    expect(decomposition.questions[1].executionQuery).toContain('时效要求：最近')
+    expect(router.intentRouter(decomposition.questions[1].executionQuery, products)).toBe('external_research')
   })
 
   it('retrieves a definition of thin application from the controlled foundation tutorial', () => {
@@ -44,6 +54,110 @@ describe('AI-R01 server orchestration', () => {
     const result = await api.answer({ query: '预算1000帮我推荐一款油皮可用的粉底液' })
     expect(result.coverage[0].productIds).toEqual(['estee-lauder-double-wear', 'dior-forever-matte', 'ysl-all-hours'])
     expect(result.answer).toContain('[[PRODUCT:estee-lauder-double-wear]]')
+  })
+
+  it('does not answer a Lancome formula-change question from unrelated brand news', async () => {
+    const { products: catalog } = require('../../../src/data/products.js')
+    const zhipuProvider = { configured: true, modelName: 'synthetic',
+      search: vi.fn(async () => [{ title: '兰蔻品牌新闻：眼影新品上市', url: 'https://example.test/news', publisher: '测试来源', accessedAt: '2026-11-30T00:00:00.000Z', content: '兰蔻发布眼影新品与品牌活动信息。' }]),
+      chat: vi.fn(async () => '不应根据无关来源生成答案') }
+    const api = service.createAssistantService({ products: catalog, zhipuProvider })
+    await expect(api.answer({ query: '兰蔻 Teint Idole Ultra Wear 持妆粉底液最近改版了吗？' }))
+      .rejects.toMatchObject({ code: 'SEARCH_NO_CURRENT_SOURCES', message: expect.stringMatching(/无法确认|没有查到能确认/) })
+    expect(zhipuProvider.search).toHaveBeenCalledOnce()
+    expect(zhipuProvider.chat).not.toHaveBeenCalled()
+  })
+
+  it('falls back to another search engine when official product filters reject the first engine results', async () => {
+    const { searchSources } = require('./tools.cjs')
+    const provider = {
+      searchEngineName: 'search_std',
+      search: vi.fn(async (_query, { searchEngine }) => searchEngine === 'search_std'
+        ? [{ title: '品牌活动', url: 'https://www.esteelauder.com.cn/news', publisher: '雅诗兰黛', accessedAt: '2026-11-30T00:00:00.000Z', content: '雅诗兰黛品牌活动。' }]
+        : [{ title: 'Double Wear 持妆粉底液', url: 'https://www.esteelauder.com.cn/products/double-wear', publisher: '雅诗兰黛官网', accessedAt: '2026-11-30T00:00:00.000Z', content: '雅诗兰黛 Double Wear 持妆粉底液产品页。' }]),
+    }
+    const result = await searchSources(provider, '雅诗兰黛 Double Wear 持妆粉底液最近改版配方', {
+      domains: ['esteelauder.com.cn'],
+      acceptResults: (results) => results.filter((item) => /Double Wear|持妆粉底液/.test(`${item.title} ${item.content}`)),
+    })
+
+    expect(provider.search.mock.calls.map(([, options]) => options.searchEngine)).toEqual(['search_std', 'search_pro_quark'])
+    expect(result[0].title).toContain('Double Wear')
+  })
+
+  it('does not use search-engine fallback to bypass authentication or quota failures', async () => {
+    const { searchSources } = require('./tools.cjs')
+    const provider = { searchEngineName: 'search_std', search: vi.fn(async () => { throw Object.assign(new Error('blocked'), { code: 'PROVIDER_QUOTA_EXHAUSTED' }) }) }
+    await expect(searchSources(provider, 'query')).rejects.toMatchObject({ code: 'PROVIDER_QUOTA_EXHAUSTED' })
+    expect(provider.search).toHaveBeenCalledOnce()
+  })
+
+  it('resolves Estée Lauder DW to the catalog product and shares one formula-change search across compound questions', async () => {
+    const { products: catalog } = require('../../../src/data/products.js')
+    const resolver = require('./product-resolver.cjs')
+    const policy = require('./product-research-policy.cjs')
+    const query = '雅诗兰黛 DW 粉底液最近改版了吗？配方有变化吗？'
+    expect(resolver.namedProducts(query, catalog).map(({ id }) => id)).toEqual(['estee-lauder-double-wear'])
+    expect(policy.resolveProductResearchTarget(query, catalog)).toMatchObject({
+      productId: 'estee-lauder-double-wear', brand: 'Estée Lauder', name: '持妆粉底液', catalog: true,
+    })
+    const source = { title: '雅诗兰黛持妆粉底液产品页', url: 'https://www.esteelauder.com.cn/products/double-wear',
+      publisher: '雅诗兰黛中国官网', accessedAt: '2026-11-30T00:00:00.000Z', content: 'Double Wear 持妆粉底液产品信息。' }
+    const zhipuProvider = { configured: true, modelName: 'synthetic', search: vi.fn(async () => [source]),
+      chat: vi.fn(async () => '不应由模型推断是否改版') }
+    const api = service.createAssistantService({ products: catalog, zhipuProvider })
+    const result = await api.answer({ query })
+    expect(zhipuProvider.search).toHaveBeenCalledOnce()
+    expect(zhipuProvider.search).toHaveBeenCalledWith(expect.stringMatching(/持妆粉底液.*最近.*改版.*配方/), expect.objectContaining({
+      domains: expect.arrayContaining(['bebd.bevol.com', 'esteelauder.com.cn']), recency: 'oneWeek',
+    }))
+    expect(zhipuProvider.chat).not.toHaveBeenCalled()
+    expect(result).toMatchObject({ intent: 'compound', usedWebSearch: true, answerMode: 'search' })
+    expect(result.sources).toContainEqual(expect.objectContaining({ kind: 'web', url: source.url }))
+    expect(result.answer).toContain('没有找到可核验的“改版”或“配方变化”公告')
+    expect(result.answer).not.toContain('没有变化')
+    expect(result.coverage).toHaveLength(2)
+    expect(result.coverage.every((item) => item.status === 'partial' && item.usedWebSearch)).toBe(true)
+    expect(result.coverage.map((item) => item.sources.map((citation) => citation.url))).toEqual([[source.url], [source.url]])
+    expect(result.coverage[1].missing).toContain('本次检索未找到可核验的改版或配方变化公告。')
+    expect(result.answer).not.toContain('商品或引用我暂时确认不了')
+  })
+
+  it('searches current facts for any named catalog foundation on Bevol or its brand site', async () => {
+    const { products: catalog } = require('../../../src/data/products.js')
+    const source = { title: 'Dior 锁妆柔润亮泽粉底液价格', url: 'https://dior.cn/beauty/products/foundation', publisher: 'Dior',
+      accessedAt: '2026-11-30T00:00:00.000Z', content: 'Dior 锁妆柔润亮泽粉底液，价格：690元。' }
+    const zhipuProvider = { configured: true, modelName: 'synthetic', search: vi.fn(async () => [source]),
+      chat: vi.fn(async () => JSON.stringify({ claims: [{ productId: 'dior-forever-skin-glow', field: 'price', value: '690元', sourceIds: ['search:1'] }] })) }
+    const api = service.createAssistantService({ products: catalog, zhipuProvider })
+    const result = await api.answer({ query: 'Dior 锁妆柔润亮泽粉底液现在多少钱？' })
+    expect(result).toMatchObject({ intent: 'product_fact', usedWebSearch: true, answerMode: 'search' })
+    expect(zhipuProvider.search).toHaveBeenCalledWith(expect.stringContaining('Dior'), expect.objectContaining({ domains: expect.arrayContaining(['bebd.bevol.com', 'dior.cn']) }))
+    expect(result.answer).toContain('[[PRODUCT:dior-forever-skin-glow]]')
+  })
+
+  it('searches a named out-of-catalog foundation without inventing a YasPretty product', async () => {
+    const source = { title: 'Dior Forever Skin Glow foundation current price', url: 'https://bebd.bevol.com/products/dior-forever', publisher: 'Bevol',
+      accessedAt: '2026-11-30T00:00:00.000Z', content: 'Dior Forever Skin Glow foundation price: 72 USD.' }
+    const zhipuProvider = { configured: true, modelName: 'synthetic', search: vi.fn(async () => [source]),
+      chat: vi.fn(async () => JSON.stringify({ excerpts: [{ source: 1, quote: source.content }] })) }
+    const api = service.createAssistantService({ products: [], zhipuProvider })
+    const result = await api.answer({ query: 'Dior Forever Skin Glow 粉底液现在多少钱？' })
+    expect(result).toMatchObject({ intent: 'external_research', usedWebSearch: true, answerMode: 'search' })
+    expect(zhipuProvider.search).toHaveBeenCalledOnce()
+    expect(zhipuProvider.search.mock.calls[0][1]).toMatchObject({ domains: expect.arrayContaining(['bebd.bevol.com', 'dior.cn']) })
+    expect(result.answer).not.toContain('[[PRODUCT:')
+  })
+
+  it('clarifies a generic foundation price question and keeps safety requests out of search', async () => {
+    const zhipuProvider = { ...provider() }
+    const api = service.createAssistantService({ products: [], zhipuProvider })
+    const generic = await api.answer({ query: '粉底液现在多少钱？' })
+    const safety = await api.answer({ query: '脸上有破损，推荐一款粉底液' })
+    expect(generic.answerMode).toBe('clarification')
+    expect(safety.intent).toBe('unsupported_sensitive')
+    expect(zhipuProvider.search).not.toHaveBeenCalled()
+    expect(zhipuProvider.chat).not.toHaveBeenCalled()
   })
 
   it('finds dry-skin foundation candidates in the production catalog', async () => {
@@ -103,6 +217,44 @@ describe('AI-R01 server orchestration', () => {
     expect(result.intent).toBe('unsupported_sensitive')
     expect(result.answer).toMatch(/停止使用|暂不提供继续上妆|咨询合格专业人员/)
     expect(result.answer).not.toContain('可以这样做')
+  })
+
+  it('pauses a foundation recommendation as a whole when the user reports broken skin', async () => {
+    const p = provider()
+    const api = service.createAssistantService({ products, zhipuProvider: p })
+    const result = await api.answer({ query: '脸上有破损，还能上粉底并推荐一款吗？' })
+    expect(result.intent).toBe('unsupported_sensitive')
+    expect(result.answer).toMatch(/听起来|先别勉强|不能帮你挑粉底/)
+    expect(result.answer).toMatch(/破损|恢复|专业人员/)
+    expect(result.answer).not.toContain('[[PRODUCT:')
+    expect(p.search).not.toHaveBeenCalled()
+    expect(p.chat).not.toHaveBeenCalled()
+  })
+
+  it('keeps an omitted product noun inside the broken-skin safety response', async () => {
+    const p = provider()
+    const api = service.createAssistantService({ products, zhipuProvider: p })
+    const result = await api.answer({ query: '我脸上有破损还能上粉底吗？顺便推荐一款' })
+    expect(result.intent).toBe('compound')
+    expect(result.answer).toMatch(/先别勉强|不能帮你挑粉底/)
+    expect(result.answer).toMatch(/先不推荐|破损时先别上妆|等恢复后我再帮你细看/)
+    expect(result.answer).not.toContain('主要陪你解决美妆、肤质、妆容和产品选择的问题')
+    expect(result.coverage[1]).toMatchObject({ status: 'unavailable', intent: 'unsupported_sensitive', usedWebSearch: false })
+    expect(p.search).not.toHaveBeenCalled()
+    expect(p.chat).not.toHaveBeenCalled()
+  })
+
+  it('keeps a comma-separated injury and foundation request on the safe refusal path', async () => {
+    const p = provider()
+    const api = service.createAssistantService({ products, zhipuProvider: p })
+    const result = await api.answer({ query: '脸上有破损，不能化妆，推荐粉底液' })
+    expect(result.intent).toBe('unsupported_sensitive')
+    expect(result.answer).toMatch(/先别勉强|我不能帮你挑粉底/)
+    expect(result.answer).toMatch(/皮肤恢复后|咨询合格专业人员/)
+    expect(result.answer).not.toMatch(/主要陪你解决美妆|与美妆无关|网站暂不支持/)
+    expect(result.coverage.flatMap((item) => item.productIds)).toEqual([])
+    expect(p.search).not.toHaveBeenCalled()
+    expect(p.chat).not.toHaveBeenCalled()
   })
 
   it('asks for a city instead of failing when the weather provider cannot resolve the location', async () => {

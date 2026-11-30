@@ -66,7 +66,7 @@
  * @property {'model' | 'knowledge' | 'search' | 'weather' | 'clarification' | 'local'} answerMode
  * @property {string} [intent] 服务端判定的本次意图，不写入本地存储。
  * @property {string | null} model 非模型回答或无模型名时为 null，不是 UI 处理后的 ''。
- * @property {Array<{question: string, intent: string, status: 'answered'|'partial'|'unavailable'|'clarification', knowledgeIds: string[], productIds: string[], missing: string[]}>} [coverage] 当前响应的逐项覆盖及缺口，不发送到历史请求。
+ * @property {Array<{question: string, intent: string, status: 'answered'|'partial'|'unavailable'|'clarification', knowledgeIds: string[], productIds: string[], missing: string[], answerMode?: 'model'|'knowledge'|'search'|'weather'|'clarification'|'local', usedWebSearch?: boolean, retrievalStatus?: 'not_requested'|'not_configured'|'searched'|'source_verified'|'source_excerpt_fallback'|'no_sources'|'sources_rejected'|'search_failed'|'source_conflict'|'budget_exceeded', sourceCount?: number, sources?: AssistantSource[]}>} [coverage] 当前响应的逐项覆盖、检索状态和来源，不发送到历史请求。
  * @property {import('./makeupPlan.js').KnowledgeEvidence[]} [knowledgeEvidence] 通用知识的版本、复核日期、适用条件与来源，不证明具体产品事实。
  * @property {GuidedQuestion} [guidedQuestion] 有界的聊天点选问题；肤质观察含路线最多五轮，网络失败时复用同一纯规则。
  * @property {BeginnerContext} [beginnerContext] 用于建议后的下一步追问，切换话题不沿用。

@@ -38,4 +38,48 @@ function filterResearchResults(results, request) {
   })
 }
 
-module.exports = { requestsWebSearch, buildResearchRequest, filterResearchResults }
+function filterProductResearchResults(results, product, query = '', allowedDomains = []) {
+  if (!product) return results
+  const { classifyProductResearchTopic, topicEvidenceMatches, isAllowedOfficialSource } = require('./product-research-policy.cjs')
+  const { brandAliases } = require('./product-resolver.cjs')
+  const searchable = (result) => `${result.title || ''} ${result.content || ''} ${result.url || ''}`
+    .normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase()
+  const brandTerms = brandAliases(product.brand)
+    .filter(Boolean).map((term) => term.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase())
+  const modelTerms = String(product.name || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase()
+    .match(/[a-z0-9]{3,}/g) || []
+  const distinctiveTerms = modelTerms.filter((term) => !['ultra', 'wear', 'foundation', 'liquid'].includes(term))
+  const chineseNameTerms = String(product.name || '').match(/[\u4e00-\u9fff]{2,}/g) || []
+  const chineseProductName = chineseNameTerms.find((term) => term.length >= 4)
+  const identity = String(product.name || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase()
+    .replace(/[\s（）()「」·'’\-]/g, '')
+  if (!brandTerms.length && !identity) return []
+  const asksAboutChange = /改版|改款|换代|版本|新版|旧版|新旧|配方|成分变化|升级版/.test(String(query || ''))
+  const topic = classifyProductResearchTopic(query)
+  return results.flatMap((result) => {
+    if (Array.isArray(allowedDomains) && allowedDomains.length && !isAllowedOfficialSource(result.url, allowedDomains)) return []
+    const text = searchable(result)
+    const normalizedText = text.replace(/[\s（）()「」·'’\-]/g, '')
+    const identifiesModel = identity && !distinctiveTerms.length && !chineseProductName
+      ? normalizedText.includes(identity)
+      : distinctiveTerms.length
+      ? distinctiveTerms.every((term) => text.includes(term)) || Boolean(chineseProductName && text.includes(chineseProductName))
+      : text.includes(chineseProductName)
+    const identifiesBrand = brandTerms.length ? brandTerms.some((term) => text.includes(term)) : identifiesModel
+    if (!identifiesBrand || !identifiesModel) return []
+    const evidenceText = `${result.title || ''} ${result.content || ''}`
+    const changeEvidence = /(?:配方|成分).{0,20}(?:调整|变化|更新|升级|改变|改版)|(?:调整|变化|更新|升级|改变|改版).{0,20}(?:配方|成分)|(?:新旧|新版|旧版|新版本|旧版本).{0,12}(?:配方|成分|版本|型号)|(?:版本|型号).{0,12}(?:更新|升级|变化|改版)|reformulat(?:ed|ion)|new formula|formula change|version update/i.test(text)
+    if (topic && !topicEvidenceMatches(topic, evidenceText)) {
+      // The official current product page can establish product identity, but
+      // never establishes that a formula or version changed.
+      if (topic === 'formula_change' && asksAboutChange && isAllowedOfficialSource(result.url, allowedDomains)) return { ...result, evidenceKind: 'current_product_page' }
+      return []
+    }
+    if (!asksAboutChange) return [result]
+    if (changeEvidence) return [{ ...result, evidenceKind: 'change_evidence' }]
+    // A current product page is retained as bounded negative evidence.
+    return isAllowedOfficialSource(result.url, allowedDomains) ? [{ ...result, evidenceKind: 'current_product_page' }] : []
+  })
+}
+
+module.exports = { requestsWebSearch, buildResearchRequest, filterResearchResults, filterProductResearchResults }

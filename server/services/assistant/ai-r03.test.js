@@ -105,7 +105,7 @@ describe('AI-R03 actual API evaluation', () => {
       const result = (await ask(server, questions.join('；'))).json()
       expect(result.coverage).toHaveLength(7)
       expect(result.answer).not.toContain('尚未处理的问题')
-      expect(result.answer).toMatch(/还有|这一项内容较多/)
+      expect(result.answer).toMatch(/还有|这次回答还没有完成|这次联网查询还没有完成/)
       expect(zhipu.search.mock.calls.length).toBeLessThanOrEqual(3)
       expect(zhipu.chat.mock.calls.length).toBeLessThanOrEqual(4)
     } finally { await server.close() }

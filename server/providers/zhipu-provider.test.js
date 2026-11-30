@@ -121,4 +121,21 @@ describe('Zhipu provider', () => {
       content_size: 'high',
     })
   })
+
+  it('passes a bounded official-domain filter to web search', async () => {
+    const fetchImpl = vi.fn(async () => jsonResponse(200, { search_result: [] }))
+    const provider = createZhipuProvider({ apiKey: 'x', model: 'test', timeoutMs: 1000, fetchImpl })
+    await expect(provider.search('Dior foundation price', { domains: ['bebd.bevol.com', 'dior.cn'] })).rejects.toMatchObject({ code: 'SEARCH_EMPTY' })
+    expect(JSON.parse(fetchImpl.mock.calls[0][1].body)).toMatchObject({ search_domain_filter: 'bebd.bevol.com,dior.cn' })
+  })
+
+  it('uses a requested fallback engine and makes only one physical attempt per search', async () => {
+    const fetchImpl = vi.fn(async () => jsonResponse(502, {}))
+    const provider = createZhipuProvider({ apiKey: 'x', model: 'test', timeoutMs: 1000, fetchImpl })
+
+    await expect(provider.search('DW 粉底液改版', { searchEngine: 'search_pro_quark', maxAttempts: 1 }))
+      .rejects.toMatchObject({ code: 'PROVIDER_UNAVAILABLE' })
+    expect(fetchImpl).toHaveBeenCalledOnce()
+    expect(JSON.parse(fetchImpl.mock.calls[0][1].body).search_engine).toBe('search_pro_quark')
+  })
 })

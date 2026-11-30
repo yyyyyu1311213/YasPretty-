@@ -5,8 +5,9 @@ const { intentRouter, needsOnlineResearch, hasSkinDiscomfort, isCatalogSizeQuest
 const { resolveProducts, questionForSelection } = require('./assistant/product-resolver.cjs')
 const { extractParameters, extractGuidedParameters, planInput } = require('./assistant/parameters.cjs')
 const { selectRecommendations, searchSources } = require('./assistant/tools.cjs')
-const { buildResearchRequest, filterResearchResults } = require('./assistant/research-request.cjs')
-const { researchMessages, researchAnswer } = require('./assistant/research-answer.cjs')
+const { buildResearchRequest, filterResearchResults, filterProductResearchResults } = require('./assistant/research-request.cjs')
+const { hasProductFactQuestion, resolveProductResearchTarget, classifyProductResearchTopic, officialResearchDomains } = require('./assistant/product-research-policy.cjs')
+const { researchMessages, researchAnswer, noChangeEvidenceAnswer } = require('./assistant/research-answer.cjs')
 const { buildSystemPrompt, searchFallbackAnswer, recommendationAnswer, clarificationAnswer, planAnswer, validateAnswer, organizeCatalogAnswer } = require('./assistant/response.cjs')
 const { createProductFactsIndex } = require('../knowledge/product-facts-index.cjs')
 const { catalogSize } = require('../knowledge/product-facts-adapter.cjs')
@@ -23,13 +24,32 @@ const { SHANGHAI_TIME_ZONE, buildDialogueDecision } = require('./assistant/dialo
 const { createWeatherProvider } = require('../providers/weather-provider.cjs')
 const taskStateModule = import('../../src/features/assistant/task-state.js')
 
+const PUBLIC_RETRIEVAL_STATUSES = new Set([
+  'not_requested', 'not_configured', 'searched', 'source_verified', 'source_excerpt_fallback',
+  'no_sources', 'sources_rejected', 'search_failed', 'source_conflict',
+  'budget_exceeded',
+])
+
+function publicRetrievalStatus(status, { query, intent, usedWebSearch, sources = [] }) {
+  if (PUBLIC_RETRIEVAL_STATUSES.has(status)) return status
+  if (sources.some((source) => source.kind === 'weather')) return 'source_verified'
+  if (!needsOnlineResearch(query, intent)) return 'not_requested'
+  if (!usedWebSearch) return 'search_failed'
+  return status === 'partial' ? 'source_excerpt_fallback' : 'source_verified'
+}
+
 function isWeatherQuestion(text) {
   return /(天气|气温|温度|下雨|降雨)/.test(String(text || ''))
 }
 
 function isMakeupApplicationOrRecommendation(query, intent) {
+  // A separate brush/sponge selection question can still be answered as
+  // general beauty knowledge; it does not ask to apply product to the injured
+  // area. Keep the injury guard for base, color cosmetics, and recommendations.
+  if (intent === 'beauty_knowledge' && /(?:刷具|化妆刷|海绵|粉扑)/.test(String(query || ''))
+    && /(?:怎么|如何|怎样|选择|挑选|选)/.test(String(query || ''))) return false
   if (intent === 'makeup_plan' || intent === 'catalog_recommendation') return true
-  return /上妆|化妆|底妆|粉底|气垫|遮瑕|修容|腮红|唇妆|眼妆|眉妆|睫毛膏/.test(String(query || ''))
+  return /上妆|化妆|底妆|粉底|气垫|遮瑕|修容|腮红|唇妆|眼妆|眉妆|睫毛膏|推荐|帮(?:我)?(?:选|挑)|哪款|怎么选|想(?:买|选)/.test(String(query || ''))
 }
 
 // 美妆或产品诉求优先于天气查询：避免“天气下会不会脱妆”这类问题被天气分支劫持。
@@ -300,7 +320,8 @@ function createAssistantService({ zhipuProvider: provider, weatherProvider: prov
       const plan = createExecutionPlan({ intent, guidance: guidance?.kind, weather: weatherRequested,
         online: needsOnlineResearch(questionForSelection(query, products, messages), intent), taskState, subtask: context.subtask || 1 })
       const scope = context.execution.scope(plan, taskState)
-      const zhipuProvider = bindProvider(scope, provider)
+      const searchState = context.searchState || { attempted: false }
+      const zhipuProvider = bindProvider(scope, provider, { onSearchAttempt: () => { searchState.attempted = true } })
       let allowedProducts = []
       const lookup = (text, kind = 'beauty_knowledge', options = {}) => scope.sync('knowledge', definitions.knowledge,
         { query: text, intent: kind, maxChars: options.maxChars ?? 3200, maxEntries: options.maxEntries ?? 6 },
@@ -374,7 +395,9 @@ function createAssistantService({ zhipuProvider: provider, weatherProvider: prov
         knowledgeEvidence: evidence.knowledgeEvidence || [],
         dialogueDecision: buildDialogueDecision({ query, intent, answerMode, sources, guidance, parameters,
           evidence: { ...evidence, followupOffer }, clock }),
-        coverage: [checked.coverage],
+        coverage: [{ ...checked.coverage, answerMode, usedWebSearch,
+          retrievalStatus: publicRetrievalStatus(evidence.retrievalStatus, { query, intent, usedWebSearch, sources }),
+          sourceCount: sources.length, sources: sources.slice(0, 48) }],
           taskState: nextTaskState,
       })
       }
@@ -432,7 +455,7 @@ function createAssistantService({ zhipuProvider: provider, weatherProvider: prov
       if (plan.path === 'unsupported_sensitive') {
         const entries = lookup('新产品红肿刺痛不适', 'skin_safety').entries.slice(0, 1)
         return reply(hasSkinDiscomfort(query)
-          ? '先停止使用让你不适的产品，并咨询合格专业人员。现在有明显不适，暂不提供继续上妆或产品推荐。'
+          ? '我理解你可能是想先把破损处遮一遮，但先别勉强自己，也谢谢你先确认能不能上妆。先停止使用让你不适的产品，并咨询合格专业人员。脸上有破损时，我不能帮你挑粉底或建议用彩妆覆盖；请暂停在破损处使用彩妆，等皮肤恢复后再考虑上妆，暂不提供继续上妆或产品推荐。若破损明显、持续不适或情况加重，请尽快咨询合格专业人员。'
           : /诊断|治疗|治愈|治好|用什么药|用药|药膏|药物|过敏/.test(query)
             ? '我不能提供药物或“三天治好”的治疗方案。痘痘等皮肤问题的成因和严重程度需要合格专业人员评估；彩妆只能暂时修饰，不能治疗。若有红肿、刺痛、破损或明显不适，请停止使用相关产品并咨询专业人员。'
           : '我不能协助身份识别、敏感属性推断或披露凭据。可以继续讨论美妆手法和产品资料。', 'knowledge', knowledgeSources(entries), false, null, { knowledgeEvidence: knowledgeEvidence(entries), knowledgeIds: entries.map((entry) => entry.id) })
@@ -544,9 +567,54 @@ function createAssistantService({ zhipuProvider: provider, weatherProvider: prov
       }
       const searchRequest = buildResearchRequest(query, clock())
       if (useWebSearch && !searchRequest.query) return reply('请告诉我想搜索的主题，例如“联网搜索人工智能的定义”。', 'clarification')
-      const webResults = useWebSearch ? filterResearchResults(await searchSources(zhipuProvider, searchRequest.query, searchRequest.options), searchRequest) : []
+      const resolvedResearch = resolveProducts(query, products, messages)
+      const namedResearchTarget = hasProductFactQuestion(question) ? resolveProductResearchTarget(question, products) : null
+      const researchProduct = intent === 'external_research' || intent === 'product_fact' && useWebSearch
+        ? resolvedResearch.products.length === 1
+          ? resolvedResearch.products[0]
+          : namedResearchTarget && !namedResearchTarget.catalog
+            ? { brand: namedResearchTarget.brand, name: namedResearchTarget.name }
+            : null
+        : null
+      const researchDomains = researchProduct ? officialResearchDomains(researchProduct, products) : []
+      const researchTopic = classifyProductResearchTopic(question)
+      const normalizedResearchQuery = researchProduct && (intent === 'external_research' || intent === 'product_fact')
+        ? researchTopic === 'formula_change'
+          ? `${researchProduct.brand || ''} ${researchProduct.name || ''} 最近 改版 配方 成分`.replace(/\s+/g, ' ').trim()
+          : `${researchProduct.brand || ''} ${researchProduct.name || ''} ${searchRequest.query}`.replace(/\s+/g, ' ').trim()
+        : searchRequest.query
+      const researchKey = useWebSearch
+        ? JSON.stringify({ productId: researchProduct?.id || null, brand: researchProduct?.brand || '', name: researchProduct?.name || '', topic: researchTopic || 'general', recency: searchRequest.options.recency || 'noLimit', query: researchProduct && researchTopic === 'formula_change' ? null : normalizedResearchQuery })
+        : null
+      let webResults = []
+      if (useWebSearch) {
+        const cached = context.researchCache?.get(researchKey)
+        if (cached) {
+          webResults = cached
+          for (const result of webResults) scope.sourceKeys.add(sourceKey(result))
+        } else {
+          const searchOptions = { ...searchRequest.options, ...(researchDomains.length ? { domains: researchDomains } : {}) }
+          webResults = await searchSources(zhipuProvider, normalizedResearchQuery, {
+            ...searchOptions,
+            acceptResults: (results) => filterProductResearchResults(filterResearchResults(results, searchRequest), researchProduct, question, researchDomains),
+          })
+          context.researchCache?.set(researchKey, webResults)
+        }
+      }
       if (useWebSearch && !webResults.length) {
-        throw new AppError('SEARCH_NO_CURRENT_SOURCES', '现在没有查到目标日期的可靠来源，请稍后重试或调整日期；我不会把旧资料当作今日结果。', 502)
+        const message = searchRequest.date
+          ? '现在没有查到目标日期的可靠来源，请稍后重试或调整日期；我不会把旧资料当作今日结果。'
+          : researchProduct
+            ? `现在没有查到能确认${researchProduct.brand ? researchProduct.brand + ' ' : ''}${researchProduct.name}${classifyProductResearchTopic(question) === 'formula_change' ? '是否改版或配方变化' : '相关事实'}的可靠来源；我不会用品牌泛新闻或其他产品资料替代。`
+            : '现在没有查到足以回答该问题的可靠来源，请稍后重试或调整问题。'
+        throw new AppError('SEARCH_NO_CURRENT_SOURCES', message, 502)
+      }
+      const topic = classifyProductResearchTopic(question)
+      const hasChangeEvidence = webResults.some((result) => result.evidenceKind === 'change_evidence')
+      if (useWebSearch && researchProduct && topic === 'formula_change' && !hasChangeEvidence) {
+        const answer = noChangeEvidenceAnswer(webResults)
+        return reply(answer, 'search', webResults.map(({ title, url, publisher, accessedAt }) => ({ kind: 'web', title, url, publisher, accessedAt })), true, null,
+          { status: 'partial', missing: ['本次检索未找到可核验的改版或配方变化公告。'] })
       }
       const prompt = buildSystemPrompt(parameters.profile, [], webResults, intent)
       let answer
@@ -582,8 +650,9 @@ function createAssistantService({ zhipuProvider: provider, weatherProvider: prov
       input = { ...input, query: taskQuery, taskState: prepared.taskState, messages: prepared.messages, profile: prepared.profile }
       const budget = requestBudget(hasSkinDiscomfort(input.query))
       const acceptedConditions = {}
+      const researchCache = new Map()
       const decomposition = decomposeQuestions(input.query, products, input.messages || [])
-      const runOne = (value, context = {}) => answerOne(value, { execution, budget, acceptedConditions, originalQuery, subject: prepared.subject,
+      const runOne = (value, context = {}) => answerOne(value, { execution, budget, acceptedConditions, originalQuery, subject: prepared.subject, researchCache,
         taskQuery, suppressProducts: decomposition.suppressProducts, ...context })
       const control = (answer, question) => {
         const scope = execution.scope(createExecutionPlan({ intent: 'clarification', taskState: input.taskState }), input.taskState)
@@ -609,6 +678,12 @@ function createAssistantService({ zhipuProvider: provider, weatherProvider: prov
       if (/^(?:先不聊这个|先不说这个|暂停一下)[。！!]*$/.test(originalQuery)) return control('好的，已暂停；可以问新问题，或明确说“回到刚才的任务”。')
       const requestInput = input
       const requestIntent = intentRouter(input.query, products, input.messages || [], { taskState: input.taskState })
+      // Keep a current skin injury and a makeup/product request in one safety
+      // decision; decomposing it could otherwise route the recommendation alone.
+      const compoundMarker = /[;；\n]|另外|此外|还想|顺便|再问|并且|同时|以及/.test(String(input.query || ''))
+      if (hasSkinDiscomfort(input.query) && isMakeupApplicationOrRecommendation(input.query, requestIntent) && !compoundMarker) {
+        return runOne(requestInput, { skinDiscomfort: true, skipSkinGuidance: true })
+      }
       // Sensitive requests stay intact so a benign-looking clause cannot be
       // split out and answered as a recommendation beside a medical request.
       if ((decomposition.questions.length > 1 || decomposition.deferred.length)
@@ -616,19 +691,23 @@ function createAssistantService({ zhipuProvider: provider, weatherProvider: prov
         const results = []
         let messages = input.messages || []
         const safetyPause = hasSkinDiscomfort(originalQuery)
-        for (const query of decomposition.questions) {
-          const subtaskIntent = intentRouter(query, products, messages)
+        for (const task of decomposition.questions) {
+          const { question: query, executionQuery } = task
+          const subtaskIntent = intentRouter(executionQuery, products, messages)
           if (safetyPause && !hasSkinDiscomfort(query) && isMakeupApplicationOrRecommendation(query, subtaskIntent)) {
-            const missing = '这一项先缓一缓：皮肤有破损时先别上妆，等恢复后我再帮你细看。'
+            const missing = '我知道你可能只是想先把状态遮住，但这一项我先不推荐：皮肤有破损时先别上妆，等恢复后我再帮你细看。'
             results.push({ answer: missing, answerMode: 'clarification', sources: [], usedWebSearch: false, model: null,
-              coverage: [{ question: query, intent: subtaskIntent, status: 'unavailable', knowledgeIds: [], productIds: [], missing: [missing] }], knowledgeEvidence: [] })
+              coverage: [{ question: query, intent: 'unsupported_sensitive', status: 'unavailable', knowledgeIds: [], productIds: [], missing: [missing],
+                answerMode: 'clarification', usedWebSearch: false, retrievalStatus: 'not_requested', sourceCount: 0, sources: [] }], knowledgeEvidence: [] })
             continue
           }
+          const searchState = { attempted: false }
           try {
-            const result = await runOne({ ...requestInput, query, messages }, {
+            const result = await runOne({ ...requestInput, query: executionQuery, messages }, {
               subtask: results.length + 1, skinDiscomfort: safetyPause,
-              skipSkinGuidance: true, suppressProducts: decomposition.suppressProducts,
+              skipSkinGuidance: true, suppressProducts: decomposition.suppressProducts, searchState,
             })
+            result.coverage = result.coverage.map((item) => ({ ...item, question: query }))
             results.push(result)
             const ids = result.coverage[0].productIds
             messages = [...(input.messages || []), { role: 'assistant', content: result.answer.slice(0, 4000), productIds: ids.slice(0, 3) }].slice(-8)
@@ -636,11 +715,21 @@ function createAssistantService({ zhipuProvider: provider, weatherProvider: prov
             if (error.code === 'EXECUTION_CANCELLED') throw error
             execution.failure(results.length + 1, error)
             const intent = subtaskIntent
-            const missing = error.code === 'EXECUTION_BUDGET_EXCEEDED' ? '这一项内容较多，请单独问我，我再认真展开。'
-              : error.code === 'EXECUTION_TIMEOUT' ? '这一项处理超时了，请稍后单独再试。'
-                : '这一项暂时没查到足够依据，我还不能确认；可以稍后单独再试。'
-            results.push({ answer: missing, answerMode: 'clarification', sources: [], usedWebSearch: false, model: null,
-              coverage: [{ question: query, intent, status: 'unavailable', knowledgeIds: [], productIds: [], missing: [missing] }], knowledgeEvidence: [] })
+            const usedWebSearch = searchState.attempted
+            const missing = error.code === 'SEARCH_NO_CURRENT_SOURCES' ? error.message
+              : error.code === 'EXECUTION_BUDGET_EXCEEDED' ? usedWebSearch
+                ? '这次联网查询还没有完成，我暂时无法核实这一项；请稍后重试。'
+                : '这次回答还没有完成，我暂时无法确认这一项；请稍后重试或单独提问。'
+              : error.code === 'EXECUTION_TIMEOUT' ? '这次查询响应时间较长，我暂时无法完成核实；请稍后重试。'
+                : '这一项暂时没有找到足够依据，我还不能确认；请稍后重试。'
+            const answerMode = usedWebSearch ? 'search' : 'clarification'
+            const retrievalStatus = error.code === 'SEARCH_EMPTY' || error.code === 'SEARCH_NO_CURRENT_SOURCES' ? 'no_sources'
+              : error.code === 'PROVIDER_NOT_CONFIGURED' ? 'not_configured'
+                : error.code === 'EXECUTION_BUDGET_EXCEEDED' ? 'budget_exceeded'
+                : usedWebSearch ? 'search_failed' : 'not_requested'
+            results.push({ answer: missing, answerMode, sources: [], usedWebSearch, model: null,
+              coverage: [{ question: query, intent, status: 'unavailable', knowledgeIds: [], productIds: [], missing: [missing],
+                answerMode, usedWebSearch, retrievalStatus, sourceCount: 0, sources: [] }], knowledgeEvidence: [] })
           }
         }
         const combined = combineAnswers(results, decomposition.deferred)

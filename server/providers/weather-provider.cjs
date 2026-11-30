@@ -15,9 +15,9 @@ function systemProxyUrl() {
   } catch { return '' }
 }
 
-function configureProxy(proxyUrl = '', { env = process.env, platform = process.platform, systemProxy = systemProxyUrl(), setProxyFromEnv } = {}) {
+function configureProxy(proxyUrl = '', { env = process.env, platform = process.platform, systemProxy = systemProxyUrl(), useSystemProxy = true, setProxyFromEnv } = {}) {
   try {
-    const configured = proxyUrl || env.HTTPS_PROXY || env.HTTP_PROXY || (platform === 'win32' ? systemProxy : '')
+    const configured = proxyUrl || env.HTTPS_PROXY || env.HTTP_PROXY || (useSystemProxy && platform === 'win32' ? systemProxy : '')
     if (configured) {
       if (proxyUrl) {
         env.HTTPS_PROXY = configured
@@ -117,7 +117,11 @@ function createWeatherProvider({
   waitImpl = (ms) => new Promise((resolve) => setTimeout(resolve, ms)),
   proxyUrl = process.env.WEATHER_PROXY_URL || '',
 } = {}) {
-  configureProxy(proxyUrl)
+  // Do not promote the Windows system proxy to Node's global dispatcher here.
+  // That would also route unrelated providers (for example Zhipu web search)
+  // through a stale local proxy. Weather can still opt in via WEATHER_PROXY_URL
+  // or explicit HTTP(S)_PROXY environment variables.
+  configureProxy(proxyUrl, { useSystemProxy: false })
   const geocodeCache = new Map()
 
   async function getJson(url, schema, budget) {

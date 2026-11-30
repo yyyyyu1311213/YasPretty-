@@ -24,4 +24,9 @@ function researchAnswer(raw, sources) {
   return `检索到以下相关资料，以下为来源原文摘录：\n\n${excerpts.map(({ source, quote }) => `${sources[source - 1].title}\n${normalize(quote)} [${source}]`).join('\n\n')}\n\n摘录不代表独立核验；完整内容和适用范围请查看对应来源。`
 }
 
-module.exports = { researchMessages, researchAnswer }
+function noChangeEvidenceAnswer(sources) {
+  const references = sources.slice(0, 3).map((source, index) => `${source.title} [${index + 1}]`).join('、')
+  return `我查到的是该产品的官方当前页面${references ? `（${references}）` : ''}，但在本次检索范围内没有找到可核验的“改版”或“配方变化”公告。因此目前无法判断近期是否发生了改版或配方变更。若你能提供新旧包装或两份成分表，我可以继续帮你逐项比对。`
+}
+
+module.exports = { researchMessages, researchAnswer, noChangeEvidenceAnswer }

@@ -117,8 +117,10 @@ describe('phase 4 execution and validation', () => {
     const p = providerModule.createZhipuProvider({ apiKey: 'synthetic', model: 'test', timeoutMs: 1000, fetchImpl, waitImpl: async () => {} })
     const events = [], runtime = createExecution({ sink: (e) => events.push(e) })
     const scope = runtime.scope(createExecutionPlan({ intent: 'external_research', online: true }))
-    await bindProvider(scope, p).search('合成查询')
+    const onSearchAttempt = vi.fn()
+    await bindProvider(scope, p, { onSearchAttempt }).search('合成查询')
     expect(fetchImpl).toHaveBeenCalledTimes(2)
+    expect(onSearchAttempt).toHaveBeenCalledTimes(2)
     expect(runtime.counts).toMatchObject({ search: 2, total: 2 })
     expect(events.find((e) => e.operation === 'tool')).toMatchObject({ tool: 'search', attempts: 2 })
   })
@@ -193,6 +195,52 @@ describe('phase 4 execution and validation', () => {
     expect(result.coverage.map((c) => c.status)).toEqual(['answered', 'unavailable'])
     expect(result.answer).toContain('少量'); expect(result.answer).not.toContain('synthetic live failure')
     expect(result.sources.every((s) => s.kind === 'knowledge')).toBe(true)
+  })
+  it('keeps compound execution metadata and never falls back to chat after live-search failure', async () => {
+    const p = provider({
+      chat: vi.fn(async () => '不应以旧知识回答'),
+      search: vi.fn(async () => { throw Object.assign(new Error('synthetic search failure'), { code: 'SEARCH_UNAVAILABLE' }) }),
+    })
+    const result = await service.createAssistantService({ products, zhipuProvider: p }).answer({
+      query: '合成品牌星光气垫最近改版了吗；它的配方有变化吗',
+    })
+    expect(p.search).toHaveBeenCalledTimes(2)
+    expect(p.chat).not.toHaveBeenCalled()
+    expect(result.answerMode).toBe('search')
+    expect(result.usedWebSearch).toBe(true)
+    expect(result.coverage).toHaveLength(2)
+    expect(result.coverage.every((item) => item.answerMode === 'search' && item.usedWebSearch === true)).toBe(true)
+    expect(result.coverage.every((item) => item.retrievalStatus === 'search_failed' && item.sources.length === 0)).toBe(true)
+  })
+  it('reports an unconfigured compound search without claiming a search attempt', async () => {
+    const p = provider({ configured: false })
+    const result = await service.createAssistantService({ products, zhipuProvider: p }).answer({
+      query: '合成品牌星光气垫最近改版了吗；它的配方有变化吗',
+    })
+    expect(p.search).not.toHaveBeenCalled()
+    expect(p.chat).not.toHaveBeenCalled()
+    expect(result.usedWebSearch).toBe(false)
+    expect(result.coverage).toHaveLength(2)
+    expect(result.coverage.every((item) => item.status === 'unavailable'
+      && item.answerMode === 'clarification'
+      && item.usedWebSearch === false
+      && item.retrievalStatus === 'not_configured')).toBe(true)
+  })
+  it('reports exhausted search budget without claiming a search attempt', async () => {
+    const p = provider()
+    const result = await service.createAssistantService({ products, zhipuProvider: p,
+      executionOptions: { limits: { search: 0 } } }).answer({
+      query: '合成品牌星光气垫最近改版了吗；它的配方有变化吗',
+    })
+    expect(p.search).not.toHaveBeenCalled()
+    expect(p.chat).not.toHaveBeenCalled()
+    expect(result.answerMode).toBe('clarification')
+    expect(result.usedWebSearch).toBe(false)
+    expect(result.coverage).toHaveLength(2)
+    expect(result.coverage.every((item) => item.status === 'unavailable'
+      && item.answerMode === 'clarification'
+      && item.usedWebSearch === false
+      && item.retrievalStatus === 'budget_exceeded')).toBe(true)
   })
   it('limits all compound model attempts to four and preserves explicit gaps', async () => {
     const p = provider()
