@@ -37,6 +37,7 @@
 .face-label--left { left: 1%; }.face-label--right { right: 1%; }
 .face-label strong { display: block; font-size: 13px; font-weight: 500; margin-bottom: 5px; }
 .face-label span { display: block; font-size: 11px; line-height: 1.65; color: #836e60; }
+.face-label small { display: block; margin-top: 5px; font-size: 10px; line-height: 1.5; color: #8d796c; }
 .face-result-tools > span, .face-model-note { font-size: 11px; color: var(--yp-muted); line-height: 1.8; }
 .face-review { margin: 20px 0; font-size: 12px; }
 .face-quality { color: #986646; font-size: 12px; }
@@ -79,13 +80,7 @@
 .face-advice { display: block; }
 .face-advice .face-feature-row { display: grid; grid-template-columns: minmax(0, .8fr) minmax(0, 1.5fr); gap: 48px; padding: 28px 0; }
 .face-feature-status { color: #aa826c; font-size: 11px; }
-.face-thirds-values { display: flex; flex-wrap: wrap; gap: 18px; font-size: 12px; }
 .face-model-area { position: relative; }
-.face-thirds-label { position: absolute; right: 1.2%; bottom: 6%; width: 17%; box-sizing: border-box; padding: 10px; border-top: 2px solid #a17d63; background: #fff9f0; color: #59463c; pointer-events: none; }
-.face-thirds-label strong, .face-thirds-label span { display: block; }
-.face-thirds-label strong { font-size: 14px; }.face-thirds-label span { margin-top: 5px; font-size: 12px; line-height: 1.65; }
-@media (max-width: 800px) { .face-thirds-label { position: static; width: auto; padding: 10px 14px; } }
-.face-thirds-values b { display: block; margin-top: 5px; font-size: 17px; color: #795443; }
 .face-feature-plan { border-left: 1px solid #e3d3c5; padding-left: 32px; min-width: 0; }
 .face-feature-plan > section + section { margin-top: 24px; padding-top: 18px; border-top: 1px solid #e3d3c5; }
 .face-product-matches { margin-top: 18px; }

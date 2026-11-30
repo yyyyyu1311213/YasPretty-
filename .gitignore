@@ -29,6 +29,7 @@ npm-debug.log*
 
 # Python caches
 .runtime/
+public/models/mediapipe/
 __pycache__/
 *.py[cod]
 

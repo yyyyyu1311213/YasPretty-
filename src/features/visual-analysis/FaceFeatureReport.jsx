@@ -1,9 +1,8 @@
-import ThirdsPlan from './ThirdsPlan'
 import { FaceProductMatches } from './FaceProductMatches'
 import { FEATURE_OPTIONS } from './faceFeatures'
 import { buildFaceMakeupReport } from './faceMakeupReport'
 
-export default function FaceFeatureReport({ features, thirds, thirdsStatus, overrides, onCorrect, onOpenProduct }) {
+export default function FaceFeatureReport({ features, overrides, onCorrect, onOpenProduct }) {
   const report = buildFaceMakeupReport(features)
   return <section className="face-feature-report" aria-labelledby="face-features-title">
     <header className="face-report-heading"><p className="eyebrow">YOUR MAKEUP NOTES</p><h2 id="face-features-title">从五官到妆容</h2><p>每个部位都有对应的手法与产品参考，调整选择，方案随之更新。</p></header>
@@ -31,7 +30,6 @@ export default function FaceFeatureReport({ features, thirds, thirdsStatus, over
           })}
         </div>
       </article>)}
-      <ThirdsPlan data={thirds} status={thirdsStatus} omit={overrides.thirds === 'skip'} onToggle={() => onCorrect('thirds', overrides.thirds === 'skip' ? 'auto' : 'skip')} onOpenProduct={onOpenProduct} />
     </div>
     <p className="face-feature-note">形态名称来自照片上的几何估算，可随时修正；受遮挡或画质影响时仅提供基础手法。产品按方案用途从站内资料库匹配，尚未结合你的肤质、肤色、预算及个人偏好，色号需自行试色。点击产品可查看资料与注意事项。</p>
   </section>

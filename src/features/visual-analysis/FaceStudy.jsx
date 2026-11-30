@@ -1,18 +1,15 @@
 import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react'
 import { ArrowLeft, Camera, ImagePlus, RotateCcw, ScanFace, Trash2, X } from 'lucide-react'
-import { prepareFacePhoto, reconstructFace } from './reconstructionApi'
+import { prepareFacePhoto, reconstructFace, getLocalFaceEngineStatus } from './reconstructionApi'
 import { faceAnnotations } from './faceAnnotations'
 import { describeFaceContour } from './faceFeatures'
-import { thirdsSummary } from './faceThirds'
 import FaceFeatureReport from './FaceFeatureReport'
 import './FaceStudy.css'
 
 const FaceStudyViewer = lazy(() => import('./FaceStudyViewer'))
-const comparison = import.meta.env.DEV && import.meta.env.VITE_FACE_COMPARISON !== '0'
 
 export default function FaceStudy({ onBack, onOpenProduct }) {
   const [consented, setConsented] = useState(false)
-  const [available, setAvailable] = useState(null)
   const [preview, setPreview] = useState('')
   const [result, setResult] = useState(null)
   const [phase, setPhase] = useState('idle')
@@ -20,14 +17,14 @@ export default function FaceStudy({ onBack, onOpenProduct }) {
   const [cameraOpen, setCameraOpen] = useState(false)
   const [overrides, setOverrides] = useState({})
   const [showPhoto, setShowPhoto] = useState(false)
-  const [engine, setEngine] = useState('3DDFA_V2')
-  const [decaAvailable, setDecaAvailable] = useState(null)
+  const [engine, setEngine] = useState('MEDIAPIPE_FACE_GEOMETRY')
+  const [mediaPipeAvailable, setMediaPipeAvailable] = useState(null)
+  const [prnetAvailable, setPrnetAvailable] = useState(null)
   const photoRef = useRef(null), resultsRef = useRef({})
   const videoRef = useRef(null), streamRef = useRef(null), previewRef = useRef('')
   const sequenceRef = useRef(0), controllerRef = useRef(null), timerRef = useRef(null)
   const annotations = useMemo(() => result ? faceAnnotations(result, { overrides }) : [], [result, overrides])
 
-  const thirdsStatus = thirdsSummary(result, overrides.thirds === 'skip')
   function resetInterpretation() { setOverrides({}) }
   function correctFeature(id, choice) {
     setOverrides((previous) => {
@@ -38,14 +35,29 @@ export default function FaceStudy({ onBack, onOpenProduct }) {
     })
   }
 
+  async function runCurrentEngine(blob, targetEngine = engine) {
+    const sequence = ++sequenceRef.current
+    controllerRef.current?.abort()
+    const controller = new AbortController()
+    controllerRef.current = controller
+    setResult(null); setError(''); setPhase('loading')
+    try {
+      const next = await reconstructFace(blob, controller.signal, targetEngine)
+      if (sequence !== sequenceRef.current) return
+      resultsRef.current[targetEngine] = next
+      setResult(next); setPhase('building')
+    } catch (cause) {
+      if (sequence !== sequenceRef.current || controller.signal.aborted) return
+      setError(cause.message || '重建失败，请重试。'); setPhase('error')
+    }
+  }
+
   useEffect(() => {
     const controller = new AbortController()
+    getLocalFaceEngineStatus().then(setMediaPipeAvailable).catch(() => setMediaPipeAvailable(false))
     fetch('/api/face-reconstruction/status', { signal: controller.signal, cache: 'no-store' })
-      .then((r) => r.json()).then((data) => setAvailable(Boolean(data.ok && data.available)))
-      .catch(() => { if (!controller.signal.aborted) setAvailable(false) })
-    if (comparison) fetch('/api/face-reconstruction/deca/status', { signal: controller.signal, cache: 'no-store' })
-      .then((r) => r.json()).then((data) => setDecaAvailable(Boolean(data.ok && data.available)))
-      .catch(() => { if (!controller.signal.aborted) setDecaAvailable(false) })
+      .then((r) => r.json()).then((data) => setPrnetAvailable(Boolean(data.ok && data.available)))
+      .catch(() => { if (!controller.signal.aborted) setPrnetAvailable(false) })
     return () => controller.abort()
   }, [])
 
@@ -77,7 +89,7 @@ export default function FaceStudy({ onBack, onOpenProduct }) {
   }, [])
 
   async function selectFile(file) {
-    if (!consented || !(engine === 'DECA' ? decaAvailable : available)) return
+    if (!consented || !engineReady(engine, { mediaPipeAvailable, prnetAvailable })) return
     clearPhoto()
     const sequence = sequenceRef.current
     const controller = new AbortController()
@@ -102,25 +114,12 @@ export default function FaceStudy({ onBack, onOpenProduct }) {
     if (nextEngine === engine) return
     resetInterpretation()
     setEngine(nextEngine); setError(''); setShowPhoto(false)
+    setConsented(false)
     clearTimeout(timerRef.current)
     if (!photoRef.current) return
-    const sequence = ++sequenceRef.current
+    sequenceRef.current++
     controllerRef.current?.abort()
-    if (resultsRef.current[nextEngine]) {
-      setResult(resultsRef.current[nextEngine]); setPhase('building'); return
-    }
-    const controller = new AbortController()
-    controllerRef.current = controller
-    setResult(null); setPhase('loading')
-    try {
-      const next = await reconstructFace(photoRef.current, controller.signal, nextEngine)
-      if (sequence !== sequenceRef.current) return
-      resultsRef.current[nextEngine] = next
-      setResult(next); setPhase('building')
-    } catch (cause) {
-      if (sequence !== sequenceRef.current || controller.signal.aborted) return
-      setError(cause.message || '重建失败，请重试。'); setPhase('error')
-    }
+    setResult(null); setPhase('idle')
   }
   function startReveal() {
     clearTimeout(timerRef.current)
@@ -133,7 +132,7 @@ export default function FaceStudy({ onBack, onOpenProduct }) {
     }, 1800)
   }
   async function openCamera() {
-    if (!consented || !(engine === 'DECA' ? decaAvailable : available)) return
+    if (!consented || !engineReady(engine, { mediaPipeAvailable, prnetAvailable })) return
     clearPhoto()
     const sequence = sequenceRef.current
     try {
@@ -156,19 +155,23 @@ export default function FaceStudy({ onBack, onOpenProduct }) {
   }
 
   const busy = ['loading', 'building', 'scanning', 'fading'].includes(phase)
-  const ready = engine === 'DECA' ? decaAvailable : available
+  const ready = engineReady(engine, { mediaPipeAvailable, prnetAvailable })
   const status = { idle: '选择一张清晰的单人正面照', loading: '正在检测人脸与重建立体表面…', building: '正在准备模型…', scanning: '正在将模型贴合照片…', fading: '正在呈现面部模型…', complete: '面部重建完成', error: '本次重建未完成' }[phase]
   return <div className="face-study-page"><section className="face-study content-section" aria-labelledby="face-study-title">
     <button className="face-back" type="button" onClick={onBack}><ArrowLeft size={16} />返回首页</button>
     <header className="face-heading"><p className="eyebrow">YASPRETTY · FACE STUDY</p><h1 id="face-study-title">看见自己的面部轮廓</h1><p>从一张照片，探索五官比例与适合自己的妆容手法。</p></header>
-    {comparison && <div className="face-comparison"><p>同照片对照 · 切换方案会保留本次照片，采用相同视角和材质展示。请分别观察眉眼、鼻唇和下颌是否贴合。</p><div className="face-actions" role="group" aria-label="重建方案">
-      <button className="face-button" aria-pressed={engine === '3DDFA_V2'} disabled={busy || !available} onClick={() => switchEngine('3DDFA_V2')}>3DDFA_V2</button>
-      <button className="face-button" aria-pressed={engine === 'DECA'} disabled={busy || !decaAvailable} onClick={() => switchEngine('DECA')}>DECA</button>
-    </div>{decaAvailable === false && <p role="status">DECA 尚未就绪，暂不能进行双模型对照。现有 3DDFA_V2 仍可使用。</p>}</div>}
-    <div className="face-privacy"><p>照片会发送到 YasPretty 面部分析服务用于本次处理，不发送第三方、不写入日志或持久保存。处理结束后释放照片；删除或离开页面会清除预览和结果，并取消未完成请求。</p>
-      <label><input type="checkbox" checked={consented} onChange={(event) => { setConsented(event.target.checked); if (!event.target.checked) clearPhoto() }} />我同意将照片交由 YasPretty 面部分析服务进行本次处理</label>
+    <div className="face-comparison"><p>识别模型 · MediaPipe 在当前浏览器本地处理；PRNet 仅在同意后交由 YasPretty 服务临时处理。结果展示与妆容建议继续使用现有页面和规则。</p><div className="face-actions" role="group" aria-label="识别模型">
+      {ENGINE_OPTIONS.map(([id, label]) => <button key={id} className="face-button" aria-pressed={engine === id} disabled={busy} onClick={() => switchEngine(id)}>{label}</button>)}
+    </div>{mediaPipeAvailable === false && <p role="status">MediaPipe 资源未准备好，请运行 `npm run setup:face-engines` 并重新加载页面。</p>}{prnetAvailable === false && <p role="status">PRNet 权重和 Python 推理环境未准备好；选择后可查看未就绪状态，暂不能运行该模型。</p>}</div>
+    <div className="face-privacy"><p>{engine === 'MEDIAPIPE_FACE_GEOMETRY' ? '照片与模型仅在当前浏览器内处理，不会发送到服务器。取消或删除后清除本次结果与预览。' : '照片会发送到 YasPretty 面部分析服务用于本次处理，不发送第三方、不写入日志或持久保存。处理结束后释放照片；删除或离开页面会清除预览和结果，并取消未完成请求。'}</p>
+      <label><input type="checkbox" checked={consented} disabled={!ready} onChange={(event) => {
+        const accepted = event.target.checked
+        setConsented(accepted)
+        if (!accepted) clearPhoto()
+        else if (photoRef.current) runCurrentEngine(photoRef.current)
+      }} />{engine === 'MEDIAPIPE_FACE_GEOMETRY' ? '我同意在当前浏览器本地进行本次面部分析' : '我同意将照片交由 YasPretty 面部分析服务临时处理'}</label>
     </div>
-    {ready === false && <p className="face-error" role="status">面部分析服务尚未准备好，暂时无法开始分析。</p>}
+    {ready === false && <p className="face-error" role="status">{engine === 'PRNET' ? 'PRNet 服务尚未准备好，暂时无法开始分析。' : 'MediaPipe 浏览器资源尚未准备好，请运行资源准备命令后重新加载。'}</p>}
     <div className="face-actions">
       <label className={`face-button${!consented || !ready ? ' is-disabled' : ''}`}><ImagePlus size={17} />选择照片<input aria-label="选择人脸照片" type="file" accept="image/jpeg,image/png,image/webp" disabled={!consented || !ready} onChange={(event) => { const file = event.target.files?.[0]; if (file) selectFile(file); event.target.value = '' }} /></label>
       <button className="face-button" type="button" disabled={!consented || !ready} onClick={openCamera}><Camera size={17} />打开相机</button>
@@ -179,13 +182,16 @@ export default function FaceStudy({ onBack, onOpenProduct }) {
     {error && <p className="face-error" role="alert">{error}</p>}
     {!preview && !cameraOpen && <div className="face-empty"><ScanFace size={52} strokeWidth={1} /><p>自然光 · 正面 · 眉眼无遮挡</p><span>JPG / PNG / WebP，最大 8 MB</span></div>}
     {preview && !result && <div className={`face-stage face-stage--preview is-${phase}`}><img className="face-stage__photo" src={preview} alt="本次分析的照片" />{phase === 'loading' && <div className="face-scanline" aria-hidden="true" />}</div>}
-    {result && <Suspense fallback={<div className="face-empty">正在准备立体展示…</div>}><FaceStudyViewer result={result} preview={preview} phase={phase} showPhoto={showPhoto} annotations={annotations} thirdsStatus={thirdsStatus} onReady={startReveal} onUnavailable={() => { clearTimeout(timerRef.current); setPhase('error'); setError('当前设备无法显示 3D 模型。照片保留，可换支持 WebGL 的浏览器重试。') }} /></Suspense>}
+    {result && <Suspense fallback={<div className="face-empty">正在准备立体展示…</div>}><FaceStudyViewer result={result} preview={preview} phase={phase} showPhoto={showPhoto} annotations={annotations} onReady={startReveal} onUnavailable={() => { clearTimeout(timerRef.current); setPhase('error'); setError('当前设备无法显示 3D 模型。照片保留，可换支持 WebGL 的浏览器重试。') }} /></Suspense>}
     {phase === 'complete' && <>
       <div className="face-result-tools"><button className="face-button" onClick={startReveal} type="button"><RotateCcw size={15} />重播扫描</button><button className="face-button" onClick={() => setShowPhoto((value) => !value)} type="button">{showPhoto ? '只看模型' : '对照原照片'}</button><span>拖动模型可查看立体轮廓</span></div>
-      <p className="face-model-note">{result.engine} · {result.vertices.length.toLocaleString()} 个表面顶点 · 本机检测与重建 {(result.inferenceMs / 1000).toFixed(2)} 秒 · 请求耗时 {(result.requestMs / 1000).toFixed(2)} 秒（含首次加载，不含页面动画）</p>
+      <p className="face-model-note">{result.engine === 'PRNET' ? 'PRNet' : 'MediaPipe Face Landmarker + Face Geometry'} · {result.vertices.length.toLocaleString()} 个表面顶点 · {result.engine === 'PRNET' ? '服务端' : '浏览器本地'}推理 {(result.inferenceMs / 1000).toFixed(2)} 秒 · 请求耗时 {(result.requestMs / 1000).toFixed(2)} 秒（含首次加载，不含页面动画）</p>
       {result.qualityIssues.length > 0 && <p className="face-quality">拍摄提示：{result.qualityIssues.join('；')}</p>}
-      <FaceFeatureReport features={[...annotations, describeFaceContour(overrides.contour)]} thirds={result.thirds} thirdsStatus={thirdsStatus} overrides={overrides} onCorrect={correctFeature} onOpenProduct={onOpenProduct} />
+      <FaceFeatureReport features={[...annotations, describeFaceContour(overrides.contour)]} overrides={overrides} onCorrect={correctFeature} onOpenProduct={onOpenProduct} />
       <p className="face-limitations">单张照片生成的是估计表面，不是真实深度或骨骼测量。光线、表情、妆容及遮挡会影响结果；目前没有经过标定的重建准确率。若模型不贴合，请重新选择照片。以上只作妆容参考，结果不会带入小Y。</p>
     </>}
   </section></div>
 }
+
+const ENGINE_OPTIONS = [['MEDIAPIPE_FACE_GEOMETRY', 'MediaPipe Face Geometry'], ['PRNET', 'PRNet']]
+function engineReady(engine, availability) { return engine === 'MEDIAPIPE_FACE_GEOMETRY' ? availability.mediaPipeAvailable === true : availability.prnetAvailable === true }

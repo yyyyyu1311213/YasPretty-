@@ -25,13 +25,24 @@ export async function prepareFacePhoto(file) {
   } finally { bitmap.close() }
 }
 
-export async function reconstructFace(blob, signal, engine = '3DDFA_V2') {
+export async function reconstructFace(blob, signal, engine = 'MEDIAPIPE_FACE_GEOMETRY') {
+  if (engine === 'MEDIAPIPE_FACE_GEOMETRY') {
+    const { reconstructMediaPipeFace } = await import('./mediaPipeReconstruction')
+    return reconstructMediaPipeFace(blob, signal)
+  }
   const started = performance.now()
-  const response = await fetch(`/api/face-reconstruction${engine === 'DECA' ? '/deca' : ''}`, {
+  const response = await fetch('/api/face-reconstruction', {
     method: 'POST', signal, cache: 'no-store',
     headers: { 'Content-Type': 'application/octet-stream', 'X-Face-Consent': 'face-analysis-v1' }, body: blob,
   })
   const body = await response.json().catch(() => null)
   if (!response.ok || !body?.ok) throw new Error(body?.error?.message || '面部分析服务暂时不可用，请稍后重试。')
   return { ...body.result, requestMs: Math.round(performance.now() - started) }
+}
+
+export async function getLocalFaceEngineStatus() {
+  try {
+    const response = await fetch('/models/mediapipe/face_landmarker.task', { method: 'HEAD', cache: 'no-store' })
+    return response.ok
+  } catch { return false }
 }

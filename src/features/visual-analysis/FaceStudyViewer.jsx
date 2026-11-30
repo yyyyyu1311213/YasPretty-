@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import * as THREE from 'three'
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js'
 
-export default function FaceStudyViewer({ result, preview, phase, showPhoto, annotations, thirdsStatus, onReady, onUnavailable }) {
+export default function FaceStudyViewer({ result, preview, phase, showPhoto, annotations, onReady, onUnavailable }) {
   const mountRef = useRef(null), runtimeRef = useRef(null)
   const callbacks = useRef({ onReady, onUnavailable })
   callbacks.current = { onReady, onUnavailable }
@@ -24,12 +24,12 @@ export default function FaceStudyViewer({ result, preview, phase, showPhoto, ann
     geometry.setAttribute('position', new THREE.Float32BufferAttribute(result.vertices.flatMap((p) => worldPoint(p).toArray()), 3))
     geometry.computeBoundingBox()
     const modelCenter = geometry.boundingBox.getCenter(new THREE.Vector3())
-    // 3DDFA's image-space Y inversion reverses winding; FLAME is already outward in world space.
-    geometry.setIndex(result.engine === '3DDFA_V2' ? result.triangles.flatMap(([a, b, c]) => [a, c, b]) : result.triangles.flat())
+    // Image-space Y inversion reverses winding for the MediaPipe photo-space mesh.
+    geometry.setIndex(result.engine === 'PRNET' ? result.triangles.flat() : result.triangles.flatMap(([a, b, c]) => [a, c, b]))
     geometry.computeVertexNormals()
     const material = new THREE.MeshStandardMaterial({ color: '#dfb8a8', roughness: 0.78, metalness: 0.04, side: THREE.DoubleSide })
     const mesh = new THREE.Mesh(geometry, material)
-    const wireMaterial = new THREE.MeshBasicMaterial({ color: '#80584e', wireframe: true, transparent: true, opacity: 0.12, depthWrite: false })
+    const wireMaterial = new THREE.MeshBasicMaterial({ color: '#80584e', wireframe: true, transparent: true, opacity: 0.035, depthWrite: false })
     const wire = new THREE.Mesh(geometry, wireMaterial)
     mesh.add(wire)
     scene.add(mesh, new THREE.HemisphereLight('#fff7ec', '#a98a7e', 2.2))
@@ -114,14 +114,16 @@ export default function FaceStudyViewer({ result, preview, phase, showPhoto, ann
   }, [phase, showPhoto, result])
 
   const labelsVisible = phase === 'complete' && !showPhoto && centered
+  const modelAnnotations = combineEyeAnnotations(annotations).map((entry, index) => ({ ...entry, number: index + 1 }))
   return <div className="face-model-area"><div className={`face-stage is-${phase}${showPhoto ? ' shows-photo' : ''}${centered ? ' is-centered' : ''}`} data-testid="face-stage">
     <img className="face-stage__photo" src={preview} alt="与重建模型对齐的原照片" style={{ left: layout.left, width: layout.region ?? '100%' }} />
     <div className="face-stage__mesh" ref={mountRef} role="img" aria-label="根据照片重建的可旋转立体面部模型" />
     {phase === 'scanning' && <div className="face-scanline" aria-hidden="true" />}
     {labelsVisible && <>
       <svg className="face-leaders" viewBox={`0 0 ${layout.width} ${layout.height}`} aria-hidden="true">
-        {annotations.map((entry) => {
-          const anchor = layout.anchors[entry.index]
+        {modelAnnotations.map((entry) => {
+          const points = (entry.anchorIndices || [entry.index]).map((index) => layout.anchors[index]).filter(Boolean)
+          const anchor = points.length ? points.reduce((sum, point) => [sum[0] + point[0] / points.length, sum[1] + point[1] / points.length], [0, 0]) : null
           if (!anchor) return null
           const endX = entry.side === 'left' ? layout.width * 0.18 : layout.width * 0.82
           const endY = layout.height * entry.top / 100
@@ -132,9 +134,22 @@ export default function FaceStudyViewer({ result, preview, phase, showPhoto, ann
           </g>
         })}
       </svg>
-      {layout.width >= 600 && annotations.map((entry) => <div key={entry.id} className={`face-label face-label--${entry.side}`} style={{ top: `${entry.top}%` }}><strong>{entry.number}. {entry.title}</strong><span>{entry.value}</span></div>)}
+      {layout.width >= 600 && modelAnnotations.map((entry) => <div key={entry.id} className={`face-label face-label--${entry.side}`} style={{ top: `${entry.top}%` }}><strong>{entry.number}. {entry.title}</strong><span>{entry.value}</span>{entry.reference && <small>{entry.reference}</small>}</div>)}
     </>}
-  </div>{labelsVisible && <aside className="face-thirds-label" aria-label="模型旁的三庭比例">
-    <strong>{thirdsStatus.title}</strong><span>{thirdsStatus.detail}</span>
-  </aside>}</div>
+  </div></div>
+}
+
+function combineEyeAnnotations(annotations) {
+  const eyes = annotations.find((entry) => entry.id === 'eyes')
+  const spacing = annotations.find((entry) => entry.id === 'eyeSpacing')
+  if (!eyes || !spacing) return annotations
+  const combined = {
+    ...eyes,
+    id: 'eyes-and-spacing',
+    title: '眼型与眼距',
+    value: `${eyes.value} · ${spacing.value}`,
+    reference: `${eyes.reference}；${spacing.reference}`,
+    anchorIndices: [eyes.index, spacing.index],
+  }
+  return annotations.filter((entry) => entry.id !== 'eyeSpacing').map((entry) => entry.id === 'eyes' ? combined : entry)
 }

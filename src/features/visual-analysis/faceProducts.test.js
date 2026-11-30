@@ -12,9 +12,18 @@ describe('face technique product matching', () => {
     const elongated = matchFaceProducts(step, { ...feature, code: 'elongated' }, products)
     expect(elongated.map(x => x.product.category)).toEqual(['睫毛膏', '眼影', '眼线'])
     expect(round.every(x => products.includes(x.product) && x.reason)).toBe(true)
-    for (const id of ['brow','nose','cheeks','contour','thirds']) {
+    for (const id of ['brow','nose','cheeks','contour']) {
       const picks = matchFaceProducts({ id, categories: ['修容','腮红'] }, feature, products)
       expect(new Set(picks.map(m => m.product.id)).size).toBe(3)
+    }
+    expect(matchFaceProducts({ id: 'lips' }, { ...feature, code: 'balanced' }, products).length).toBeGreaterThan(0)
+  })
+  it('matches eye spacing guidance to verified eye makeup products', () => {
+    for (const code of ['narrow', 'wide']) {
+      const picks = matchFaceProducts({ id: 'eyeSpacing' }, { ...feature, code }, getCatalogProducts())
+      expect(picks).toHaveLength(3)
+      expect(picks.map(({ product }) => product.category)).toEqual(['眼线', '眼影', '睫毛膏'])
+      expect(picks.every(({ reason }) => reason)).toBe(true)
     }
   })
   it('does not recommend for uncertain/occluded observations or unsuitable data', () => {

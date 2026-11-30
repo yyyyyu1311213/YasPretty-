@@ -4,7 +4,7 @@ const { spawn, spawnSync } = require('node:child_process')
 const { AppError } = require('../errors.cjs')
 
 const ROOT = path.resolve(__dirname, '../..')
-const RUNTIME = path.join(ROOT, '.runtime/3ddfa')
+const RUNTIME = path.join(ROOT, '.runtime/prnet')
 const messages = {
   NO_FACE: '没有检测到人脸，请换一张清晰的正面照片。',
   MULTIPLE_FACES: '检测到多张人脸，请使用只有一人的照片。',
@@ -14,23 +14,29 @@ const messages = {
   MODEL_UNAVAILABLE: '本机重建模型尚未准备好，请稍后重试。',
 }
 
-function createFaceReconstructionProvider({ enabled = false, timeoutMs = 60000, spawnProcess = spawn,
-  engine = '3DDFA_V2', runtime = engine === 'DECA' ? path.join(ROOT, '.runtime/deca') : (process.env.YAS_3DDFA_RUNTIME || RUNTIME),
+function createFaceReconstructionProvider({ enabled = false, timeoutMs = 180000, spawnProcess = spawn,
+  runtime = RUNTIME,
 } = {}) {
-  if (!['3DDFA_V2', 'DECA'].includes(engine)) throw new Error('Unsupported face engine')
   const python = process.platform === 'win32'
     ? path.join(runtime, 'venv/Scripts/python.exe')
     : path.join(runtime, 'venv/bin/python')
+  const workerEnv = {
+    ...global.process.env,
+    PATH: process.platform === 'win32' ? `${path.join(runtime, 'venv/Scripts')};${global.process.env.PATH || ''}` : global.process.env.PATH,
+    PYTHONDONTWRITEBYTECODE: '1', OMP_NUM_THREADS: '2', TF_CPP_MIN_LOG_LEVEL: '2',
+  }
   let child = null
   let pending = null
   let startup = null
   let output = ''
   let busy = false
   let sequence = 0
-  const required = engine === 'DECA'
-    ? ['models/manifest.json', 'models/generic_model.pkl', 'models/deca_model.tar', 'models/detector.onnx', 'source.json']
-    : ['models/manifest.json']
-  const configured = enabled && fs.existsSync(python) && required.every((file) => fs.existsSync(path.join(runtime, file)))
+  const required = ['models/manifest.json', 'upstream/api.py', 'upstream/predictor.py', 'upstream/Data/uv-data/face_ind.txt', 'upstream/Data/uv-data/triangles.txt', 'upstream/Data/net-data/256_256_resfcn256_weight.data-00000-of-00001']
+  const modelsReady = required.every((file) => fs.existsSync(path.join(runtime, file)))
+  const dependenciesReady = enabled && modelsReady && fs.existsSync(python) && spawnSync(python, ['-c', 'import tensorflow, cv2, dlib'], {
+    encoding: 'utf8', windowsHide: true, timeout: 15000, env: workerEnv,
+  }).status === 0
+  const configured = enabled && modelsReady && dependenciesReady
   const unavailable = () => new AppError('FACE_UNAVAILABLE', messages.MODEL_UNAVAILABLE, 503)
 
   function stop(error = unavailable()) {
@@ -56,9 +62,10 @@ function createFaceReconstructionProvider({ enabled = false, timeoutMs = 60000, 
     if (startup) return startup
     startup = new Promise((resolve, reject) => {
       pending = { resolve, reject, id: 'ready' }
-      const process = spawnProcess(python, ['-u', path.join(ROOT, `server/face-reconstruction/${engine === 'DECA' ? 'deca-worker.py' : 'worker.py'}`), '--models', path.join(runtime, 'models')], {
+      const args = ['-u', path.join(ROOT, 'server/face-reconstruction/prnet-worker.py'), '--models', path.join(runtime, 'models'), '--upstream', path.join(runtime, 'upstream')]
+      const process = spawnProcess(python, args, {
         cwd: ROOT, windowsHide: true, stdio: ['pipe', 'pipe', 'pipe'],
-        env: { ...global.process.env, PYTHONDONTWRITEBYTECODE: '1', OMP_NUM_THREADS: '2' },
+        env: workerEnv,
       })
       child = process
       process.stdout.setEncoding('utf8')
@@ -90,7 +97,7 @@ function createFaceReconstructionProvider({ enabled = false, timeoutMs = 60000, 
   }
 
   return {
-    engine,
+    engine: 'PRNET',
     configured,
     async reconstruct(bytes, { signal } = {}) {
       if (!configured) throw unavailable()

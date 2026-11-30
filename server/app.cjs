@@ -213,14 +213,9 @@ async function buildApp(options = {}) {
   })
 
   const faceReconstructionEnabled = config.faceReconstructionEnabled === true
-  const faceProvider = options.providers?.face || createFaceReconstructionProvider({ enabled: faceReconstructionEnabled })
+  const faceProvider = options.providers?.prnet || options.providers?.face || createFaceReconstructionProvider({ enabled: faceReconstructionEnabled })
   await registerFaceRoutes(app, { provider: faceProvider, enabled: faceReconstructionEnabled })
   app.addHook('onClose', async () => faceProvider.close?.())
-  if (config.nodeEnv !== 'production' && process.env.YAS_FACE_COMPARISON !== '0') {
-    const decaProvider = options.providers?.deca || createFaceReconstructionProvider({ enabled: faceReconstructionEnabled, engine: 'DECA' })
-    await registerFaceRoutes(app, { provider: decaProvider, enabled: faceReconstructionEnabled, prefix: '/api/face-reconstruction/deca' })
-    app.addHook('onClose', async () => decaProvider.close?.())
-  }
 
   const retiredEndpoint = (request, reply) => reply.status(410).send(publicError(
     410,

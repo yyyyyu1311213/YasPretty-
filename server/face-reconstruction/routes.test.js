@@ -3,12 +3,12 @@ import appModule from '../app.cjs'
 import routesModule from './routes.cjs'
 
 const apps = []
-const sample = () => ({ engine: '3DDFA_V2', width: 600, height: 800, vertices: Array.from({ length: 100 }, (_, i) => [i, i, i]), triangles: [[0, 1, 2]], landmarks: Array.from({ length: 68 }, () => [100, 200, 30]), inferenceMs: 60, detectionScore: .9, yaw: 0, qualityIssues: [] })
-async function app({ environment = 'development', host = '127.0.0.1', enabled = true, provider, deca } = {}) {
+const sample = () => ({ engine: 'PRNET', width: 600, height: 800, vertices: Array.from({ length: 100 }, (_, i) => [i, i, i]), triangles: [[0, 1, 2]], landmarks: Array.from({ length: 68 }, () => [100, 200, 30]), inferenceMs: 60, detectionScore: .9, yaw: 0, qualityIssues: [] })
+async function app({ environment = 'development', host = '127.0.0.1', enabled = true, provider, prnet } = {}) {
   const face = provider || { configured: true, reconstruct: vi.fn(async () => sample()), close: vi.fn() }
   const instance = await appModule.buildApp({ logger: false, serveStatic: false, products: [],
     config: { nodeEnv: environment, host, faceReconstructionEnabled: enabled, zhipuApiKey: '', apiRateLimitMax: 100, aiRateLimitMax: 100, aiDailyLimit: 100, upstreamTimeoutMs: 1000 },
-    providers: { face, deca },
+    providers: { face, prnet },
   })
   apps.push(instance)
   return { instance, face }
@@ -74,39 +74,31 @@ describe('face reconstruction photo boundary', () => {
     invalid.vertices[0][0] = 0; invalid.triangles[0][0] = 999
     expect(() => routesModule.validateResult(invalid)).toThrow()
   })
-  it('keeps an unavailable DECA separate from the usable baseline without fallback', async () => {
-    vi.stubEnv('YAS_FACE_COMPARISON', '1')
-    const deca = { engine: 'DECA', configured: false, reconstruct: vi.fn() }
-    const { instance, face } = await app({ deca })
-    const status = await instance.inject({ url: '/api/face-reconstruction/deca/status', remoteAddress: '127.0.0.1' })
-    expect(status.json()).toMatchObject({ engine: 'DECA', available: false })
-    const response = await instance.inject(request({ url: '/api/face-reconstruction/deca' }))
+  it('reports unavailable PRNet without falling back to the baseline provider', async () => {
+    const prnet = { engine: 'PRNET', configured: false, reconstruct: vi.fn() }
+    const { instance, face } = await app({ prnet })
+    const status = await instance.inject({ url: '/api/face-reconstruction/status', remoteAddress: '127.0.0.1' })
+    expect(status.json()).toMatchObject({ engine: 'PRNET', available: false })
+    const response = await instance.inject(request())
     expect(response.statusCode).toBe(503)
     expect(face.reconstruct).not.toHaveBeenCalled()
-    expect(deca.reconstruct).not.toHaveBeenCalled()
-    expect((await instance.inject(request())).statusCode).toBe(200)
+    expect(prnet.reconstruct).not.toHaveBeenCalled()
   })
-  it('applies consent and rate limits to the DECA endpoint', async () => {
-    vi.stubEnv('YAS_FACE_COMPARISON', '1')
-    const result = sample(); result.engine = 'DECA'
-    const deca = { engine: 'DECA', configured: true, reconstruct: vi.fn(async () => result) }
-    const { instance } = await app({ deca })
-    expect((await instance.inject(request({ url: '/api/face-reconstruction/deca', headers: { 'content-type': 'application/octet-stream' } }))).statusCode).toBe(400)
-    expect((await instance.inject(request({ url: '/api/face-reconstruction/deca', remoteAddress: '192.168.1.4' }))).statusCode).toBe(200)
-    expect(deca.reconstruct).toHaveBeenCalledOnce()
+  it('does not mount the removed DECA endpoint', async () => {
+    const { instance } = await app()
+    expect((await instance.inject(request({ url: '/api/face-reconstruction/deca' }))).statusCode).toBe(404)
   })
   it('rejects a mislabeled engine and clears the photo on validation failure', async () => {
-    vi.stubEnv('YAS_FACE_COMPARISON', '1')
     let photo
-    const deca = { engine: 'DECA', configured: true, reconstruct: async (bytes) => { photo = bytes; return sample() } }
-    const { instance } = await app({ deca })
-    const response = await instance.inject(request({ url: '/api/face-reconstruction/deca' }))
+    const result = sample(); result.engine = '3DDFA_V2'
+    const provider = { engine: 'PRNET', configured: true, reconstruct: async (bytes) => { photo = bytes; return result } }
+    const { instance } = await app({ provider })
+    const response = await instance.inject(request())
     expect(response.statusCode).toBe(502)
     expect(response.json().error.code).toBe('FACE_INVALID_RESULT')
     expect(photo.every((x) => x === 0)).toBe(true)
   })
   it('does not mount the experimental API without its startup flag', async () => {
-    vi.stubEnv('YAS_FACE_COMPARISON', '0')
     const { instance } = await app()
     expect((await instance.inject(request({ url: '/api/face-reconstruction/deca' }))).statusCode).toBe(404)
   })

@@ -9,7 +9,7 @@ function validateResult(result) {
       && Math.abs(thirds.shares.reduce((a,b) => a+b) - 1) < .001
       && (thirds.chinShare === null || Number.isFinite(thirds.chinShare) && thirds.chinShare > 0 && thirds.chinShare < 1)
     : ['unavailable','pose_quality','not_visible'].includes(thirds?.status) && !thirds.shares)
-  if (!['3DDFA_V2', 'DECA'].includes(result?.engine) || !Number.isInteger(result.width) || !Number.isInteger(result.height)
+  if (!['PRNET', 'MEDIAPIPE_FACE_GEOMETRY'].includes(result?.engine) || !Number.isInteger(result.width) || !Number.isInteger(result.height)
     || result.width < 1 || result.height < 1 || result.width > 2048 || result.height > 2048
     || !Array.isArray(result.vertices) || result.vertices.length < 100 || result.vertices.length > 100000
     || !result.vertices.every((p) => finiteArray(p, 3))
@@ -17,7 +17,7 @@ function validateResult(result) {
     || !result.triangles.every((p) => finiteArray(p, 3) && p.every((i) => Number.isInteger(i) && i >= 0 && i < result.vertices.length))
     || !Array.isArray(result.landmarks) || result.landmarks.length !== 68 || !result.landmarks.every((p) => finiteArray(p, 3))
     || !Number.isFinite(result.inferenceMs) || !Number.isFinite(result.detectionScore)
-    || !validThirds || !Number.isFinite(result.yaw) || !Array.isArray(result.qualityIssues) || result.qualityIssues.length > 10
+    || !validThirds || !(Number.isFinite(result.yaw) || result.yaw === null) || !Array.isArray(result.qualityIssues) || result.qualityIssues.length > 10
     || !result.qualityIssues.every((x) => typeof x === 'string' && x.length < 120)) {
     throw new AppError('FACE_INVALID_RESULT', '重建结果不完整，请重新选择照片。', 502)
   }
@@ -26,7 +26,7 @@ function validateResult(result) {
 
 async function registerFaceRoutes(app, { provider, enabled = false, prefix = '/api/face-reconstruction' }) {
   app.get(`${prefix}/status`, async (request) => {
-    return { ok: true, available: enabled && Boolean(provider.configured), engine: provider.engine || '3DDFA_V2', purpose: 'photo-analysis' }
+    return { ok: true, available: enabled && Boolean(provider.configured), engine: provider.engine || 'PRNET', purpose: 'photo-analysis' }
   })
   await app.register(async (scope) => {
     scope.addContentTypeParser('application/octet-stream', { parseAs: 'buffer', bodyLimit: 8 * 1024 * 1024 }, (request, body, done) => done(null, body))
@@ -44,7 +44,7 @@ async function registerFaceRoutes(app, { provider, enabled = false, prefix = '/a
       reply.raw.on('close', disconnected)
       try {
         const result = validateResult(await provider.reconstruct(request.body, { signal: controller.signal }))
-        if (result.engine !== (provider.engine || '3DDFA_V2')) throw new AppError('FACE_INVALID_RESULT', '重建来源不匹配，请重试。', 502)
+        if (result.engine !== (provider.engine || 'PRNET')) throw new AppError('FACE_INVALID_RESULT', '重建来源不匹配，请重试。', 502)
         const payload = JSON.stringify({ ok: true, result })
         reply.type('application/json; charset=utf-8')
         reply.header('Vary', 'Accept-Encoding')
