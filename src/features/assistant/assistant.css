@@ -64,6 +64,9 @@
 .xiaoy-product-action, .xiaoy-sources summary { color: #52645c; font-size: 12px; }
 .xiaoy-sources summary { cursor: pointer; }
 .xiaoy-source-note { margin-top: 6px; overflow-wrap: anywhere; font-size: 12px; line-height: 1.5; }
+.xiaoy-retrieval-status { margin: 9px 0 0; border: 1px solid #d8a7a1; padding: 8px 10px; color: #8a4541; background: #faecea; font-size: 10px; line-height: 1.55; list-style: none; }
+.xiaoy-retrieval-status li + li { margin-top: 6px; }
+.xiaoy-retrieval-status li.no_sources, .xiaoy-retrieval-status li.not_configured { color: #805e38; }
 .xiaoy-sources { display: grid; gap: 5px; margin-top: 9px; border: 1px solid #d8d4cd; padding: 10px; background: #f3f5f1; }
 .xiaoy-sources > span { margin-bottom: 2px; color: #65776e; font-size: 10px; font-weight: 600; }
 .xiaoy-sources a { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 6px; overflow: hidden; color: #52645c; font-size: 10px; line-height: 1.45; text-decoration: none; }

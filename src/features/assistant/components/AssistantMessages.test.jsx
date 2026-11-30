@@ -98,6 +98,36 @@ describe('小Y消息展示边界', () => {
     expect(markup).toContain('合成证据')
   })
 
+  it('shows an explicit unavailable state when a sub-question live search fails', () => {
+    const markup = renderToStaticMarkup(<AssistantMessages {...props} messages={[{
+      id: 'answer', role: 'assistant', content: '改版情况暂时无法核实。', sources: [],
+      coverage: [{ question: '这款最近改版了吗', retrievalStatus: 'search_failed', usedWebSearch: true }],
+    }]} />)
+    expect(markup).toContain('“这款最近改版了吗”：联网查询没有完成，暂时无法核实；请稍后重试。')
+    expect(markup).toContain('role="status"')
+  })
+
+  it('explains missing sources and unfinished searches separately for each sub-question', () => {
+    const markup = renderToStaticMarkup(<AssistantMessages {...props} messages={[{
+      id: 'answer', role: 'assistant', content: '第一个问题没有足够依据；第二个问题这次查询还没有完成。', sources: [],
+      coverage: [
+        { question: '兰蔻粉底液最近改版了吗', retrievalStatus: 'no_sources', usedWebSearch: true },
+        { question: '配方有变化吗', retrievalStatus: 'budget_exceeded', usedWebSearch: true },
+      ],
+    }]} />)
+    expect(markup).toContain('“兰蔻粉底液最近改版了吗”：暂时没有找到足以核实的可靠来源。')
+    expect(markup).toContain('“配方有变化吗”：这次查询没有完成，暂时无法核实；请稍后重试或单独提问。')
+    expect(markup).not.toMatch(/预算|额度|次数已用完/)
+  })
+
+  it('hides internal budget wording in previously saved assistant messages', () => {
+    const markup = renderToStaticMarkup(<AssistantMessages {...props} messages={[{
+      id: 'answer', role: 'assistant', content: '本轮处理预算已用完，这一项暂时无法完成；请稍后重试或单独提问。', sources: [],
+    }]} />)
+    expect(markup).toContain('这次查询还没有完成，暂时无法核实；请稍后重试或单独提问。')
+    expect(markup).not.toMatch(/预算|额度|次数已用完/)
+  })
+
   it('renders an actionable retry only for the latest failed choice and disables it while pending', () => {
     const failed = { id: 'failure', role: 'assistant', content: '本轮尚未完成', retry: { text: '5分钟以内', selectedValue: 'time-five', questionId: 'time' } }
     const markup = renderToStaticMarkup(<AssistantMessages {...props} messages={[failed]} />)

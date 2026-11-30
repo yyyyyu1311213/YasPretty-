@@ -38,6 +38,31 @@ function TraceReference({ traceId }) {
   </details>
 }
 
+function publicAssistantContent(content) {
+  return toPlainAssistantText(content).replace(
+    /本轮(?:(?:处理|调用))?预算已用完[^。！？\n]*(?:[。！？]|$)/gu,
+    '这次查询还没有完成，暂时无法核实；请稍后重试或单独提问。',
+  )
+}
+
+function RetrievalStatus({ coverage = [] }) {
+  const messages = coverage.flatMap((item) => {
+    const status = item.retrievalStatus
+    if (!['search_failed', 'no_sources', 'not_configured', 'budget_exceeded'].includes(status)) return []
+    const question = String(item.question || '').slice(0, 120)
+    const prefix = question ? `“${question}”：` : ''
+    const label = status === 'search_failed' ? '联网查询没有完成，暂时无法核实；请稍后重试。'
+      : status === 'no_sources' ? '暂时没有找到足以核实的可靠来源。'
+        : status === 'not_configured' ? '联网服务暂未配置，暂时无法核实最新信息。'
+          : '这次查询没有完成，暂时无法核实；请稍后重试或单独提问。'
+    return [{ status, label: `${prefix}${label}` }]
+  })
+  if (!messages.length) return null
+  return <ul className="xiaoy-retrieval-status" role="status" aria-label="联网查询状态">
+    {messages.map(({ status, label }, index) => <li className={status} key={`${status}-${index}`}>{label}</li>)}
+  </ul>
+}
+
 export default function AssistantMessages({ messages, profile, busy, activity, messageEndRef, onOpenProduct, onChoose, onRetry }) {
   const lastMessage = messages.at(-1)
   const activeQuestion = questionForMessage(lastMessage)
@@ -48,7 +73,7 @@ export default function AssistantMessages({ messages, profile, busy, activity, m
         <article key={message.id} className={`xiaoy-message ${message.role}`}>
           <span className="xiaoy-message-icon">{message.role === 'assistant' ? <Bot size={17} /> : <UserRound size={17} />}</span>
           <div className="xiaoy-message-body">
-            <p>{message.role === 'assistant' ? toPlainAssistantText(message.content) : message.content}</p>
+            <p>{message.role === 'assistant' ? publicAssistantContent(message.content) : message.content}</p>
             {questionForMessage(message) && (
               <div className="xiaoy-choice-group" role="group" aria-label="小Y引导选项">
                 {questionForMessage(message).options.map((option) => (
@@ -82,6 +107,7 @@ export default function AssistantMessages({ messages, profile, busy, activity, m
               <p>根据你描述的日常出油位置、两颊干燥程度和出现频率，判断当前肤质倾向。季节、环境和护理可能影响感受，可以随实际变化调整。</p>
               <SourceList sources={message.sources} />
             </details> : <SourceList sources={message.sources} />}
+            <RetrievalStatus coverage={message.coverage} />
             {message.role === 'assistant' && <TraceReference traceId={message.traceId} />}
           </div>
         </article>
