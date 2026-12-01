@@ -1,0 +1,13 @@
+[
+  {
+    "asset": "visual-analysis-editorial.jpg",
+    "title": "Soft Curls",
+    "author": "Roksolana Zasiadko (@cieloadentro)",
+    "source": "https://unsplash.com/photos/woman-blonde-hair-and-red-lipstick-LyeduBb2Auk",
+    "imageSource": "https://images.unsplash.com/photo-1440589473619-3cde28941638",
+    "license": "Unsplash License",
+    "licenseUrl": "https://unsplash.com/license",
+    "retrieved": "2026-12-01",
+    "changes": "Fetched from the photographer's Unsplash image CDN at 1200px width for the home feature."
+  }
+]

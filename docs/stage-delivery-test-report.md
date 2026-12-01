@@ -4335,3 +4335,13 @@ ARCH-14保持done；本轮收尾，无新的实施阶段，没有既定的新标
 验证：`npm test -- --maxWorkers=4` 为 126 文件、1969/1969 项通过；普通无并发限制的字面 `npm test` 曾两次在 `server/services/assistant/ai-r03.test.js` 的 5 秒时限处超时，未改该测试时限，限并发重跑全量通过。`npm run build` 成功，资源准备与 Vite 共 1890 模块通过，保留既有 >500 kB chunk 警告；`git diff --check` 通过；本机 `/api/health` 经 5174 返回 HTTP 200、assistant ready。曾出现的无并发全量超时和在线资源 `ECONNRESET` 失败保留为真实过程记录；没有运行真实模型评测或公网部署验证。提交前的人工页面验收状态当时尚未确认。产品数据、来源与授权无新增核验，继承上一条结论。提交及远端 SHA 将由实际 Git 回执追加；无新阶段标签。
 
 **2026-12-01 人工验收通过回执。** 项目负责人明确确认人工验收已通过，验收范围为本地改动统一提交中的全部交付内容，已归档实现提交 `227abc7adfee2598edb150e32954fd01fa41eeb9`（父提交/验收前基线 `73143e60bfb231ed8b60a3c49ffba18545d66244`）：小Y多品类/肤质条件处理与素颜霜肤质提示、回答/移动端样式、正式上线体验边界说明，以及 MediaPipe 已有资源校验复用。该确认不扩展为真实模型质量、公网部署、实体手机/其他浏览器或产品数据/图片授权核验结论。验收记录提交后 SHA 由 GitHub 回执补记；不创建阶段标签，不把本地体验表述为公网正式上线。
+
+**2026-12-01 首页视觉分析入口调整（本地待验收）。**
+
+负责人提出将视觉分析入口从首页末尾前移并改善入口呈现。本轮修改 `src/features/home/components/HomeView.jsx`、`src/features/home/components/HomeView.css` 和对应测试 `src/features/home/components/HomeView.test.jsx`：将入口放在 3D 美妆店之后、编辑精选之前；增加专题标题、面部照片视觉、简要能力说明、准确的同意流程提示和面部分析导航按钮。后续根据负责人反馈替换与肤质指南重复的配图，采用摄影者 Roksolana Zasiadko 的 Unsplash 作品 `Soft Curls`，新增 `public/assets/home/visual-analysis-editorial.jpg` 和来源记录 `public/assets/home/sources.json`；版式调整为深莓色专题横幅、大幅人像和更醒目的标题。未改动 3D 店铺实现、视觉分析规则/模型链路、识别结果、产品资料或其他页面功能。
+
+体验入口：打开首页，滚过 3D 美妆店即可看到面部分析专题区；点击“开始面部分析”进入现有面部分析页，用户仍可先阅读照片处理说明再自行决定是否同意。摄影作品署名及来源页在图片下方可见。本轮只更正入口描述以符合现有同意交互，未改变同意行为。
+
+验证：本轮开始时 `dev`、HEAD、`origin/dev` 均为 `73143e60bfb231ed8b60a3c49ffba18545d66244`，工作区和暂存区干净。期间 `origin/dev` 前进至 `c45b08494fca157bf99593940703e77572ea2f46`，经保留本地改动后快进并在新基线上恢复本地入口修改；当前交付记录反映新基线上的本地差异。最终 `npx vitest run src/features/home/components/HomeView.test.jsx --maxWorkers=4` 通过 1 文件/7 项；`npm run build` 成功，MediaPipe 资源准备及 Vite 1890 模块构建通过，保留既有超过 500 kB chunk 警告；Edge Playwright 实测 1440px、360px：入口顺序正确、Unsplash 图片加载、按钮进入面部分析页、无横向溢出或 pageerror；`git diff --check` 通过。最终截图保存在忽略目录 `.qa/home-face-entry-final/`。未做真实设备或用户照片分析测试。
+
+当前本地待验收，基于 `c45b08494fca157bf99593940703e77572ea2f46`，未提交、未推送、未打标签。无新的 ARCH 阶段，本轮不调整迁移计划状态。未实现的新识别或推荐能力不在本轮宣传范围。隐私边界维持：照片处理同意仍由分析页明确采集，页面现有处理链路及不持久存储等约束未改；本轮无真实照片输入。

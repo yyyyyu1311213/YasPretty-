@@ -28,6 +28,22 @@ export default function HomeView({ EnhancementBoundary, openingReady, hidden = f
           <MakeupTableExperience openingReady={openingReady} onOpenProduct={onOpenProduct} onViewCategory={onViewCategory} onSearch={onSearch} />
         </Suspense>
       </div>
+      <section className="home-face-entry" aria-labelledby="home-face-title">
+        <div className="home-face-entry__copy">
+          <p className="home-face-entry__eyebrow"><span>YASPRETTY</span><i />FACE STUDY</p>
+          <h2 id="home-face-title">看见轮廓，<br />找到妆容的灵感</h2>
+          <p className="home-face-entry__description">从立体面部呈现与局部观察出发，整理适合你的妆容建议。</p>
+          <ul className="home-face-entry__details" aria-label="面部分析内容">
+            <li>立体轮廓</li><li>五官观察</li><li>妆容建议</li>
+          </ul>
+          <p className="home-face-entry__privacy">进入后可先了解照片处理方式，再自行选择是否同意分析。结果仅作妆容参考。</p>
+          <button className="home-face-entry__action" type="button" onClick={() => onNavigate('face-study')}><ScanFace size={18} />开始面部分析<ChevronRight size={17} /></button>
+        </div>
+        <figure className="home-face-entry__visual">
+          <img src="/assets/home/visual-analysis-editorial.jpg" alt="红唇妆容人像特写" loading="lazy" />
+          <figcaption><span>EDITORIAL BEAUTY</span><a href="https://unsplash.com/photos/woman-blonde-hair-and-red-lipstick-LyeduBb2Auk" target="_blank" rel="noreferrer">Soft Curls · Roksolana Zasiadko</a></figcaption>
+        </figure>
+      </section>
       <EnhancementBoundary fallback={<div className="featured-showcase-placeholder" aria-label="编辑精选暂不可用" />}>
         <Suspense fallback={<div className="featured-showcase-placeholder" aria-label="正在准备编辑精选" />}>
           <FeaturedShowcase products={featured} collection={collection} onOpenProduct={onOpenProduct} onFavorite={onFavorite} onRemoveFavorite={onRemoveFavorite} />
@@ -75,7 +91,6 @@ export default function HomeView({ EnhancementBoundary, openingReady, hidden = f
           </div>
         </div>
       </section>
-      <section className="home-face-entry" aria-labelledby="home-face-title"><div><p className="eyebrow">FACE STUDY</p><h2 id="home-face-title">探索自己的面部轮廓</h2><p>从照片到立体表面，寻找自然的妆容灵感。</p></div><button type="button" onClick={() => onNavigate('face-study')}><ScanFace size={18} />面部分析<ChevronRight size={16} /></button></section>
     </div>
   )
 }
