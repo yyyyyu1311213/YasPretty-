@@ -215,6 +215,7 @@ async function buildApp(options = {}) {
   const faceReconstructionEnabled = config.faceReconstructionEnabled === true
   const faceProvider = options.providers?.prnet || options.providers?.face || createFaceReconstructionProvider({ enabled: faceReconstructionEnabled })
   await registerFaceRoutes(app, { provider: faceProvider, enabled: faceReconstructionEnabled })
+  void faceProvider.warmup?.()
   app.addHook('onClose', async () => faceProvider.close?.())
 
   const retiredEndpoint = (request, reply) => reply.status(410).send(publicError(

@@ -38,11 +38,9 @@ export function getFaceDisplayScale(canvasWidth, canvasHeight, bounds) {
   const faceHeight = bounds.maxY - bounds.minY
   const faceArea = faceWidth * faceHeight
   const canvasArea = canvasWidth * canvasHeight
-  if (![faceArea, canvasArea].every(Number.isFinite) || faceArea <= 0 || canvasArea <= 0) return { x: 1, y: 1 }
+  if (![faceArea, canvasArea].every(Number.isFinite) || faceArea <= 0 || canvasArea <= 0) return 1
 
   const targetScale = Math.sqrt(TARGET_FACE_AREA * canvasArea / faceArea)
-  return {
-    x: Math.min(targetScale, MAX_CANVAS_FILL * canvasWidth / faceWidth),
-    y: Math.min(targetScale, MAX_CANVAS_FILL * canvasHeight / faceHeight),
-  }
+  const fitScale = MAX_CANVAS_FILL * Math.min(canvasWidth / faceWidth, canvasHeight / faceHeight)
+  return Math.min(targetScale, fitScale)
 }

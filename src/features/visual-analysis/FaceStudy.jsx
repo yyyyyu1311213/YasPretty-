@@ -124,12 +124,14 @@ export default function FaceStudy({ onBack, onOpenProduct }) {
   function startReveal() {
     clearTimeout(timerRef.current)
     setShowPhoto(false)
-    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) { setPhase('complete'); return }
     setPhase('scanning')
-    timerRef.current = setTimeout(() => {
-      setPhase('fading')
-      timerRef.current = setTimeout(() => setPhase('complete'), 1100)
-    }, 1800)
+    const scanDuration = window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 1200
+    timerRef.current = setTimeout(() => setPhase('correcting'), scanDuration)
+  }
+  function finishCorrection() {
+    setPhase('fading')
+    const fadeDuration = window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 500
+    timerRef.current = setTimeout(() => setPhase('complete'), fadeDuration)
   }
   async function openCamera() {
     if (!consented || !engineReady(engine, { mediaPipeAvailable, prnetAvailable })) return
@@ -154,9 +156,9 @@ export default function FaceStudy({ onBack, onOpenProduct }) {
     else { stopCamera(); setError('拍照失败，请重试。') }
   }
 
-  const busy = ['loading', 'building', 'scanning', 'fading'].includes(phase)
+  const busy = ['loading', 'building', 'scanning', 'correcting', 'fading'].includes(phase)
   const ready = engineReady(engine, { mediaPipeAvailable, prnetAvailable })
-  const status = { idle: '选择一张清晰的单人正面照', loading: '正在检测人脸与重建立体表面…', building: '正在准备模型…', scanning: '正在将模型贴合照片…', fading: '正在呈现面部模型…', complete: '面部重建完成', error: '本次重建未完成' }[phase]
+  const status = { idle: '选择一张清晰的单人正面照', loading: '正在检测人脸与重建立体表面…', building: '正在准备模型…', scanning: '正在扫描并生成面部模型…', correcting: '正在自然校正模型位置与比例…', fading: '正在呈现面部模型…', complete: '面部重建完成', error: '本次重建未完成' }[phase]
   return <div className="face-study-page"><section className="face-study content-section" aria-labelledby="face-study-title">
     <button className="face-back" type="button" onClick={onBack}><ArrowLeft size={16} />返回首页</button>
     <header className="face-heading"><p className="eyebrow">YASPRETTY · FACE STUDY</p><h1 id="face-study-title">看见自己的面部轮廓</h1></header>
@@ -182,7 +184,7 @@ export default function FaceStudy({ onBack, onOpenProduct }) {
     {error && <p className="face-error" role="alert">{error}</p>}
     {!preview && !cameraOpen && <div className="face-empty"><ScanFace size={52} strokeWidth={1} /><p>自然光 · 正面 · 眉眼无遮挡</p><span>JPG / PNG / WebP，最大 8 MB</span></div>}
     {preview && !result && <div className={`face-stage face-stage--preview is-${phase}`}><img className="face-stage__photo" src={preview} alt="本次分析的照片" />{phase === 'loading' && <div className="face-scanline" aria-hidden="true" />}</div>}
-    {result && <Suspense fallback={<div className="face-empty">正在准备立体展示…</div>}><FaceStudyViewer result={result} preview={preview} phase={phase} showPhoto={showPhoto} annotations={annotations} onReady={startReveal} onUnavailable={() => { clearTimeout(timerRef.current); setPhase('error'); setError('当前设备无法显示 3D 模型。照片保留，可换支持 WebGL 的浏览器重试。') }} /></Suspense>}
+    {result && <Suspense fallback={<div className="face-empty">正在准备立体展示…</div>}><FaceStudyViewer result={result} preview={preview} phase={phase} showPhoto={showPhoto} annotations={annotations} onReady={startReveal} onCorrected={finishCorrection} onUnavailable={() => { clearTimeout(timerRef.current); setPhase('error'); setError('当前设备无法显示 3D 模型。照片保留，可换支持 WebGL 的浏览器重试。') }} /></Suspense>}
     {phase === 'complete' && <div className="face-complete-results" key={`${result.engine}-${result.inferenceMs}`}>
       <div className="face-result-tools"><button className="face-button" onClick={startReveal} type="button"><RotateCcw size={15} />重播扫描</button><button className="face-button" onClick={() => setShowPhoto((value) => !value)} type="button">{showPhoto ? '只看模型' : '对照原照片'}</button><span>拖动模型可查看立体轮廓</span></div>
       <p className="face-model-note">{result.engine === 'PRNET' ? 'PRNet' : 'MediaPipe'} · {result.vertices.length.toLocaleString()} 个表面顶点 · {result.engine === 'PRNET' ? '服务端' : '浏览器本地'}推理 {(result.inferenceMs / 1000).toFixed(2)} 秒 · 请求耗时 {(result.requestMs / 1000).toFixed(2)} 秒</p>

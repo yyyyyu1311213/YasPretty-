@@ -3,10 +3,10 @@ import * as THREE from 'three'
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js'
 import { getFaceDisplayScale, getFaceRollCorrection, getProjectedFaceBounds } from './facePresentation'
 
-export default function FaceStudyViewer({ result, preview, phase, showPhoto, annotations, onReady, onUnavailable }) {
+export default function FaceStudyViewer({ result, preview, phase, showPhoto, annotations, onReady, onCorrected, onUnavailable }) {
   const mountRef = useRef(null), runtimeRef = useRef(null)
   const callbacks = useRef({ onReady, onUnavailable })
-  callbacks.current = { onReady, onUnavailable }
+  callbacks.current = { onReady, onCorrected, onUnavailable }
   const [layout, setLayout] = useState({ width: 1, height: 1, left: 0, region: null, photoTransform: 'none', anchors: [] })
   const [centered, setCentered] = useState(false)
 
@@ -26,13 +26,11 @@ export default function FaceStudyViewer({ result, preview, phase, showPhoto, ann
     geometry.setAttribute('position', new THREE.Float32BufferAttribute(result.vertices.flatMap((p) => worldPoint(p).toArray()), 3))
     geometry.computeBoundingBox()
     const modelCenter = geometry.boundingBox.getCenter(new THREE.Vector3())
-    const rotatedCenter = modelCenter.clone().applyAxisAngle(new THREE.Vector3(0, 0, 1), rollCorrection)
     // Image-space Y inversion reverses winding for the MediaPipe photo-space mesh.
     geometry.setIndex(result.engine === 'PRNET' ? result.triangles.flat() : result.triangles.flatMap(([a, b, c]) => [a, c, b]))
     geometry.computeVertexNormals()
     const material = new THREE.MeshStandardMaterial({ color: '#dfb8a8', roughness: 0.78, metalness: 0.04, side: THREE.DoubleSide })
     const mesh = new THREE.Mesh(geometry, material)
-    mesh.rotation.z = rollCorrection
     const wireMaterial = new THREE.MeshBasicMaterial({ color: '#80584e', wireframe: true, transparent: true, opacity: 0.035, depthWrite: false })
     const wire = new THREE.Mesh(geometry, wireMaterial)
     mesh.add(wire)
@@ -47,16 +45,23 @@ export default function FaceStudyViewer({ result, preview, phase, showPhoto, ann
     controls.minAzimuthAngle = -Math.PI / 5; controls.maxAzimuthAngle = Math.PI / 5
     controls.minPolarAngle = Math.PI * 0.36; controls.maxPolarAngle = Math.PI * 0.64
     controls.saveState()
-    let width = 1, height = 1, left = 0, region = 1, centering = 0, frame = 0
-    const placeModel = () => mesh.position.set(-rotatedCenter.x * mesh.scale.x * centering, -rotatedCenter.y * mesh.scale.y * centering, 0)
+    let width = 1, height = 1, left = 0, region = 1, sourceScale = 1, centering = 0, frame = 0, correctionRun = 0
+    const placeModel = () => {
+      const center = modelCenter.clone().applyEuler(mesh.rotation).multiply(mesh.scale)
+      mesh.position.set(-center.x * centering, -center.y * centering, 0)
+    }
     const render = () => {
       renderer.render(scene, camera)
       const anchors = result.landmarks.map((p) => {
-        const projected = worldPoint(p).applyAxisAngle(new THREE.Vector3(0, 0, 1), rollCorrection).multiply(mesh.scale).add(mesh.position).project(camera)
+        const projected = worldPoint(p).applyEuler(mesh.rotation).multiply(mesh.scale).add(mesh.position).project(camera)
         return [(projected.x + 1) * width / 2, (1 - projected.y) * height / 2]
       })
       const photoBaseScale = Math.min(region / result.width, height / result.height)
-      const photoTransform = `rotate(${-rollCorrection}rad) scale(${mesh.scale.x / photoBaseScale}, ${mesh.scale.y / photoBaseScale})`
+      const corrected = Math.abs(mesh.rotation.z) > 1e-4 || Math.abs(mesh.scale.x - sourceScale) > 1e-4
+      const center = modelCenter.clone().applyEuler(mesh.rotation).multiply(mesh.scale)
+      const photoTransform = corrected && centering > 0.999
+        ? `translate(${-center.x}px, ${center.y}px) rotate(${-mesh.rotation.z}rad) scale(${mesh.scale.x / photoBaseScale})`
+        : 'none'
       setLayout({ width, height, left, region, photoTransform, anchors })
     }
     const resize = () => {
@@ -64,9 +69,8 @@ export default function FaceStudyViewer({ result, preview, phase, showPhoto, ann
       if (!width || !height) return
       region = width >= 600 ? width * 0.58 : width
       left = (width - region) / 2
-      const bounds = getProjectedFaceBounds(result.vertices, result.width, result.height, rollCorrection)
-      const scale = getFaceDisplayScale(width, height, bounds)
-      mesh.scale.set(scale.x, scale.y, scale.x)
+      sourceScale = Math.min(region / result.width, height / result.height)
+      mesh.scale.setScalar(sourceScale)
       placeModel()
       camera.left = -width / 2; camera.right = width / 2
       camera.top = height / 2; camera.bottom = -height / 2
@@ -79,28 +83,54 @@ export default function FaceStudyViewer({ result, preview, phase, showPhoto, ann
     controls.addEventListener('change', render)
     const contextLost = (event) => { event.preventDefault(); callbacks.current.onUnavailable() }
     renderer.domElement.addEventListener('webglcontextlost', contextLost)
-    const present = (shouldCenter) => {
+    const resetView = () => {
+      controls.reset()
+      render()
+    }
+    const resetModel = () => {
+      cancelAnimationFrame(frame)
+      correctionRun++
+      controls.enableRotate = false
+      controls.reset()
+      setCentered(false)
+      centering = 0
+      mesh.rotation.set(0, 0, 0)
+      mesh.scale.setScalar(sourceScale)
+      placeModel()
+      render()
+    }
+    const correctModel = () => {
       cancelAnimationFrame(frame)
       controls.enableRotate = false
       controls.reset()
       setCentered(false)
-      if (!shouldCenter) {
-        centering = 0; placeModel(); render(); return
-      }
-      const from = centering
+      const bounds = getProjectedFaceBounds(result.vertices, result.width, result.height, rollCorrection)
+      const targetScale = getFaceDisplayScale(width, height, bounds)
+      const startScale = mesh.scale.x
+      const startRotation = mesh.rotation.z
+      const startCentering = centering
+      const run = ++correctionRun
       const started = performance.now()
       const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches
       const step = (now) => {
+        if (run !== correctionRun) return
         const progress = reducedMotion ? 1 : Math.min(1, (now - started) / 650)
         const eased = progress * progress * (3 - 2 * progress)
-        centering = from + (1 - from) * eased
-        placeModel(); render()
+        mesh.rotation.z = startRotation + (rollCorrection - startRotation) * eased
+        mesh.scale.setScalar(startScale + (targetScale - startScale) * eased)
+        centering = startCentering + (1 - startCentering) * eased
+        placeModel()
+        render()
         if (progress < 1) frame = requestAnimationFrame(step)
-        else { controls.enableRotate = true; setCentered(true) }
+        else {
+          controls.enableRotate = true
+          setCentered(true)
+          callbacks.current.onCorrected?.()
+        }
       }
       step(started)
     }
-    runtimeRef.current = { present }
+    runtimeRef.current = { resetModel, correctModel, resetView }
     resize()
     callbacks.current.onReady()
     return () => {
@@ -118,13 +148,18 @@ export default function FaceStudyViewer({ result, preview, phase, showPhoto, ann
   useEffect(() => {
     const runtime = runtimeRef.current
     if (!runtime) return
-    runtime.present(phase === 'complete' && !showPhoto)
-  }, [phase, showPhoto, result])
+    if (phase === 'scanning') runtime.resetModel()
+    if (phase === 'correcting') runtime.correctModel()
+  }, [phase, result])
+
+  useEffect(() => {
+    if (showPhoto) runtimeRef.current?.resetView()
+  }, [showPhoto])
 
   const labelsVisible = phase === 'complete' && !showPhoto && centered
   const modelAnnotations = combineEyeAnnotations(annotations).map((entry, index) => ({ ...entry, number: index + 1 }))
   return <div className="face-model-area"><div className={`face-stage is-${phase}${showPhoto ? ' shows-photo' : ''}${centered ? ' is-centered' : ''}`} data-testid="face-stage">
-    <img className="face-stage__photo" src={preview} alt="与重建模型对齐的原照片" style={{ left: layout.left, width: layout.region ?? '100%', transform: layout.photoTransform }} />
+    <img className="face-stage__photo" src={preview} alt="与重建模型对齐的原照片" style={{ left: layout.left, width: layout.region ?? '100%', transform: showPhoto ? layout.photoTransform : 'none' }} />
     <div className="face-stage__mesh" ref={mountRef} role="img" aria-label="根据照片重建的可旋转立体面部模型" />
     {phase === 'scanning' && <div className="face-scanline" aria-hidden="true" />}
       {labelsVisible && <>

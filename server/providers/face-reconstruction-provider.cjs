@@ -99,6 +99,10 @@ function createFaceReconstructionProvider({ enabled = false, timeoutMs = 180000,
   return {
     engine: 'PRNET',
     configured,
+    warmup() {
+      if (!configured) return Promise.resolve(false)
+      return start().then(() => true).catch(() => false)
+    },
     async reconstruct(bytes, { signal } = {}) {
       if (!configured) throw unavailable()
       if (busy) throw new AppError('FACE_BUSY', '正在处理另一张照片，请稍后重试。', 429)

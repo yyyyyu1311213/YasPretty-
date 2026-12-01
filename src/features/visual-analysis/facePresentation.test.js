@@ -18,13 +18,13 @@ describe('face model presentation correction', () => {
     const roll = Math.PI / 6
     const bounds = getProjectedFaceBounds(vertices, 100, 120, roll)
     const scale = getFaceDisplayScale(800, 600, bounds)
-    const renderedArea = (bounds.maxX - bounds.minX) * scale.x * (bounds.maxY - bounds.minY) * scale.y
+    const renderedArea = (bounds.maxX - bounds.minX) * (bounds.maxY - bounds.minY) * scale ** 2
     expect(renderedArea / (800 * 600)).toBeCloseTo(0.18)
   })
 
   it('keeps unusually large faces inside the visible canvas', () => {
     const scale = getFaceDisplayScale(360, 430, { minX: 0, minY: 0, maxX: 1000, maxY: 1200 })
-    expect(1000 * scale.x).toBeLessThanOrEqual(360 * 0.92)
-    expect(1200 * scale.y).toBeLessThanOrEqual(430 * 0.92)
+    expect(1000 * scale).toBeLessThanOrEqual(360 * 0.92)
+    expect(1200 * scale).toBeLessThanOrEqual(430 * 0.92)
   })
 })
