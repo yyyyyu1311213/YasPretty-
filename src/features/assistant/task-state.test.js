@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { normalizeTaskState, transitionTaskState } from './task-state.js'
+import { prepareTaskContext } from './task-context.js'
 
 const productIds = ['base-a', 'base-b', 'lip-a']
 const answer = (overrides = {}) => ({
@@ -53,6 +54,21 @@ describe('小Y任务状态转换', () => {
     expect(resumed.status).toBe('active')
     expect(resumed.suspended).toBeNull()
     expect(resumed.taskId).toBe(first.taskId)
+  })
+
+  it('isolates a weather question from recommendation conditions and resumes only explicitly', () => {
+    const first = next(null, '推荐通勤粉底，预算300元')
+    const weather = prepareTaskContext(first, '北京今晚会不会降温？', [
+      { role: 'user', content: '推荐通勤粉底，预算300元' },
+    ])
+    expect(weather.switched).toBe(true)
+    expect(weather.taskState.conditions).toEqual({})
+    expect(weather.taskState.suspended.taskId).toBe(first.taskId)
+
+    const resumed = prepareTaskContext(weather.taskState, '回到刚才的推荐', [])
+    expect(resumed.resume).toBe(true)
+    expect(resumed.taskState.taskId).toBe(first.taskId)
+    expect(resumed.taskState.conditions).toMatchObject({ budget: 300, scene: '通勤' })
   })
 
   it('does not copy a friend task into the self profile and supports one-line updates', () => {

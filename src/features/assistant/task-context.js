@@ -16,7 +16,7 @@ export function taskSubject(text, previous = 'unknown') {
 export function prepareTaskContext(state, text, messages = [], profile = {}) {
   const resume = isTaskResume(text)
   const ended = isTaskEnd(text)
-  const switched = isTaskSwitch(text) || /天气|新闻|电脑|手机|数学|旅游/.test(text) && !/化妆|妆容|拍照|粉底|底妆|眼影/.test(text) || /^(?:你好|嗨|hello|hi)[！!。？?\s]*$/i.test(text) || /红肿|刺痛|破损/.test(text)
+  const switched = isTaskSwitch(text) || /天气|气候|气温|温度|降不降温|升不升温|降温|升温|下雨|降雨|下雪|湿度|干燥|潮湿|干吗|新闻|电脑|手机|数学|旅游/.test(text) && !/化妆|妆容|拍照|粉底|底妆|眼影|卡粉|上妆/.test(text) || /^(?:你好|嗨|hello|hi)[！!。？?\s]*$/i.test(text) || /红肿|刺痛|破损/.test(text)
     || /^(?:现在|接着)?(?:帮|给|为).*(?:朋友|同事|家人|别人)/.test(text) && state?.subject !== 'other'
     || state?.subject === 'other' && taskSubject(text, 'other') === 'self'
   let task = state

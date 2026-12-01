@@ -4293,3 +4293,31 @@ ARCH-14保持done；本轮收尾，无新的实施阶段，没有既定的新标
 修改 `server/providers/weather-provider.cjs`、其测试、`server/services/assistant-service.cjs`、`server/services/assistant/tool-registry.cjs`、助手测试和两份累计报告；在既有未提交工作树上增量完成，其他文件保留。未增依赖、API endpoint、持久化或产品资料。本轮真实 Open-Meteo 冒烟查询 `巴黎, 法国` 返回巴黎/法兰西岛、`Europe/Paris` 和当地日期 `2026-11-30`。测试覆盖当地日期跨越上海日期、时区、地点消歧/续答、显式日期与完整天气妆容流程；一次真实查询不证明全球覆盖或持续可用。当前 `dev`/`origin/dev` 基线为 `2133b9b53c49d3083b4c423603e10c1838e993bb`；工作树有其他既存未提交/未跟踪内容，本轮未暂存、提交、推送、打标签、切换或清理。状态待人工验收，无新 SHA/tag。天气只是单次 `ExternalContext`，不写产品数据/画像或证明商品功效；既有产品、来源、图片 `pending`/`blocked` 保持。
 
 **2026-12-01 提交前复核与负责人提交授权（YAS-2026-0074）。** 负责人要求将当前工作区提交到 GitHub。开始复核时分支为 `dev`，本地 HEAD 与 fetch 后 `origin/dev` 均为 `2133b9b53c49d3083b4c423603e10c1838e993bb`，无暂存改动；按本次请求将当前 26 个已修改文件、两份基准合并脚本及两份 1000 条 JSONL 基准集纳入提交范围。基准数据检查无重复 ID、密钥样式或本机路径；没有纳入忽略的 `.env`、QA 目录或运行产物。`npm test -- --run --maxWorkers=4` 通过 124 文件/1940 项，`npx vite build` 1890 模块成功并保留既有大 chunk 警告，`git diff --check` 通过。`npm run build` 的 `setup:face-engines` 在线资源准备约 90 秒无输出后以 Ctrl+C 停止，包装构建不记为成功。此提交授权不等同于负责人完成天气续接真实页面人工验收；由于运行环境阻止了 API 进程重启，截图所示续接链路仍待人工重启服务后复核。本轮不将 YAS-2026-0074 标记为人工验收通过/done，不创建或移动阶段标签；产品、价格、天气以外的事实来源与图片授权审计状态均不变。提交 SHA 与 `origin/dev` 推送核对结果以本条后续真实回执补记。
+
+### 2026-12-01 小Y第三轮问题优化（YAS-2026-0075，本地待人工验收）
+
+本轮开始时 `dev`、HEAD 与 `origin/dev` 一致，基线 `46cfd7290c59446d96dba3ccba3004172fad34ff`；工作树/暂存区干净。第三轮 1000 题报告是自动筛查材料，不视为人工真值或准确率；本轮沿冻结样本复核后，只将可复现问题作为代码修改依据。
+
+修改 `server/services/assistant/intent-router.cjs`、`server/services/assistant-service.cjs` 与 `server/services/assistant/assistant.test.js`。温度变化表达（“降不降温/升不升温”）现能进入天气依赖的妆容路径；“保证遮住纹身”识别为不可验证的效果保证，服务端明确拒绝保证且不返回商品卡；Q0001/Q0003 这类带有明确问法的知识问题不再被新手路线或时间模板截断，待续接引导时仍保留原流程。覆盖了冻结问题 Q0001、Q0003、Q0641、Q0800 的路由/编排回归；Q0641 测试确认天气查询路径已启用，但未声称真实气象调用或双时间段语义已完成。
+
+验证：`npx vitest run server/services/assistant/assistant.test.js server/services/assistant/beginner-guidance.test.js --maxWorkers=4` 为 4 文件/329 项通过；最终 `npm test -- --run --maxWorkers=4` 为 124 文件/1944 项通过；`npm run build` 成功，MediaPipe 资源准备完成、Vite 1890 模块通过，保留既有超过 500 kB 的 chunk 警告；`git diff --check` 通过。未重跑 1000 题在线采集，不触发真实 GLM 或天气请求，也未做浏览器/手机人工验收。自动评分的 35.1/100 和意图标签一致 38.3%仍仅作历史诊断数据，不能据本轮小范围回归声称整体分数或准确率提升。
+
+降级与风险：实时天气失败时继续沿既有失败提示/妆容降级；纹身遮盖效果没有受控实测，不推荐具体商品。测试使用合成 provider。没有新增依赖、API、存储或用户数据处理。当前本地待人工验收；未提交、未推送、未打标签，无新 SHA/tag。中途 `git status` 曾列出未跟踪文件 `update_xiaoy_doc_layout.py`，来源不明且与本任务无关；本轮未读取、修改、暂存或删除，最终状态复核时该文件已不在工作树，不尝试恢复。代码、README、视频和公开材料未由本轮重新验收。
+
+**2026-12-01 第三轮问题优化前五项深化补记（YAS-2026-0075，本地待人工验收）。** 本次从现有 `dev` HEAD `46cfd7290c59446d96dba3ccba3004172fad34ff` 增量修改；`origin/dev` 当时与 HEAD 相同。工作树已含上一条第三轮优化的未提交改动，本次保留并在其上追加，没有重置、清理、暂存或覆盖。新增纯模块 `server/services/assistant/intent-contract.cjs`、`server/services/assistant/research-policy.cjs`：保留原 `intentRouter()` 字符串接口，增加结构化意图决策（意图、置信度、商品/品类/城市/时效实体、联网/天气工具选择及可解释原因），并将外部调用决策从路由规则中独立出来。扩展 `server/services/assistant/questions.cjs` 的子任务依赖和实体元数据；天气+妆容仍按原有单次复合执行链处理，另提供天气先行、妆容依赖天气的可测试子任务描述，不重复发起天气调用。复用既有 `prepareTaskContext` 状态机，补全“降温/升温/湿度/干燥”等独立天气话题切换识别，并测试天气任务不继承推荐条件、仅显式恢复原任务。扩展 `answer-check.cjs`：时效事实缺来源、检索成功状态无 web 来源、禁止意图触发检索均生成稳定 issue code 并降级为不可确认；搜索无来源的明确失败答复仍保留。未扩展任务状态持久化，也未新增 API/依赖。
+
+验证：定向回归 `npx vitest run server/services/assistant/research-policy.test.js server/services/assistant/assistant.test.js server/services/assistant/answer-check.test.js src/features/assistant/task-state.test.js --maxWorkers=4` 为 5 文件/248 项通过；最终 `npm test -- --run --maxWorkers=4` 为 126 文件/1953 项通过；`npx vite build` 1890 模块成功，保留既有超过 500 kB 的 chunk 警告；`git diff --check` 通过。`npm run build` 停留在既有 `setup:face-engines` 在线 MediaPipe 资源准备且约 40 秒无输出后主动中止，故包装命令不记为通过；随后纯 Vite 构建独立成功。未运行真实 GLM/联网搜索或浏览器/手机人工流程；不运行第六项专项测评集，由负责人换模型完成。自动回归不代表第三轮总体分数、意图准确率或真实用户效果提升。
+
+边界：天气查询由 weather provider 执行，不与 web-search 混同；搜索失败、无来源时不得旧知识补写。结构化契约目前为规则决策的解释层，不是模型置信度，不作统计校准声明。子任务依赖仅描述现有复合执行行为，不另建队列/持久化。无产品、价格、成分、图片、来源、授权或用户数据改动。当前待项目负责人统一人工验收，未提交、未推送、未打标签；无新 SHA/tag。代码、README、视频和公开材料未由本轮重新验收。
+
+**2026-12-01 第三轮天气复合问句专项收尾补修（YAS-2026-0075，本地待人工验收）。** 在上述未提交现场继续修复截图对应的复合输入“北京今晚降不降温？如果明天早起通勤，十分钟底妆怎么做？”。根因是天气日期从整句提取，后半句“明天”覆盖了前半句“今晚”；同时天气+底妆被误放入完整方案路径，导致城市澄清旧答复和商品卡扩展。现按天气子句提取相对日期；仅有日预报时明确不判断逐小时降温；“十分钟底妆”进入受控知识回答并明确薄底妆优先、眉唇按余时选择，不生成商品卡。新增 W01 回归断言与人工测试模板门禁，保留第三轮原始答案不覆盖。
+
+修改文件：`server/services/assistant-service.cjs`、`server/services/assistant/intent-router.cjs`、`server/services/assistant/assistant.test.js`、`.qa/xiaoy-benchmark-250-round3-2/第三轮专项测评集/第三轮专项测评集-人工测试集.md`；新增接口复验记录 `第三轮专项测评集-人工执行记录-20261201.md` 并在专项 README 建立入口。未新增依赖、API、持久化、产品资料或产品来源核验。
+
+验证：定向服务端/API 测试 4 文件、305 项通过；全量 `npm test -- --run --maxWorkers=4` 为 126 文件、1963 项通过；`npx vite build` 为 1890 模块成功，既有大 chunk 警告保留；`node --check` 两个服务端文件及 `git diff --check` 通过。隔离 8897 API 真实 Open-Meteo 复验返回 `intent=beauty_knowledge`、`answerMode=knowledge`、`coverage.status=answered`、`missing=[]`、无商品 ID，并保留 trace/source；未重启 8787 常驻服务，未进行浏览器人工操作。
+
+当前状态：代码和文档仍是本地未提交/未推送现场，基线与 `origin/dev` 均为 `46cfd7290c59446d96dba3ccba3004172fad34ff`，无新 SHA/tag，待负责人重启常驻服务后按人工测试模板确认页面文本、来源展开和移动端布局。真实模型、浏览器人工验收和公网稳定性仍未在本条中声明通过。
+
+**2026-12-01 W01 最终接口复验补记。** 对“今晚查询、明早妆容”的跨日请求不再把当天当前湿度套用于明早建议；最终隔离实例 trace `trace-ada19763-416e-4e95-9b87-d69791f5cb8d` 返回天气来源、粒度限制、十分钟薄底妆取舍，`productIds=[]`、coverage answered。最终全量仍为 126 文件/1963 项，Vite 1890 模块构建成功；本地待人工验收，不提交、不推送。
+
+**2026-12-01 常驻服务重启与代理复验补记（YAS-2026-0075）。** 按负责人要求重启本地服务：Vite 使用 `http://127.0.0.1:5174`，API 使用 `http://127.0.0.1:8787`；重启后 `/api/health` 经 5174 代理返回 `ok=true`、`status=ready`、`assistant=true`，复合天气/十分钟底妆请求经 5174 返回 HTTP 200。该操作只验证本机 API/代理链路，未进行浏览器人工验收、真实模型质量验收或公网稳定性验收；此前“未重启常驻服务”的记录保留为当时事实。题库 `xiaoy-benchmark-250-round3-2.jsonl` 逐行解析为 250 条、250 个唯一 ID；`.qa/` 下答案、表格、截图和运行日志继续按仓库规则不提交。当前仍待人工验收；本条提交 SHA 由后续真实 Git 回执提供，无阶段 tag。

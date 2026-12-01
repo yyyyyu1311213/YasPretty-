@@ -1,4 +1,4 @@
-const { intentRouter, isWeatherText, isCatalogSizeQuestion, hasSkinDiscomfort } = require('./intent-router.cjs')
+const { intentRouter, intentDecision, isWeatherText, isCatalogSizeQuestion, hasSkinDiscomfort } = require('./intent-router.cjs')
 const { namedProducts, resolveProducts } = require('./product-resolver.cjs')
 const { factQuery } = require('./fact-query.cjs')
 const { isDiscussionExclusion } = require('../../knowledge/knowledge-query.cjs')
@@ -116,9 +116,26 @@ function decomposeQuestions(query, products = [], messages = []) {
     previousProducts = contextualProducts
     previousSubject = contextualProducts.length || directProducts.length || /最新|近期|最近|当前|实时|新版|旧版|改版|改款|换代|配方.{0,4}(?:变化|更新|升级|改了)|升级版/.test(question)
       ? (directProducts.length ? question : previousSubject) : ''
-    return { question, executionQuery }
+    const decision = intentDecision(executionQuery, products, messages)
+    const dependsOn = index > 0 && /(?:这个|这种)天气|这种环境下/.test(executionQuery)
+      ? [Math.max(0, grouped.findIndex((candidate) => isWeatherText(candidate)))] : []
+    return { question, executionQuery, intent: decision.intent, entities: decision.entities, dependsOn,
+      researchKind: decision.researchKind, needsWeb: decision.needsWeb }
   })
-  return { questions: prepared,
+  const weatherAwareCompound = weatherMakeupTask && prepared.length === 1
+    ? (() => {
+      const parts = fullQuery.split(/[？?；;。\n]+/).map((part) => part.trim()).filter(Boolean)
+      const weatherPart = parts.find((part) => isWeatherText(part))
+      const makeupPart = parts.find((part) => part !== weatherPart && /妆|粉底|气垫|散粉|遮瑕/.test(part))
+      if (!weatherPart || !makeupPart) return []
+      const first = intentDecision(weatherPart, products, messages)
+      const second = intentDecision(makeupPart, products, messages)
+      return [
+        { question: weatherPart, executionQuery: weatherPart, intent: first.intent, entities: first.entities, dependsOn: [], researchKind: first.researchKind, needsWeb: first.needsWeb },
+        { question: makeupPart, executionQuery: inheritWeatherContext(weatherPart, makeupPart), intent: second.intent, entities: second.entities, dependsOn: [0], researchKind: second.researchKind, needsWeb: second.needsWeb },
+      ]
+    })() : []
+  return { questions: prepared, subtasks: weatherAwareCompound.length ? weatherAwareCompound : prepared,
   deferred: grouped.slice(6), suppressProducts }
 }
 

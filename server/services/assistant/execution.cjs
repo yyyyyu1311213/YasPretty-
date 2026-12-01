@@ -152,7 +152,7 @@ function createExecution({ id = traceId(), requestId = '', signal, sink = () => 
       },
       outcome(coverage, repaired = false, issues = [], metadata = {}) {
         emit({ operation: 'check', subtask: plan.subtask, status: coverage.status, repaired,
-          issues: issues.filter((code) => ['EMPTY_ANSWER', 'INVALID_PRODUCT', 'INVALID_SOURCE', 'REJECTED_ACTION'].includes(code)),
+          issues: issues.filter((code) => ['EMPTY_ANSWER', 'INVALID_PRODUCT', 'INVALID_SOURCE', 'REJECTED_ACTION', 'MISSING_CURRENT_SOURCE', 'SEARCH_RESULT_NOT_RELEVANT', 'UNSAFE_RESEARCH_ROUTE'].includes(code)),
           answerMode: ['model', 'knowledge', 'search', 'weather', 'clarification', 'local'].includes(metadata.answerMode) ? metadata.answerMode : null,
           retrievalStatus: ['usable', 'partial', 'no_match', 'budget_exceeded', 'failed'].includes(metadata.retrievalStatus) ? metadata.retrievalStatus : null,
           missingKind: coverage.status === 'clarification' ? 'input_required' : coverage.missing.length ? 'evidence_or_result_incomplete' : null,
