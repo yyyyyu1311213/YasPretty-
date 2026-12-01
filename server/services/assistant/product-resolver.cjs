@@ -29,7 +29,7 @@ function productNameVariants(product) {
   return [...new Set([name, ...(chinese && chinese !== name && /\p{Script=Han}/u.test(chinese) ? [chinese] : [])])]
 }
 const referencePattern = /后一款|前一款|第[一二三123](?:款|个)|上一款|这款|那款|这个|它/
-const genericName = /^(?:粉底液?|气垫|遮瑕液?|散粉|眉粉|腮红|睫毛膏|眼影|口红|唇膏)$/
+const genericName = /^(?:底妆|粉底液?|气垫|遮瑕液?|散粉|素颜霜|隔离|有色面霜|眉妆|眉笔|眉粉|眉胶|腮红|睫毛膏|眼影|眼线|口红|唇膏|唇妆|修容)$/
 const categoryNames = {
   粉底液: ['粉底液', '粉底'], 气垫: ['气垫'], 遮瑕: ['遮瑕'], 散粉: ['散粉', '蜜粉'],
   眼影: ['眼影'], 腮红: ['腮红'], 唇妆: ['唇妆', '口红', '唇膏', '唇釉'],
@@ -121,10 +121,11 @@ function namedProducts(query, products) {
       const alias = productAliasMatches(text, product) && (branded || !productAliases[product.id]?.some((value) => normalize(value) === 'dw'))
       const stem = variants.map(withoutCategory).find((value) => value.length > 2 && compact.includes(value))
       const matchedAlias = alias ? productAliases[product.id].map(normalize).find((value) => text.includes(value)) : null
+      const matched = variant || stem || shortAlias || matchedAlias
       const index = variant ? withoutCategory(text.slice(0, text.indexOf(variant))).length
         : stem ? compact.indexOf(stem) : shortAlias ? compact.indexOf(shortAlias) : matchedAlias ? text.indexOf(matchedAlias) : -1
-      if (index < 0 || (!branded && genericName.test(name))) return []
-      return [{ product, index: clauseOffset + index, clauseOffset, matched: variant || stem || shortAlias || matchedAlias }]
+      if (index < 0 || (!branded && genericName.test(matched || name))) return []
+      return [{ product, index: clauseOffset + index, clauseOffset, matched }]
     })
   })
   // A short name embedded in a longer version name is not a second product.

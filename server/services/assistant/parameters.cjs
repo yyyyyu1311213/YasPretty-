@@ -49,7 +49,7 @@ function previousRequestForCorrection(query, messages = []) {
 
 function mergeCorrectionConditions(previous, current) {
   const merged = { ...previous }
-  for (const field of ['category', 'skin', 'skinValues', 'skinLabel', 'skinSkipped', 'budget', 'finish', 'scene', 'coverage', 'tone']) {
+  for (const field of ['category', 'categories', 'skin', 'skinValues', 'skinLabel', 'skinSkipped', 'budget', 'finish', 'scene', 'coverage', 'tone']) {
     if (current[field] !== undefined) merged[field] = current[field]
   }
   if (current.brands?.length) merged.brands = current.brands

@@ -115,7 +115,7 @@
   .xiaoy-heading-actions { width: 100%; }
   .xiaoy-heading-actions .xiaoy-mode { margin-right: auto; }
   .xiaoy-layout { display: flex; flex-direction: column; padding-top: 18px; }
-  .xiaoy-sidebar { order: 3; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr); gap: 16px; margin-bottom: 18px; padding-bottom: 0; border-bottom: 0; }
+  .xiaoy-sidebar { order: 1; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr); gap: 16px; margin-bottom: 0; padding-bottom: 0; border-bottom: 0; }
   .xiaoy-main { order: 2; gap: 18px; margin-bottom: 18px; }
   .xiaoy-layout > .makeup-workbench { order: 4; }
   .xiaoy-plan-section { padding: 18px 16px; }
@@ -123,13 +123,14 @@
   .xiaoy-profile { padding: 0; border: 0; }
   .xiaoy-profile-title { margin-bottom: 8px; }
   .xiaoy-privacy, .xiaoy-profile-count { display: none; }
-  .xiaoy-chat { height: clamp(340px, calc(100dvh - 380px), 480px); }
-  .xiaoy-messages { height: auto; padding: 16px 14px 10px; }
+  .xiaoy-chat { width: 100%; min-width: 0; height: clamp(340px, 56vh, 480px); height: clamp(340px, 56svh, 480px); }
+  .xiaoy-messages { min-width: 0; height: auto; padding: 16px 14px 10px; }
   .xiaoy-message-body { max-width: calc(100% - 40px); }
   .xiaoy-message-body > p { padding: 10px 11px; font-size: 12px; }
   .xiaoy-prompts { display: flex; gap: 6px; overflow-x: auto; padding: 0 14px 12px; scrollbar-width: thin; }
   .xiaoy-prompts button { flex: 0 0 auto; min-height: 34px; max-width: 230px; padding: 6px 9px; font-size: 10px; white-space: nowrap; }
-  .xiaoy-composer { min-height: 60px; padding-left: 13px; }
+  .xiaoy-composer { min-width: 0; min-height: 60px; padding-left: 13px; }
+  .xiaoy-composer input { font-size: 16px; }
 }
 
 @media (max-width: 460px) {

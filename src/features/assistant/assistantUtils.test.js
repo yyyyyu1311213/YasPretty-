@@ -28,6 +28,12 @@ describe('小Y本地规则', () => {
     expect(skinRequestFromChoice(choice)).not.toHaveProperty('skin')
   })
 
+  it('keeps multiple requested makeup categories as OR filters', () => {
+    expect(extractRequestConditions('我是干皮，推荐底妆或素颜霜')).toMatchObject({
+      category: '粉底液', categories: expect.arrayContaining(['粉底液', '素颜霜']),
+    })
+  })
+
   it('uses request-only skin values in offline filtering and lets skip override a saved skin', () => {
     const profile = { skin: '油皮', budget: 1000 }
     const dry = localReply('我想选底妆，但不清楚自己的肤质', profile, skinConditions(assessSkin(readSkinObservation('不太出油，两颊经常干'))))

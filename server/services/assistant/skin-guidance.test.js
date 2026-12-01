@@ -122,6 +122,41 @@ describe('YAS-2026-0065 answer-first 对话流程', () => {
     expect(provider.chat).not.toHaveBeenCalled()
   })
 
+  it('素颜霜推荐保留肤质问卷，按预算展示商品并附对应使用提示', async () => {
+    const provider = { configured: false, chat: vi.fn(), search: vi.fn() }
+    const api = service.createAssistantService({ products: catalogProducts, zhipuProvider: provider,
+      weatherProvider: { forecast: vi.fn() } })
+    const result = await api.answer({ query: '推荐素颜霜，预算200元',
+      messages: [{ role: 'assistant', content: '嗨，我是小Y。先告诉我你想解决什么。', id: 'welcome' }], profile: {} })
+    expect(result.intent).toBe('clarification')
+    expect(result.guidedQuestion).toBeDefined()
+    expect(productIds(result)).toEqual([])
+    expect(provider.chat).not.toHaveBeenCalled()
+  })
+
+  it('完成肤质问卷后转为素颜霜推荐：忽略肤质元数据并按其他条件筛选', async () => {
+    const provider = { configured: false, chat: vi.fn(), search: vi.fn() }
+    const api = service.createAssistantService({ products: catalogProducts, zhipuProvider: provider,
+      weatherProvider: { forecast: vi.fn() } })
+    let messages = [{ role: 'assistant', content: '嗨，我是小Y。先告诉我想解决什么。', id: 'welcome' }]
+    let taskState
+    let result
+    for (const query of ['推荐素颜霜，预算200元', 'skin-zone', 'cheek-sometimes', 'cheek-usual-unknown', 'skin-pattern-dry']) {
+      result = await api.answer({ query, messages, profile: {}, ...(taskState ? { taskState } : {}) })
+      messages = [...messages, { role: 'user', content: query }, { role: 'assistant', content: result.answer, question: result.guidedQuestion }]
+      taskState = result.taskState
+    }
+    const selected = catalogProducts.filter(({ id }) => productIds(result).includes(id))
+    expect(result.intent).toBe('catalog_recommendation')
+    expect(selected.length).toBeGreaterThan(0)
+    expect(selected.every(({ category }) => category === '素颜霜')).toBe(true)
+    expect(selected.every(({ price }) => price <= 200)).toBe(true)
+    expect(result.answer).not.toMatch(/缺少站内肤质适配记录|不能据此判断适合/)
+    expect(result.answer).not.toContain('偏干倾向和其他条件的底妆选择')
+    expect(result.answer).toContain('妆前保湿')
+    expect(provider.chat).not.toHaveBeenCalled()
+  })
+
   it('明确跳过肤质后按原品类和预算筛选并说明筛选限制', async () => {
     const flow = conversation()
     const first = await flow.send('推荐一款粉底液，预算150元')
@@ -142,7 +177,7 @@ describe('YAS-2026-0065 answer-first 对话流程', () => {
     expect(changed.guidedQuestion.step).toBe(1)
     expect(changed.guidedQuestion.initialQuery).toContain('素颜霜')
     expect(productIds(changed)).toEqual([])
-    expect(changed.answer).toContain('让我们一起根据肤质来选择适合你的底妆')
+    expect(changed.answer).toContain('平时到下午')
   })
 
   it('首轮已经明确要求跳过时不弹观察引导', async () => {

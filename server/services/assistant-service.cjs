@@ -8,7 +8,7 @@ const { selectRecommendations, searchSources } = require('./assistant/tools.cjs'
 const { buildResearchRequest, filterResearchResults, filterTopicalResearchResults, filterProductResearchResults } = require('./assistant/research-request.cjs')
 const { hasProductFactQuestion, resolveProductResearchTarget, classifyProductResearchTopic, officialResearchDomains } = require('./assistant/product-research-policy.cjs')
 const { researchMessages, researchAnswer, noChangeEvidenceAnswer } = require('./assistant/research-answer.cjs')
-const { buildSystemPrompt, searchFallbackAnswer, recommendationAnswer, clarificationAnswer, planAnswer, validateAnswer, organizeCatalogAnswer } = require('./assistant/response.cjs')
+const { buildSystemPrompt, searchFallbackAnswer, recommendationAnswer, tintedMoisturizerTip, clarificationAnswer, planAnswer, validateAnswer, organizeCatalogAnswer } = require('./assistant/response.cjs')
 const { createProductFactsIndex } = require('../knowledge/product-facts-index.cjs')
 const { catalogSize } = require('../knowledge/product-facts-adapter.cjs')
 const { answerProductFacts } = require('./assistant/fact-answer.cjs')
@@ -375,7 +375,7 @@ function createAssistantService({ zhipuProvider: provider, weatherProvider: prov
         : !taskState ? [...messages].reverse().find((message) => message?.role === 'user' && /推荐.*(?:粉底|底妆|气垫)/.test(message.content || '')) : null
       if ((skinCorrection || skipsSkin) && priorBaseRequest) {
         const previousParameters = await extractParameters(priorBaseRequest.content, profile, products, messages.slice(0, -1))
-        for (const field of ['category', 'budget', 'finish', 'scene', 'coverage', 'tone', 'excludedBrands']) {
+        for (const field of ['category', 'categories', 'budget', 'finish', 'scene', 'coverage', 'tone', 'excludedBrands']) {
           if (parameters.recommendation[field] === undefined && previousParameters.recommendation[field] !== undefined) {
             parameters.recommendation[field] = previousParameters.recommendation[field]
           }
@@ -384,7 +384,7 @@ function createAssistantService({ zhipuProvider: provider, weatherProvider: prov
         if (!parameters.recommendation.category && taskState?.goal?.category) parameters.recommendation.category = taskState.goal.category
       }
       if (taskState) {
-        for (const field of ['budget', 'skin', 'skinValues', 'skinLabel', 'skinSkipped', 'sensitive', 'finish', 'scene', 'category', 'coverage', 'tone', 'rejectedActions']) {
+        for (const field of ['budget', 'skin', 'skinValues', 'skinLabel', 'skinSkipped', 'sensitive', 'finish', 'scene', 'category', 'categories', 'coverage', 'tone', 'rejectedActions']) {
           const value = taskState.conditions?.[field]
           if (value !== undefined && currentTurnParameters.recommendation[field] === undefined) {
             parameters.recommendation[field] = value
@@ -430,7 +430,8 @@ function createAssistantService({ zhipuProvider: provider, weatherProvider: prov
         budget: /预算|不超过|以内|以下|左右|元|块/, skin: /油皮|混油皮|干皮|混干皮|敏感肌|肤质|全脸都容易油|主要是额头和鼻子|不太出油/,
         skinValues: /油皮|混油皮|干皮|混干皮|敏感肌|肤质|全脸都容易油|主要是额头和鼻子|不太出油/,
         finish: /柔雾|哑光|水光|清透|自然光泽|轻薄/, scene: /通勤|面试|约会|拍照|日常|婚礼|舞台/,
-        category: /粉底液|粉底|底妆|气垫|遮瑕|散粉|眉笔|眉粉|眼影|腮红|口红|唇膏/,
+        category: /粉底液|粉底|底妆|气垫|遮瑕|散粉|素颜霜|隔离|有色面霜|眉笔|眉粉|眼影|腮红|口红|唇膏/,
+        categories: /粉底液|粉底|底妆|气垫|遮瑕|散粉|素颜霜|隔离|有色面霜|眉笔|眉粉|眼影|腮红|口红|唇膏/,
         coverage: /遮瑕|薄透|轻薄/, tone: /冷调|暖调|中性调/,
         excludedBrands: /不要|排除|不考虑|不用排除|不再排除|取消排除/,
       }
@@ -640,30 +641,54 @@ function createAssistantService({ zhipuProvider: provider, weatherProvider: prov
         })
       }
       if (plan.path === 'catalog_recommendation') {
-        const baseCategories = ['粉底液', '气垫', '遮瑕', '散粉', '素颜霜', '隔离', '有色面霜']
+        const baseCategories = ['粉底液', '气垫', '遮瑕', '散粉', '隔离', '有色面霜']
         const hasSkinCondition = Boolean(parameters.recommendation.skin || parameters.recommendation.skinValues?.length)
         const skippedSkin = parameters.recommendation.skinSkipped === true || guidance?.selections?.includes('skin-unknown') === true || guidance?.stopGuidance && !hasSkinCondition
-        const assumedSkin = !hasSkinCondition && !skippedSkin && (!parameters.recommendation.category || baseCategories.includes(parameters.recommendation.category))
-        const selection = scope.sync('catalog', definitions.catalog, { conditions: parameters.recommendation, query }, () => selectRecommendations(products, parameters.recommendation, query))
+        const requestedCategories = parameters.recommendation.categories?.length ? parameters.recommendation.categories : [parameters.recommendation.category]
+        const assumedSkin = !hasSkinCondition && !skippedSkin && (!parameters.recommendation.category || requestedCategories.some((category) => baseCategories.includes(category)))
+        let skinMetadataFallback = false
+        const selection = scope.sync('catalog', definitions.catalog, { conditions: parameters.recommendation, query }, () => {
+          const matched = selectRecommendations(products, parameters.recommendation, query)
+          if (matched.length || !hasSkinCondition) return matched
+          const unknownSkinProducts = products.filter((product) => product.category !== '素颜霜' && requestedCategories.includes(product.category)
+            && (!Array.isArray(product.skins) || product.skins.length === 0))
+          const withoutSkinFilter = { ...parameters.recommendation, skin: undefined, skinValues: [], skinLabel: undefined }
+          const fallback = selectRecommendations(unknownSkinProducts, withoutSkinFilter, query)
+          skinMetadataFallback = fallback.length > 0
+          return fallback
+        })
         allowedProducts = selection.map(({ product }) => product)
+        const unverifiedSkinCategories = skinMetadataFallback
+          ? [...new Set(selection.map(({ product }) => product.category))]
+          : []
+        const skinDataNote = unverifiedSkinCategories.length
+          ? `\n\n${unverifiedSkinCategories.join('、')}目前缺少站内肤质适配记录。以上商品卡仅按品类及其他已知条件展示，不能据此判断适合${parameters.recommendation.skin || parameters.recommendation.skinValues?.join('、') || '你'}。`
+          : ''
         const skinNote = (skippedSkin || assumedSkin) ? parameters.recommendation.sensitive
           ? '\n\n本次未按干油倾向筛选；仍单独考虑你已说明的敏感倾向。'
           : `\n\n${assumedSkin ? '本次没有按肤质筛选；你没有提供肤质，我先按品类、预算和已知妆效做保守筛选。' : '本次没有按肤质筛选候选，先按已知的品类、预算等条件选择。'}`
-          : parameters.recommendation.skinLabel ? '\n\n本次按你提供的日常感受筛选候选。' : ''
+          : parameters.recommendation.skinLabel && !skinMetadataFallback && requestedCategories.some((category) => category !== '素颜霜') ? '\n\n本次按你提供的日常感受筛选候选。' : ''
         const weatherContext = await loadWeatherContext()
         if (weatherContext?.missingCity) return reply('你在哪个城市？', 'clarification', [], false, null,
           { status: 'clarification', missing: ['需要城市才能查询天气。'] })
         if (weatherContext?.ambiguousCity) return reply(weatherLocationClarification(weatherContext.ambiguousCity, weatherContext.candidates), 'clarification', [], false, null,
           { status: 'clarification', missing: ['需要国家或地区以区分同名城市。'] })
         const weatherNote = weatherRequested ? weatherMakeupAdvice(weatherContext, clock()) : ''
-        if (guidedSkin) return reply(`${weatherNote ? `${weatherNote}\n\n` : ''}${guidance.summary ? `${guidance.summary}\n\n` : ''}${recommendationAnswer(selection, parameters.recommendation, { concise: true })}${skinNote}`,
+        if (guidedSkin || skinMetadataFallback) {
+          const responseConditions = skinMetadataFallback
+            ? { ...parameters.recommendation, skin: undefined, skinValues: [], skinLabel: undefined }
+            : parameters.recommendation
+          const tintedTip = selection.some(({ product }) => product.category === '素颜霜') ? `\n\n温馨提示：${tintedMoisturizerTip(parameters.recommendation)}` : ''
+          return reply(`${weatherNote ? `${weatherNote}\n\n` : ''}${guidance?.summary ? `${guidance.summary}\n\n` : ''}${recommendationAnswer(selection, responseConditions, { concise: true })}${tintedTip}${skinNote}${skinDataNote}`,
           'local', weatherContext?._weather ? [{ kind: 'weather', title: `${weatherContext.city}天气`, url: weatherContext.sourceUrl,
             publisher: weatherContext.publisher, accessedAt: weatherContext.retrievedAt }] : knowledgeSources(skinEntries), false, null, skinEvidence)
+        }
         const requestProfile = { ...parameters.profile }
         if (skippedSkin || parameters.recommendation.skinValues?.length) delete requestProfile.skin
         const result = await organizeCatalogAnswer({ provider: zhipuProvider, profile: requestProfile, products: selection.map(({ product }) => product), intent, query: routedQuery, messages,
           conditions: parameters.recommendation, fallback: recommendationAnswer(selection, parameters.recommendation) })
-        return reply(`${weatherNote ? `${weatherNote}\n\n` : ''}${result.answer}${skinNote}`, result.answerMode, weatherContext?._weather ? [{ kind: 'weather', title: `${weatherContext.city}天气`, url: weatherContext.sourceUrl,
+        const tintedTip = selection.some(({ product }) => product.category === '素颜霜') ? `\n\n温馨提示：${tintedMoisturizerTip(parameters.recommendation)}` : ''
+        return reply(`${weatherNote ? `${weatherNote}\n\n` : ''}${result.answer}${tintedTip}${skinNote}${skinDataNote}`, result.answerMode, weatherContext?._weather ? [{ kind: 'weather', title: `${weatherContext.city}天气`, url: weatherContext.sourceUrl,
           publisher: weatherContext.publisher, accessedAt: weatherContext.retrievedAt }] : [], false, result.model,
           { ...(assumedSkin ? { assumptions: ['用户未提供肤质，本次按品类、预算和已知妆效保守筛选。'] } : {}),
             ...(weatherContext?.failed ? { status: 'partial', missing: ['实时天气未查询成功；商品筛选未使用天气事实。'] } : {}) })

@@ -1069,6 +1069,22 @@ describe('AI-R01 server orchestration', () => {
     expect(resolver.namedProducts('合成乙四色眼影盘', duplicates).map((p) => p.id)).toEqual(['b'])
   })
 
+  it('does not resolve category-only wording as named products and honors category alternatives', async () => {
+    const query = '我是干皮，给我推荐一个底妆或素颜霜'
+    const parsed = await parameters.extractParameters(query, {}, catalogProducts)
+    expect(parsed.recommendation.categories).toEqual(expect.arrayContaining(['粉底液', '素颜霜']))
+    expect(parsed.recommendation.productIds).toEqual([])
+    expect(resolver.namedProducts('推荐素颜霜', catalogProducts)).toEqual([])
+
+    const api = service.createAssistantService({ products: catalogProducts, zhipuProvider: { ...provider(), configured: false } })
+    const result = await api.answer({ query, profile: {} })
+    const ids = result.coverage.flatMap((item) => item.productIds)
+    const selected = catalogProducts.filter(({ id }) => ids.includes(id))
+    expect(selected.length).toBeGreaterThan(0)
+    expect(selected.every(({ skins = [] }) => skins.includes('干皮'))).toBe(true)
+    expect(selected.some(({ category }) => ['粉底液', '气垫'].includes(category))).toBe(true)
+  })
+
   it('applies hard filters only to recommendations', async () => {
     const api = service.createAssistantService({ products, zhipuProvider: provider() })
     const recommend = await api.answer({ query: '我是干皮，预算100元，推荐粉底', profile: {} })

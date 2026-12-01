@@ -92,15 +92,30 @@ function recommendationAnswer(selection, conditions = {}, { concise = false } = 
     return `目前没有找到同时符合“${conditions.skinLabel}”倾向和其他条件的底妆选择。我没有放宽筛选或推断适配；你可以调整条件后再看看。`
   }
   if (!selection.length) return '目前没有找到同时符合这些条件的选择。可以调整预算或品类再看看。'
+  const categoryLabel = conditions.categories?.length ? conditions.categories.join('或') : (conditions.category || '底妆')
   if (concise) {
     const lines = selection.map(({ product: p }) => {
       const reasons = [conditions.budget && '参考价在预算内', conditions.finish === p.finish && `符合${p.finish}偏好`,
         conditions.scene && p.scenes?.includes(conditions.scene) && `可用于${conditions.scene}`].filter(Boolean)
       return `${p.brand} ${p.name}${reasons.length ? `：${reasons.join('、')}` : ''}。`
     })
-    return `可以先看看这几款${conditions.category || '底妆'}：${lines.join(' ')}建议少量试用，并在自然光下试色。\n${productMarkers(selection.map(({ product }) => product))}`
+    return `可以先看看这几款${categoryLabel}：${lines.join(' ')}建议少量试用，并在自然光下试色。\n${productMarkers(selection.map(({ product }) => product))}`
   }
   return `按你的条件，可以先看看${selection.map(({ product: p, evidence }) => `${p.brand} ${p.name}：${evidence.join('；') || '符合当前品类条件'}`).join('；')}。建议少量试用，并在自然光下确认颜色。\n${productMarkers(selection.map(({ product }) => product))}`
+}
+
+function tintedMoisturizerTip(conditions = {}) {
+  const skinValues = [conditions.skin, ...(conditions.skinValues || [])].filter(Boolean)
+  if (skinValues.some((skin) => ['油皮', '混油皮'].includes(skin))) {
+    return '油皮或混油皮可以薄涂，容易出油时注意少量使用并按需定妆。'
+  }
+  if (skinValues.some((skin) => ['干皮', '混干皮'].includes(skin))) {
+    return '干皮或混干皮可先做好妆前保湿，等护肤品吸收后再薄涂。'
+  }
+  if (skinValues.includes('敏感肌')) {
+    return '如果平时容易敏感，先查看产品成分并少量局部试用；出现不适时暂停使用。'
+  }
+  return '可以先少量薄涂，观察脸颈颜色衔接和自己的肤感，再决定用量。'
 }
 
 function clarificationAnswer(resolution) {
@@ -173,4 +188,4 @@ function unavailableKnowledgeAnswer(configured) {
   return `这个美妆问题我现在还没法确认，等服务恢复后可以再试一次。`
 }
 
-module.exports = { buildSystemPrompt, searchFallbackAnswer, productMarkers, recommendationAnswer, clarificationAnswer, planAnswer, validateAnswer, unavailableKnowledgeAnswer, organizeCatalogAnswer }
+module.exports = { buildSystemPrompt, searchFallbackAnswer, productMarkers, recommendationAnswer, tintedMoisturizerTip, clarificationAnswer, planAnswer, validateAnswer, unavailableKnowledgeAnswer, organizeCatalogAnswer }

@@ -34,7 +34,7 @@ const isTimely = (text, intent = '') => /(?:今天|今日|明天|明日|现在|�
   || intent === 'product_fact' && /(?:价格|售价|促销|成分|配方|口碑|市场信息|上市信息)/.test(text)
 const isWeatherText = (text) => new RegExp(weatherTerms).test(String(text || '')) || isColloquialDryWeather(text)
 const hasMakeupTopic = (text) => /美妆|彩妆|化妆|护肤|肤质|皮肤|妆|上脸|底妆|粉底|气垫|散粉|遮瑕|修容|轮廓|立体感|眉毛|眉笔|眉粉|眼线|眼影|睫毛|腮红|口红|唇膏|补妆|晕妆|卡粉|化妆品|护肤品|刷具|化妆刷|海绵|粉扑/.test(String(text || ''))
-const hasBeautyScope = (text) => /美妆|彩妆|化妆|护肤|肤质|皮肤|妆容|妆面|妆前|妆后|上脸|底妆|粉底|气垫|散粉|遮瑕|修容|轮廓|立体感|阴影|高光|眉毛|眉妆|眉笔|眉粉|眼线|眼妆|眼影|睫毛|腮红|唇妆|口红|唇膏|补妆|晕妆|卡粉|化妆品|护肤品|产品|商品|品牌|价格|多少钱|成分|色号|色调|刷具|化妆刷|海绵|粉扑|天气|气温|温度|下雨|降雨|下雪|风大|风小|湿度|干不干|很干|潮不潮|闷不闷|热不热|冷不冷|多少度|几度|视黄醇|烟酰胺/.test(String(text || ''))
+const hasBeautyScope = (text) => /美妆|彩妆|化妆|护肤|肤质|皮肤|妆容|妆面|妆前|妆后|上脸|底妆|粉底|气垫|散粉|遮瑕|素颜霜|修容|轮廓|立体感|阴影|高光|眉毛|眉妆|眉笔|眉粉|眼线|眼妆|眼影|睫毛|腮红|唇妆|口红|唇膏|补妆|晕妆|卡粉|化妆品|护肤品|产品|商品|品牌|价格|多少钱|成分|色号|色调|刷具|化妆刷|海绵|粉扑|天气|气温|温度|下雨|降雨|下雪|风大|风小|湿度|干不干|很干|潮不潮|闷不闷|热不热|冷不冷|多少度|几度|视黄醇|烟酰胺/.test(String(text || ''))
 const isContextualFollowup = (text) => /^(?:再展开说说|再说说(?:适合我的)?建议|帮我看看那个情况|先按原问题直接回答|继续(?:说|讲|展开)?|然后呢|还有呢)[。！!？?\s]*$/.test(String(text || '').trim())
 const isWeatherMakeupRequest = (text) => {
   if (!isWeatherText(text) || !hasMakeupTopic(text)) return false
@@ -132,7 +132,7 @@ function intentRouter(query, products = [], messages = [], knowledgeOptions = {}
   return 'off_topic'
 }
 
-const BEAUTY_SCOPE_PATTERN = /美妆|彩妆|化妆|护肤|肤质|皮肤|妆容|妆面|妆前|妆后|上脸|底妆|粉底|气垫|散粉|遮瑕|修容|轮廓|立体感|阴影|高光|眉毛|眉妆|眉笔|眉粉|眼线|眼妆|眼影|睫毛|腮红|唇妆|口红|唇膏|补妆|晕妆|卡粉|化妆品|护肤品|产品|商品|品牌|价格|多少钱|成分|色号|色调|刷具|化妆刷|海绵|粉扑|天气|气温|温度|下雨|降雨|下雪|风大|风小|湿度|干不干|干吗|很干|潮不潮|闷不闷|热不热|冷不冷|多少度|几度|视黄醇|烟酰胺/
+const BEAUTY_SCOPE_PATTERN = /美妆|彩妆|化妆|护肤|肤质|皮肤|妆容|妆面|妆前|妆后|上脸|底妆|粉底|气垫|散粉|遮瑕|素颜霜|修容|轮廓|立体感|阴影|高光|眉毛|眉妆|眉笔|眉粉|眼线|眼妆|眼影|睫毛|腮红|唇妆|口红|唇膏|补妆|晕妆|卡粉|化妆品|护肤品|产品|商品|品牌|价格|多少钱|成分|色号|色调|刷具|化妆刷|海绵|粉扑|天气|气温|温度|下雨|降雨|下雪|风大|风小|湿度|干不干|干吗|很干|潮不潮|闷不闷|热不热|冷不冷|多少度|几度|视黄醇|烟酰胺/
 
 function intentDecision(query, products = [], messages = [], knowledgeOptions = {}) {
   const intent = intentRouter(query, products, messages, knowledgeOptions)

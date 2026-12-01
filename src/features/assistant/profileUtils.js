@@ -3,6 +3,8 @@ import { assessSkin, readSkinObservation, observationFromChoice, skinConditions 
 const SKIN = /混油皮|混干皮|敏感肌|大油皮|大干皮|油皮|干皮/
 const FINISH = /自然光泽|奶油肌|柔雾|哑光|雾面|水光|亮泽/
 const CATEGORY = /粉底液|粉底|气垫|遮瑕|散粉|素颜霜|隔离|有色面霜|眉妆|眉笔|眉粉|眉胶|眼影|眼线|睫毛膏|腮红|唇妆|修容粉|修容膏|修容/
+const CATEGORY_TOKEN = /底妆|粉底液|粉底|气垫|遮瑕|散粉|素颜霜|隔离|有色面霜|眉妆|眉笔|眉粉|眉胶|眼影|眼线|睫毛膏|腮红|唇妆|口红|唇膏|唇釉|修容粉|修容膏|修容/g
+const BASE_CATEGORIES = ['粉底液', '气垫', '遮瑕', '散粉', '素颜霜', '隔离', '有色面霜']
 const SCENE = /长时间带妆|面试|通勤|约会|拍照|夏季|秋冬|答辩/
 const desire = /^(?:我)?(?:想要|想找|喜欢|偏好|需要|想买|要买|要用|希望|用于)/
 const otherSubject = /朋友|妈妈|姐姐|妹妹|同事|别人|她|他|这款|这瓶|这个|该款|产品|商品/
@@ -33,13 +35,29 @@ export function skinRequestFromChoice(value) {
   return /^(skin-|cheek-)/.test(value) ? skinConditions(assessSkin(observationFromChoice(value), /unknown/.test(value))) : null
 }
 
+function canonicalCategory(value) {
+  if (value === '底妆' || value === '粉底') return '粉底液'
+  if (['眉笔', '眉粉', '眉胶'].includes(value)) return '眉妆'
+  if (['口红', '唇膏', '唇釉'].includes(value)) return '唇妆'
+  if (['修容粉', '修容膏'].includes(value)) return '修容'
+  return value
+}
+
+function extractCategoryOptions(text) {
+  const values = [...String(text || '').matchAll(CATEGORY_TOKEN)].map(([value]) => value)
+  const expanded = values.flatMap((value) => value === '底妆' ? BASE_CATEGORIES : [canonicalCategory(value)])
+  return [...new Set(expanded)]
+}
+
 // Ephemeral request conditions may describe someone else. Never persist this result as a profile.
 export function extractRequestConditions(text, current = {}) {
   const conditions = { ...current }
-  const category = text.match(CATEGORY)?.[0] || (/底妆/.test(text) ? '粉底液' : undefined)
-  if (category) conditions.category = category === '粉底' ? '粉底液'
-    : ['眉笔', '眉粉', '眉胶'].includes(category) ? '眉妆'
-      : ['修容粉', '修容膏'].includes(category) ? '修容' : category
+  const categories = extractCategoryOptions(text)
+  if (categories.length) {
+    conditions.categories = categories
+    // Keep the legacy singular field for task labels and older consumers.
+    conditions.category = categories[0]
+  }
   const skin = text.match(/(?:适合|给(?:我)?|为|推荐(?:一款|一个)?|(?:朋友|她|他)(?:是|的肤质是))\s*(混油皮|混干皮|敏感肌|油皮|干皮)/)?.[1]
   if (skin) conditions.skin = skin
   const dailySkin = dailySkinCondition(text)
