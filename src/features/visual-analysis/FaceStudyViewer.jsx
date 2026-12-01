@@ -174,14 +174,42 @@ export default function FaceStudyViewer({ result, preview, phase, showPhoto, ann
           const endY = layout.height * entry.top / 100
           return <g key={entry.id} style={{ '--annotation-index': index }}>
             {layout.width >= 600 && <polyline points={`${anchor[0]},${anchor[1]} ${(anchor[0] + endX) / 2},${endY} ${endX},${endY}`} />}
-            <circle cx={anchor[0]} cy={anchor[1]} r={layout.width >= 600 ? 3 : 10} />
-            {layout.width < 600 && <text x={anchor[0]} y={anchor[1] + 3}>{entry.number}</text>}
+            <circle cx={anchor[0]} cy={anchor[1]} r={3} />
           </g>
         })}
       </svg>
+      {layout.width < 600 && modelAnnotations.map((entry, index) => {
+        const anchorIndices = entry.id === 'eyes-and-spacing' ? [42, 43, 44, 45, 46, 47]
+          : entry.id === 'nose' ? [30] : entry.anchorIndices || [entry.index]
+        const points = anchorIndices.map((index) => layout.anchors[index]).filter(Boolean)
+        const anchor = points.length ? points.reduce((sum, point) => [sum[0] + point[0] / points.length, sum[1] + point[1] / points.length], [0, 0]) : null
+        if (!anchor) return null
+        const labelWidth = Math.min(layout.width * 0.38, 118)
+        const labelLeft = entry.side === 'left'
+          ? Math.max(4, anchor[0] - labelWidth - 14)
+          : Math.min(layout.width - labelWidth - 4, anchor[0] + 14)
+        const labelTop = Math.max(14, Math.min(layout.height - 14, anchor[1]))
+        return <div key={entry.id} className={`face-label face-label--mobile face-label--${entry.side}`} style={{ left: labelLeft, top: labelTop, '--annotation-index': index }}>
+          <strong>{compactAnnotation(entry)}</strong>
+        </div>
+      })}
       {layout.width >= 600 && modelAnnotations.map((entry, index) => <div key={entry.id} className={`face-label face-label--${entry.side}`} style={{ top: `${entry.top}%`, '--annotation-index': index }}><strong>{entry.number}. {entry.title}</strong><span>{entry.value}</span>{entry.reference && <small>{entry.reference}</small>}</div>)}
     </>}
   </div></div>
+}
+
+function compactAnnotation(entry) {
+  const title = { nose: '鼻翼', lips: '唇形', 'eyes-and-spacing': '眼睛' }[entry.id] || entry.title
+  const value = String(entry.value || '暂无法判断')
+    .replaceAll('（自选）', '')
+    .replaceAll('相对', '')
+    .replaceAll('眼型', '')
+    .replaceAll('眼距', '')
+    .replaceAll('鼻翼', '')
+    .replaceAll('唇形比例', '')
+    .trim()
+  const conciseValue = title === '眼睛' ? value.replace(/眼$/, '') : value
+  return `${title} · ${conciseValue || '暂无法判断'}`
 }
 
 function combineEyeAnnotations(annotations) {

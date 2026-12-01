@@ -38,6 +38,7 @@
 .face-label strong { display: block; font-size: 13px; font-weight: 500; margin-bottom: 5px; }
 .face-label span { display: block; font-size: 11px; line-height: 1.65; color: #836e60; }
 .face-label small { display: block; margin-top: 5px; font-size: 10px; line-height: 1.5; color: #8d796c; }
+.face-label--mobile { display: none; }
 .face-result-tools > span, .face-model-note { font-size: 11px; color: var(--yp-muted); line-height: 1.8; }
 .face-review { margin: 20px 0; font-size: 12px; }
 .face-quality { color: #986646; font-size: 12px; }
@@ -229,6 +230,13 @@
   .face-advice .face-feature-row { gap: 16px; padding: 20px 0; }
   .face-feature-plan { padding-top: 15px; }
   .face-feature-plan .face-product-list { grid-template-columns: minmax(0, 1fr); }
+}
+
+@media (max-width: 599px) {
+  .face-label--mobile { display: block; width: max-content; max-width: min(38vw, 118px); padding: 5px 7px; border: 1px solid #e48aa1; border-radius: 999px; background: rgba(255, 250, 248, .94); box-shadow: 0 4px 12px rgba(184, 66, 103, .12); color: var(--face-ink); pointer-events: none; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; z-index: 4; }
+  .face-label--mobile.face-label--left, .face-label--mobile.face-label--right { transform: translateY(-50%); }
+  .face-label--mobile strong { display: block; max-width: inherit; overflow: hidden; text-overflow: ellipsis; font-size: 10px; font-weight: 500; line-height: 1.2; color: #693f4c; }
+  .face-label--mobile + .face-label--mobile { margin-top: 0; }
 }
 
 @media (prefers-reduced-motion: reduce) {
