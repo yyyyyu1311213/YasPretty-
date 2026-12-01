@@ -1533,3 +1533,5 @@ ARCH-14保持done；本轮收尾，无新的实施阶段，没有既定的新标
 ### 2026-12-01 首页视觉分析入口调整
 
 本阶段无新增产品事实、价格、规格、色号、成分、功效或评分核验。入口替换为 `public/assets/home/visual-analysis-editorial.jpg`，作品 `Soft Curls` 由 Roksolana Zasiadko 发布于 Unsplash；页面展示署名，作品页、CDN 来源、Unsplash License 与取得日期记于 `public/assets/home/sources.json`。许可页说明该许可可用于商业和非商业用途，但素材仍属于第三方摄影作品；来源记录不代表团队原创或单独取得权利人授权。图片没有用作商品实物图，也不支撑产品事实。原有产品及其图片 `pending`/`blocked`、商品链接核验缺口和授权风险不变。
+
+**提交/推送审计回执（2026-12-01）。** 首页入口及第三方图片来源记录提交 `6832a79c6e9f17eb5df3bb1bb8e3026b81a6d1af` 已正常推送并核实远端匹配。本回执不构成新的产品事实或素材授权核验；作品仍按 Unsplash License 来源使用及披露，产品和图片既有 `pending`/`blocked` 状态不变。
