@@ -1,4 +1,4 @@
-const { intentRouter, intentDecision, isWeatherText, isCatalogSizeQuestion, hasSkinDiscomfort } = require('./intent-router.cjs')
+const { intentRouter, intentDecision, isWeatherText, isCatalogSizeQuestion, hasSkinDiscomfort, isContextualFollowup } = require('./intent-router.cjs')
 const { namedProducts, resolveProducts } = require('./product-resolver.cjs')
 const { factQuery } = require('./fact-query.cjs')
 const { isDiscussionExclusion } = require('../../knowledge/knowledge-query.cjs')
@@ -12,8 +12,72 @@ function isQuestion(text) {
 // independent question. Keeping them attached prevents a harmless request
 // such as "能讲简单点吗" from becoming an off-topic refusal section.
 function isAnswerStyleModifier(text) {
-  return /^(?:能|能不能|可以|请|麻烦)?(?:讲|说|解释|回答|写|表达)(?:得|的)?(?:简单|简短|直接|清楚|通俗|白话|接地气|详细)(?:一点|点|些)?(?:吗|呢)?$/u.test(text)
+  return /^(?:能不能|能|可以|请|麻烦)?(?:讲|说|解释|回答|写|表达)(?:得|的)?(?:再)?(?:简单|简短|直接|清楚|通俗|白话|接地气|详细|具体)(?:一点|点|些)?(?:吗|呢)?$/u.test(text)
+    || /^(?:请)?把步骤说清楚(?:一点)?(?:吧)?$/u.test(text)
+    || /^(?:再|更)?(?:详细|具体)(?:一点|点|些)?(?:说|讲|解释)?(?:吧|呢)?$/u.test(text)
+    || /^(?:换个|换一种|再给我一种|还有别的)(?:化妆)?风格(?:吧|呢)?$/u.test(text)
+    || /^(?:然后|接下来|接着)?(?:继续|接着|再)(?:给我|为我)?(?:讲|说|教|提供)?(?:一个|一下|一份)?(?:教程|步骤|详细教程)$/u.test(text)
     || /^(?:简单点|简单一点|说简单点|讲简单点|直接点|说直接点|怎么理解|换个说法|通俗点|短一点|简短点|(?:这点|这个|这里|这句话|这个问题)(?:该|要)?(?:怎么理解|什么意思|啥意思|咋看|怎么看))$/u.test(text)
+}
+
+function isTutorialContinuation(text) {
+  return /^(?:然后|接下来|接着)?(?:继续|接着|再)(?:给我|为我)?(?:讲|说|教|提供)?(?:一个|一下|一份)?(?:教程|步骤|详细教程)$/u.test(String(text || '').trim())
+}
+
+function isMakeupProgressionFollowup(text) {
+  return /^(?:(?:然后|接下来|接着|下一步)?(?:可以|还能|还可以)?(?:该|要)?(?:画|化|做|加|补)什么(?:了|呢)?|(?:然后|接下来|接着|下一步)(?:呢|可以呢)?)[。！!？?\s]*$/u.test(String(text || '').trim())
+}
+
+function isContextualRequest(text) {
+  const trimmed = String(text || '').trim()
+  if (isAnswerStyleModifier(trimmed) || isContextualFollowup(trimmed) || isTutorialContinuation(trimmed)) return true
+  const parts = String(text || '').split(/(?:然后|接下来|接着|并且|同时)/u)
+    .map((part) => part.replace(/^[，,；;。！？!?\s]+|[，,；;。！？!?\s]+$/gu, '').trim()).filter(Boolean)
+  return parts.length > 0 && parts.every((part) => isAnswerStyleModifier(part) || isContextualFollowup(part) || isTutorialContinuation(part))
+}
+
+function stripAnswerStyleModifiers(text, splitConnectors = false) {
+  const parts = splitConnectors
+    ? String(text || '').split(/[，,；;。！？!?\n]+|(?:然后|接下来|接着)(?:呢|可以呢)?|并且|同时/u)
+    : String(text || '').split(/([，,；;。！？!?\n])/u)
+  if (!splitConnectors) {
+    return parts.filter((part) => /[，,；;。！？!?\n]/u.test(part) || !isAnswerStyleModifier(part.trim()))
+      .join('').replace(/[，,；;\s]+$/u, '').trim()
+  }
+  return parts.map((part) => part.trim()).filter((part) => part && !isAnswerStyleModifier(part) && !isContextualFollowup(part) && !isTutorialContinuation(part)).join('；')
+}
+
+function inheritKnowledgeFollowup(query, messages = [], products = [], taskState = null) {
+  const text = String(query || '').trim()
+  if (!isContextualRequest(text)) return null
+  // A pending guided question or tutorial owns short continuations such as
+  // "继续". Do not let a knowledge aside steal that task's next turn.
+  if (taskState?.continuation?.question || taskState?.continuation?.beginnerContext) return null
+  if (messages.at(-1)?.role !== 'assistant') return null
+  const recent = messages.slice(-8)
+  let skippedFollowups = 0
+  for (let index = recent.length - 2; index >= 0; index -= 1) {
+    const message = recent[index]
+    if (message?.role !== 'user') continue
+    const previousQuery = String(message.content || '').trim()
+    if (!previousQuery) continue
+    if (/(?:换(?:个|一个)?(?:话题|问题)|先不聊|暂停一下|结束(?:这个)?(?:任务|流程))/.test(previousQuery)) return null
+    if (isMakeupProgressionFollowup(previousQuery)) {
+      // Keep the progression topic as one retrieval unit. Joining it with a
+      // later short follow-up would split into a compound task and lose the
+      // dedicated next-step entry.
+      return { query: previousQuery, inheritedFrom: previousQuery, skippedFollowups }
+    }
+    if (isContextualRequest(previousQuery)) {
+      skippedFollowups += 1
+      continue
+    }
+    if (intentRouter(previousQuery, products, recent.slice(0, index), { taskState }) === 'beauty_knowledge') {
+      return { query: `${previousQuery}；${text}`, inheritedFrom: previousQuery, skippedFollowups }
+    }
+    return null
+  }
+  return null
 }
 
 function suppressesProductSuggestions(text) {
@@ -67,6 +131,11 @@ function decomposeQuestions(query, products = [], messages = []) {
     .split(/[？?；;。\n]+/).map((text) => text.trim()).filter((text) => text && !isProductDirective(text)))
   const questions = []
   for (const chunk of chunks) {
+    const normalizedChunk = chunk.replace(/^[，,]+|[，,]+$/gu, '').trim()
+    if (questions.length && isAnswerStyleModifier(normalizedChunk)) {
+      questions[questions.length - 1] += `，${normalizedChunk}`
+      continue
+    }
     let pending = ''
     const pieces = weatherMakeupTask ? [chunk] : chunk.split(/[，,]/).map((text) => text.trim()).filter(Boolean)
     for (const piece of pieces) {
@@ -109,6 +178,7 @@ function decomposeQuestions(query, products = [], messages = []) {
     const withWeatherContext = index > 0 && compoundWeatherQuestion ? inheritWeatherContext(compoundWeatherQuestion, question) : question
     const executionQuery = index === 0 ? question : inheritCompoundContext(String(query), withWeatherContext, products, messages, previousProducts,
       previousSubject)
+    const routedQuery = stripAnswerStyleModifiers(executionQuery)
     const directProducts = namedProducts(question, products)
     const contextualProducts = directProducts.length ? directProducts
       : needsProductContext(question) || /最新|近期|最近|当前|实时|新版|旧版|改版|改款|换代|配方.{0,4}(?:变化|更新|升级|改了)|升级版/.test(question)
@@ -116,10 +186,10 @@ function decomposeQuestions(query, products = [], messages = []) {
     previousProducts = contextualProducts
     previousSubject = contextualProducts.length || directProducts.length || /最新|近期|最近|当前|实时|新版|旧版|改版|改款|换代|配方.{0,4}(?:变化|更新|升级|改了)|升级版/.test(question)
       ? (directProducts.length ? question : previousSubject) : ''
-    const decision = intentDecision(executionQuery, products, messages)
-    const dependsOn = index > 0 && /(?:这个|这种)天气|这种环境下/.test(executionQuery)
+    const decision = intentDecision(routedQuery, products, messages)
+    const dependsOn = index > 0 && /(?:这个|这种)天气|这种环境下/.test(routedQuery)
       ? [Math.max(0, grouped.findIndex((candidate) => isWeatherText(candidate)))] : []
-    return { question, executionQuery, intent: decision.intent, entities: decision.entities, dependsOn,
+    return { question, executionQuery: routedQuery, intent: decision.intent, entities: decision.entities, dependsOn,
       researchKind: decision.researchKind, needsWeb: decision.needsWeb }
   })
   const weatherAwareCompound = weatherMakeupTask && prepared.length === 1
@@ -139,4 +209,4 @@ function decomposeQuestions(query, products = [], messages = []) {
   deferred: grouped.slice(6), suppressProducts }
 }
 
-module.exports = { decomposeQuestions }
+module.exports = { decomposeQuestions, inheritKnowledgeFollowup, isAnswerStyleModifier, isContextualRequest, stripAnswerStyleModifiers }

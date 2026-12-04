@@ -20,6 +20,8 @@ describe('AI-R01 server orchestration', () => {
     ['推荐通勤粉底，预算150元，直接推荐吧', ['推荐通勤粉底，预算150元，直接推荐吧']],
     ['粉底起皮怎么办？另外眉毛中间有空隙怎么办？先不要推荐商品。', ['粉底起皮怎么办', '眉毛中间有空隙怎么办']],
     ['自然妆底妆和遮瑕怎么安排，能讲简单点吗？', ['自然妆底妆和遮瑕怎么安排，能讲简单点吗']],
+    ['偏圆眼型怎么画眼妆？请把步骤说清楚', ['偏圆眼型怎么画眼妆，请把步骤说清楚']],
+    ['杏仁眼怎么画眼妆？换个风格', ['杏仁眼怎么画眼妆，换个风格']],
     ['口袋眼影怎么搭配，换个说法讲直接点', ['口袋眼影怎么搭配，换个说法讲直接点']],
     ['想确认一个细节，眉毛稀疏的地方怎么补比较自然，这点怎么理解？', ['想确认一个细节，眉毛稀疏的地方怎么补比较自然，这点怎么理解']],
   ])('splits only independent questions while preserving safety and directives: %s', (query, expected) => {
@@ -901,11 +903,170 @@ describe('AI-R01 server orchestration', () => {
     expect(zhipuProvider.search).not.toHaveBeenCalled()
     expect(zhipuProvider.chat).not.toHaveBeenCalled()
   })
-  it.each(['再展开说说', '帮我看看那个情况'])('blocks context-free ambiguous wording as off-topic: %s', async (query) => {
+  it.each(['再展开说说', '帮我看看那个情况', '请把步骤说清楚'])('blocks context-free ambiguous wording as off-topic: %s', async (query) => {
     const zhipuProvider = { ...provider(), chat: vi.fn(async () => '不应调用') }
     const result = await service.createAssistantService({ products, zhipuProvider }).answer({ query })
     expect(result.intent).toBe('off_topic')
     expect(result.answerMode).toBe('clarification')
+    expect(zhipuProvider.chat).not.toHaveBeenCalled()
+  })
+  it('answers an in-context style follow-up from the immediately preceding local beauty knowledge', async () => {
+    const zhipuProvider = { ...provider(), configured: false }
+    const api = service.createAssistantService({ products, zhipuProvider })
+    const first = await api.answer({ query: '偏圆眼型怎么画眼妆？' })
+    const followup = await api.answer({ query: '请把步骤说清楚', taskState: first.taskState, messages: [
+      { role: 'user', content: '偏圆眼型怎么画眼妆？' },
+      { role: 'assistant', content: first.answer },
+    ] })
+    expect(followup.intent).toBe('beauty_knowledge')
+    expect(followup.answer).toContain('偏圆眼型')
+    expect(followup.answer).not.toContain('我主要陪你解决美妆')
+    expect(followup.coverage).toMatchObject([{ question: '请把步骤说清楚', status: 'answered', knowledgeIds: ['face-eye-shape-makeup'] }])
+    expect(followup.sources.length).toBeGreaterThan(0)
+    expect(zhipuProvider.chat).not.toHaveBeenCalled()
+  })
+  it('expands a concise face-feature answer when the next turn asks for detail', async () => {
+    const api = service.createAssistantService({ products, zhipuProvider: { ...provider(), configured: false } })
+    const first = await api.answer({ query: '偏圆眼型怎么画眼妆？' })
+    const result = await api.answer({ query: '能不能讲得再详细一点，然后继续给我教程', taskState: first.taskState, messages: [
+      { role: 'user', content: '偏圆眼型怎么画眼妆？' },
+      { role: 'assistant', content: first.answer },
+    ] })
+    expect(result.intent).toBe('beauty_knowledge')
+    expect(result.answer).toContain('偏圆眼型分步练习')
+    expect(result.coverage).toMatchObject([{ status: 'answered', knowledgeIds: ['face-eye-shape-makeup'] }])
+  })
+  it('does not report a presentation request as missing knowledge in the original compound message', async () => {
+    const zhipuProvider = { ...provider(), configured: false }
+    const result = await service.createAssistantService({ products, zhipuProvider }).answer({
+      query: '偏圆眼型怎么画眼妆？请把步骤说清楚',
+    })
+    expect(result.intent).toBe('beauty_knowledge')
+    expect(result.answer).toContain('偏圆眼型')
+    expect(result.answer).toContain('偏圆眼型分步练习')
+    expect(result.answer).toContain('镜前检查')
+    expect(result.answer).not.toContain('还有一部分信息我没法确认')
+    expect(result.answer).not.toContain('我主要陪你解决美妆')
+    expect(result.intent).not.toBe('compound')
+    expect(result.coverage).toHaveLength(1)
+    expect(result.coverage[0]).toMatchObject({ status: 'answered', knowledgeIds: ['face-eye-shape-makeup'] })
+  })
+  it('returns both requested brow styles from the same controlled knowledge entry', async () => {
+    const zhipuProvider = { ...provider(), configured: false }
+    const result = await service.createAssistantService({ products, zhipuProvider }).answer({
+      query: '弯眉还能怎么画？给我日常和更有风格的两种建议',
+    })
+    expect(result).toMatchObject({ intent: 'beauty_knowledge', answerMode: 'knowledge' })
+    expect(result.answer).toContain('弯眉日常')
+    expect(result.answer).toContain('弯眉更有风格')
+    expect(result.answer).not.toContain('我主要陪你解决美妆')
+    expect(result.coverage).toHaveLength(1)
+    expect(result.coverage[0]).toMatchObject({ status: 'answered', knowledgeIds: ['face-brow-shape-makeup'] })
+    expect(zhipuProvider.chat).not.toHaveBeenCalled()
+  })
+  it('separates visual-feature techniques into readable paragraphs', async () => {
+    const result = await service.createAssistantService({ products, zhipuProvider: { ...provider(), configured: false } }).answer({
+      query: '弯眉还能怎么画？给我日常和更有风格的两种建议',
+    })
+    expect(result.answer).toContain('弯眉：')
+    expect(result.answer).toContain('\n\n弯眉日常：')
+    expect(result.answer).toContain('\n\n弯眉更有风格：')
+    expect(result.answer).toContain('\n\n画完用眉刷')
+  })
+  it('answers a contextual expansion locally and does not inherit across an explicit new beauty question', async () => {
+    const zhipuProvider = { ...provider(), configured: false }
+    const api = service.createAssistantService({ products, zhipuProvider })
+    const first = await api.answer({ query: '偏圆眼型怎么画眼妆？' })
+    const messages = [
+      { role: 'user', content: '偏圆眼型怎么画眼妆？' },
+      { role: 'assistant', content: first.answer },
+    ]
+    const expanded = await api.answer({ query: '再展开说说', taskState: first.taskState, messages })
+    const switched = await api.answer({ query: '杏仁眼怎么画眼妆？', taskState: first.taskState, messages })
+    expect(expanded.intent).toBe('beauty_knowledge')
+    expect(expanded.coverage[0].question).toBe('再展开说说')
+    expect(expanded.answer).toContain('偏圆眼型')
+    expect(switched.intent).toBe('beauty_knowledge')
+    expect(switched.answer).toContain('杏仁眼')
+    expect(switched.answer).not.toContain('偏圆眼型：')
+    expect(zhipuProvider.chat).not.toHaveBeenCalled()
+  })
+  it.each([
+    ['然后可以画什么', '然后可以画什么'],
+    ['然后该画什么了', '然后该画什么了'],
+    ['接下来该画什么', '接下来该画什么'],
+    ['下一步画什么', '下一步画什么'],
+    ['然后呢', '然后呢'],
+    ['能不能讲的再详细一点，然后继续给我教程', '能不能讲的再详细一点，然后继续给我教程'],
+  ])('continues a bounded beauty tutorial follow-up chain: %s', async (followupText, expectedQuestion) => {
+    const zhipuProvider = { ...provider(), configured: false }
+    const api = service.createAssistantService({ products, zhipuProvider })
+    const first = await api.answer({ query: '弯眉还能怎么画？给我日常和更有风格的两种建议' })
+    const messages = [
+      { role: 'user', content: '弯眉还能怎么画？给我日常和更有风格的两种建议' },
+      { role: 'assistant', content: first.answer },
+    ]
+    const second = await api.answer({ query: '然后可以画什么', taskState: first.taskState, messages })
+    const nextMessages = [...messages, { role: 'user', content: '然后可以画什么' }, { role: 'assistant', content: second.answer }]
+    const next = await api.answer({ query: followupText, taskState: second.taskState, messages: nextMessages })
+    expect(second.intent).toBe('beauty_knowledge')
+    expect(second.answer).not.toContain('我主要陪你解决美妆')
+    expect(next.intent).toBe('beauty_knowledge')
+    expect(next.answer).not.toContain('我主要陪你解决美妆')
+    expect(next.coverage[0].question).toBe(expectedQuestion)
+    expect(next.coverage[0].status).toBe('answered')
+    expect(next.coverage[0].knowledgeIds).toContain('makeup-step-progression')
+    expect(zhipuProvider.chat).not.toHaveBeenCalled()
+  })
+  it.each(['然后该画什么了', '接下来该画什么', '下一步画什么'])('routes the makeup-step continuation %s to progression knowledge and keeps later then-what turns in context', async (firstFollowup) => {
+    const api = service.createAssistantService({ products, zhipuProvider: { ...provider(), configured: false } })
+    const firstQuery = '偏圆眼型怎么画眼妆？请把步骤说清楚'
+    const first = await api.answer({ query: firstQuery })
+    const firstMessages = [
+      { role: 'user', content: firstQuery },
+      { role: 'assistant', content: first.answer },
+    ]
+    const nextStep = await api.answer({ query: firstFollowup, taskState: first.taskState, messages: firstMessages })
+    const continuedMessages = [...firstMessages,
+      { role: 'user', content: firstFollowup },
+      { role: 'assistant', content: nextStep.answer },
+    ]
+    const next = await api.answer({ query: '然后呢', taskState: nextStep.taskState, messages: continuedMessages })
+
+    expect(nextStep.answer).toContain('腮红或唇色')
+    expect(nextStep.answer).not.toContain('偏圆眼型')
+    expect(nextStep.coverage[0]).toMatchObject({ status: 'answered', knowledgeIds: ['makeup-step-progression'] })
+    expect(next.answer).toContain('腮红或唇色')
+    expect(next.coverage[0]).toMatchObject({ status: 'answered', knowledgeIds: ['makeup-step-progression'] })
+  })
+  it('keeps an explicit post-eye-and-brow next-step question out of visual eye-shape retrieval', async () => {
+    const zhipuProvider = { ...provider(), configured: false }
+    const api = service.createAssistantService({ products, zhipuProvider })
+    const visualAnalysis = {
+      schemaVersion: 'visual-analysis.v1', ruleVersion: 'face-features.v5', source: 'browser-local-face-analysis',
+      features: {
+        brow: { code: 'curved', label: '弯眉', source: 'geometry', status: '照片估算', ruleVersion: 'face-features.v5' },
+        eyes: { code: 'round', label: '偏圆眼型', source: 'geometry', status: '照片估算', ruleVersion: 'face-features.v5' },
+      }, corrections: {}, limitations: [],
+    }
+    const firstQuery = '弯眉还能怎么画？给我日常和更有风格的两种建议'
+    const first = await api.answer({ query: firstQuery, visualAnalysis })
+    const firstMessages = [
+      { role: 'user', content: firstQuery },
+      { role: 'assistant', content: first.answer },
+    ]
+    const followup = await api.answer({ query: '然后呢', messages: firstMessages, taskState: first.taskState, visualAnalysis })
+    const messages = [...firstMessages, { role: 'user', content: '然后呢' }, { role: 'assistant', content: followup.answer }]
+    const next = await api.answer({ query: '眼妆眉毛画完了还可以画什么', messages, taskState: followup.taskState, visualAnalysis })
+
+    expect(followup.intent).toBe('beauty_knowledge')
+    expect(followup.coverage[0]).toMatchObject({ question: '然后呢', status: 'answered', knowledgeIds: ['face-brow-shape-makeup'] })
+    expect(next.intent).toBe('beauty_knowledge')
+    expect(next.answer).toContain('腮红或唇色')
+    expect(next.answer).not.toContain('偏圆眼型')
+    expect(next.coverage[0]).toMatchObject({
+      question: '眼妆眉毛画完了还可以画什么', status: 'answered', knowledgeIds: ['makeup-step-progression'],
+    })
     expect(zhipuProvider.chat).not.toHaveBeenCalled()
   })
   it('audit: does not mistake words in a product name for a request about those fields', async () => {

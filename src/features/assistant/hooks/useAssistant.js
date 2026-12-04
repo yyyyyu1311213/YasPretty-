@@ -74,7 +74,7 @@ function readConversation() {
   })
 }
 
-export function useAssistant() {
+export function useAssistant({ visualAnalysis = null } = {}) {
   const [messages, setMessages] = useState(readConversation)
   const [profile, setProfile] = useState(() => { const value = readVersioned(PROFILE_KEY, LEGACY_PROFILE_KEY, {}); return value && typeof value === 'object' && !Array.isArray(value) ? value : {} })
   const [input, setInput] = useState('')
@@ -151,7 +151,7 @@ export function useAssistant() {
     try {
       if (globalThis.navigator?.onLine === false) throw new TypeError('浏览器已断网')
       const result = await requestAssistant({ text: selectedValue || text, messages: history, profile: nextProfile,
-        ...(taskState ? { taskState } : {}) })
+        ...(taskState ? { taskState } : {}), ...(visualAnalysis ? { visualAnalysis } : {}) })
       if (!isCurrentAttempt()) return
       if (activeQuestionData) completedQuestionsRef.current.add(activeQuestion.id)
       setMessages((current) => [...current, createMessage('assistant', result.text, result.productIds, result.sources, result.question,

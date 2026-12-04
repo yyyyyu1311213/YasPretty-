@@ -4367,3 +4367,57 @@ ARCH-14保持done；本轮收尾，无新的实施阶段，没有既定的新标
 **2026-12-01 提交与 GitHub 推送回执。** 项目负责人明确要求 push 本轮改动。提交前重新 fetch，`dev`、HEAD 与 `origin/dev` 均为 `c45b08494fca157bf99593940703e77572ea2f46`，暂存区为空。复跑首页定向测试 1 文件/7 项通过，`npm run build` 成功（1890 模块，保留 >500 kB chunk 警告），暂存差异和 `git diff --cached --check` 通过。实现与两份累计记录共 7 个文件提交为 `6832a79c6e9f17eb5df3bb1bb8e3026b81a6d1af`，父提交为 `c45b08494fca157bf99593940703e77572ea2f46`。提交后的 fetch 请求遇网络连接失败，但普通 `git push origin dev` 成功，随后 `git ls-remote origin refs/heads/dev` 核实实际远端为 `6832a79c6e9f17eb5df3bb1bb8e3026b81a6d1af`，本地分支跟踪状态一致。此次没有创建阶段标签或 Release；视觉模型效果未验证，前述真实设备/真实照片限制保持。
 
 **2026-12-04 GitHub提交与推送回执（YAS-2026-0076）。** 项目负责人明确要求先提交到GitHub。提交前使用一次性空代理参数成功 `fetch origin dev`，本地 `dev`、HEAD和`origin/dev` 均为 `0592db163d64ec3844e331239c86140e6b6761a8`，ahead/behind为0/0；没有修改本机全局代理配置。精确暂存六个独立面部特征知识文件、知识注册/检索/来源测试、来源注册表和两份累计报告共15个文件；未跟踪 `.tmp/` 与 `yaspretty-qr.png` 未纳入。提交 `a86abac0a87a551dc3c127e369e78909770861cc` 使用规定格式，父提交为上述基线；正常推送到 `origin/dev` 后，`git ls-remote origin refs/heads/dev` 返回同一SHA，本地跟踪状态一致。本轮未创建阶段标签或Release，YAS-2026-0076仍待负责人内容/页面人工验收；推送不升级真实模型质量、视觉识别准确性或公网稳定性结论。
+
+### 2026-12-04 视觉摘要接入小Y（YAS-2026-0077，本地待人工验收）
+
+本轮基线为 `4200334880b68406e80defbc154450482e67f4a2`，当前分支 `dev`，开始检查时 `HEAD` 与 `origin/dev` 一致；工作区已有无关未跟踪 `.tmp/` 与 `yaspretty-qr.png`，未读取、修改、暂存或纳入本轮。问题是面部分析页与小Y没有共享上下文，页面还明确提示“结果不会带入小Y”，用户无法围绕杏仁眼、眼距等结果继续追问。
+
+实际修改文件：`src/contracts/visualAnalysis.js`、`src/contracts/visualAnalysis.test.js`、`src/contracts/assistant.js`；`src/features/visual-analysis/FaceStudy.jsx`、`FaceStudy.css`；`src/App.jsx`；`src/features/assistant/assistantApi.js`、`assistantApi.test.js`、`hooks/useAssistant.js`、`components/XiaoYAssistant.jsx`、`assistant.css`；`server/schemas.cjs`；`server/services/assistant-service.cjs`；`server/services/assistant/visual-analysis-context.test.js`。新增 `visual-analysis.v1` 白名单契约，视觉页通过“问小Y”把当前结果转成会话内摘要，App 内存状态连接到小Y，请求可选携带摘要，服务端严格校验并按代码生成眼型/眼距/眉形/鼻翼/唇形/脸型的知识检索补充。当前问题中明确写出的特征优先，用户修正的 `source=user` 保留；未明确时才使用摘要。重新开始或清除按钮会释放摘要。
+
+隐私与降级：不传照片、Base64、object URL、原始 68 点 landmarks、PRNet 顶点或可还原图像的数据；PRNet 的照片处理边界仍以视觉页既有同意文案为准，摘要不是照片上传授权。无摘要时请求体和原小Y流程不变；字段非法时 API schema 拒绝；知识未命中时沿原有“现有信息不足/本地降级”回答，不由视觉摘要创造事实。未新增依赖、数据库、localStorage 键或服务端长期记忆。
+
+验证：视觉契约/服务端上下文/assistant API 定向测试 4 文件、52 项通过；`npm test -- --maxWorkers=2` 为 128 文件、1985 项通过；`npm run build` 成功，MediaPipe 资源准备及 Vite 1891 模块构建通过，保留既有超过 500 kB chunk 警告；`node --check server/schemas.cjs server/services/assistant-service.cjs` 通过；`git diff --check` 在临时清除 Codex Git 配置环境变量的单进程检查中通过。未进行真实 GLM、真实照片、浏览器桌面/移动端人工验收或公网验证。
+
+当前状态：本地未提交、未推送、未打标签，待负责人人工验收；无新 SHA/tag。回退方式：人工验收前直接保留现场；若已归档后需撤销，按规则使用针对本轮提交的 `git revert`，不使用 reset、强推或移动标签。代码、README、视频和公开材料尚未由本轮重新验收。
+
+**2026-12-04 入口与运行故障修复补记（YAS-2026-0077）。** 负责人实际体验发现视觉模块进入小Y的入口位于长报告之后，不易发现；进入小Y后虽然顶部已有视觉摘要，但询问“弯眉还可以怎么化妆”只显示“没有收到完整回答”的前端本地兜底。复现请求确认当时 8787 端口仍是 2026-12-01 启动的旧 Node 进程：它使用修改前的严格 schema，对正式 `visualAnalysis` 字段返回 HTTP 400 / `VALIDATION_ERROR` / `Unrecognized key: "visualAnalysis"`，请求未进入知识检索。这是开发运行进程未重启造成的版本不一致，不是六个知识文件缺失。仅停止该明确旧进程并从当前工作树重新启动后端；同一弯眉请求返回 HTTP 200、`beauty_knowledge`，命中 `face-brow-shape-makeup` 并返回知识来源。
+
+界面同步把“带着本次面部分析去问小Y”主入口移到 `FaceFeatureReport` 长报告之前，使用独立高对比横幅、明确按钮、示例问法和照片不传输说明。小Y顶部改为“已读取本次视觉分析”上下文区，展示特征标签、当前问题描述优先说明、结构化摘要隐私边界，以及最多三个可直接发送的追问；手机端追问横向滚动但不扩大页面宽度。新增 `VisualAnalysisContext.test.jsx` 检查入口文案、特征标签、快捷问题和摘要白名单；服务端参数化回归覆盖弯眉、杏仁眼、偏宽眼距、鼻翼偏宽、下唇相对饱满和圆脸六类原句，各自必须命中独立知识 ID 和来源。
+
+修复后定向测试为 5 文件 / 60 项通过；全量 `npm test -- --maxWorkers=2` 为 129 文件 / 1993 项通过；`npm run build` 成功，MediaPipe 资源准备及 Vite 1891 模块构建通过，保留既有超过 500 kB chunk 警告；服务端语法检查和 `git diff --check` 通过。页面自动化第一次沿用旧脚本的 `.qa/playwright` 路径失败，确认该临时运行时不存在后改用项目当前已有的 `node_modules/playwright`，未新增依赖；Microsoft Edge 在 1440×900 和 360×900 下各完成一次真实本地 MediaPipe 分析、入口跳转、视觉摘要显示和快捷问题发送，共 2/2。两次 `/api/assistant` 均为 HTTP 200，入口均位于报告之前，快捷问题均为 3 个，文档无横向溢出；抓取请求确认只含结构化特征，不含照片、图像/Base64、landmarks、vertices 或 object URL。页面错误均为空。截图和脚本只在忽略目录 `.qa/visual-assistant-entry/`，不纳入提交。
+
+本补记仍不代表真实 GLM 文案质量、真实用户照片、其他浏览器/实体手机或公网部署已经验收；知识回答来自已有受控知识文件。本地代码、测试和文档仍未暂存、未提交、未推送或打标签，YAS-2026-0077继续待负责人人工验收；`.tmp/` 与 `yaspretty-qr.png` 仍为无关未跟踪文件且未纳入范围。
+
+**2026-12-04 视觉知识回答过长与无关估算注入修复补记（YAS-2026-0077）。** 负责人反馈截图中的杏仁眼教程冗长，并把“眉形：平直眉、眼距：偏窄眼距、鼻翼：鼻翼偏窄、唇形：下唇相对饱满”列作“现有信息里没有足够内容”。确认原因有二：其一，上一轮视觉上下文函数会把所有未被原句点名的估算特征拼入当前知识查询，复合问题拆分后，独立知识条目无法覆盖这些无关特征，遂逐项生成“信息不足”；其二，本地知识回答直接串接整个眼型条目，对“杏仁眼怎么画眼妆”实际返回 762 字，包含其他眼型教程、研究限制和安全说明。
+
+修正 `visualKnowledgeQuery`：具体部位/特征已由用户写明时不追加摘要；泛问眼妆、眉妆、鼻影、唇妆、脸型或眼距时仅添加对应的一类服务器规范标签，不附照片估算来源字样或其他部位。修正 `knowledge-answer.cjs`：六类面部知识根据查询中的明确分类只摘取对应技法段，避免把同条其他特征段落和研究限制重复进入回答正文；完整限制和来源继续保存在结构化 `knowledgeEvidence` 与原有来源区。精简路径仅限六类面部知识，不隐藏普通知识回答原有的医疗安全说明或真正未覆盖的复合问题。
+
+更新视觉摘要测试：明确特征不接收任何额外估算；泛问只补匹配部位；六类用户明确特征问题均验证正文无不相关“信息不足”、无重复医疗免责声明且少于 420 字；额外验证多特征视觉摘要下明确问杏仁眼，正文少于 220 字且只含杏仁眼步骤。定向测试 6 文件 / 338 项通过。真实本地 `/api/assistant` 在重启加载当前源码后，同样输入曾返回 762 字；修正后返回 74 字，命中 `face-eye-shape-makeup`，无缺失项、无多余标签和医疗免责声明。此前的 762 字输出作为修复前实测保留在本段，不以编辑后测试覆盖失败证据。之后仍需执行全量 `npm test -- --maxWorkers=2`、`npm run build`、服务端语法检查与 `git diff --check`；本记录不提前声称未运行的最终验证。
+
+**最终验证回执（2026-12-04，北京时间）。** 随后已完成全量 `npm test -- --maxWorkers=2`，129 文件 / 1994 项通过；`npm run build` 成功（MediaPipe 资源准备完成、1891 模块），>500 kB chunk 警告保留；`node --check` 对 `server/schemas.cjs`、`server/services/assistant-service.cjs`、`server/services/assistant/knowledge-answer.cjs` 全部通过，`git diff --check` 通过。最终服务现场以多个视觉特征组成摘要并询问“杏仁眼怎么画眼妆”，实际返回 74 字，仅为杏仁眼手法，`knowledgeEvidence` 命中 `face-eye-shape-makeup`，coverage 无缺失。以上验证均对应当前未提交工作树；仍未暂存、未提交、未推送或打标签，待负责人整体人工验收。
+
+**2026-12-05 连续知识回答链路修复（YAS-2026-0077，当前本地待人工验收）。** 负责人反馈两类面部知识问题都只返回一句，截图中第一条还把通用拒答尾句拼在已命中的眼型答案后。复现确认：常驻 `8787` 后端仍是旧进程，旧版本将“请把步骤说清楚”拆成第二个 `off_topic` 子问题；当前源码同时存在聚焦检索只保留单个技法、未按“日常/风格/详细”组织同一知识条目的缺口。
+
+本轮修改 `server/services/assistant/questions.cjs`、`server/services/assistant/intent-router.cjs`、`server/services/assistant-service.cjs`、`server/services/assistant/knowledge-answer.cjs`、`server/knowledge/face-brow-shape.cjs` 及 `server/services/assistant/assistant.test.js`。连续表达要求先从知识主题检索副本剥离，原句仍作为 coverage 问题保存；有待答引导时不抢走“继续”；面部知识回答按用户明确特征聚焦，并在“详细/步骤/日常/风格/两种”要求下附回同一条目的相关技法；弯眉知识补充日常与更有风格两个明确变体。来源、限制和安全边界继续作为结构化证据/来源区返回，没有新增商品或外部事实。
+
+验证结果：定向助理/视觉上下文测试 3 文件、265 项通过；全量 `npm test -- --testTimeout=15000` 为 129 文件、2003 项通过；`npm run build` 成功（1891 模块，既有 >500 kB chunk 警告保留）；`git diff --check` 通过。重启当前 `8787` API 后，经 `5174` 代理及 `8787` 直连用截图原句验证：均为单条 `beauty_knowledge` / `answered` coverage，分别命中 `face-eye-shape-makeup` 与 `face-brow-shape-makeup`，无“我主要陪你解决美妆”拒答尾句；连续追问“能不能讲得再详细一点，然后继续给我教程”仍命中眼型知识。真实 GLM、实体手机、其他浏览器和公网稳定性未新增验收。
+
+当前工作树仍未提交、未推送、未打标签；本次重启只针对明确的 YasPretty 本地 API 进程。回退时保留已有未提交现场，归档后按实际依赖使用 `git revert`，不使用 reset 或强推。
+
+**2026-12-05 详细教程续接复验补记。** 追加眼型分步练习条目，并让 `answerKnowledge` 将检索主题与回答呈现要求分开：首轮“请把步骤说清楚”可直接给步骤，后续“能不能讲得再详细一点，然后继续给我教程”仍带回原眼型主题，并返回分步练习，而不是复述时丢失步骤要求。服务经 5174 代理复测首轮、连续追问和弯眉两种风格均为单条 `answered` coverage；增加“首轮后要求详细必须返回分步练习”回归后，`npm test -- --testTimeout=15000` 最终 129 文件 / 2004 项通过，构建及空白检查通过。当前本地待人工验收、未提交/推送/tag；原有来源范围、视觉估算限制和无新增商品核验结论保持。
+
+**2026-12-05 妆容步骤切换误路由修复（YAS-2026-0077，当前本地待人工验收）。** 本轮开始时分支为 `dev`，本地 `HEAD` 与 `origin/dev` 均为 `4200334880b68406e80defbc154450482e67f4a2`；本轮 `git fetch origin dev` 成功，工作树已有其他未提交修改及 `.tmp/`、`yaspretty-qr.png` 未跟踪项，均保留且未纳入本次新条目范围。负责人反馈在视觉分析上下文中询问“眼妆眉毛画完了还可以画什么”时，小Y仍回到眼型教程。复现确认根因是视觉摘要补全逻辑先把“眼妆”解释为眼型问题，随后命中 `face-eye-shape-makeup`；原有受控知识库没有独立的“完成当前步骤后继续什么”主题，因此上下文没有机会切换到腮红/唇色等后续选择。另一个连续追问边界是“然后呢”等短连接语可能先被拆成不完整子问题，导致上一主题无法继承。
+
+本轮新增 `server/knowledge/makeup-step-progression.cjs`，注册 `makeup-step-progression` 知识条目，并在 `knowledge-query.cjs` 增加主题映射。条目只提供可选的妆容后续方向：眉眼完成后可考虑腮红或唇色，也可以停留在当前步骤；不宣称固定妆容顺序、腮红定位或唇形专项教程。`assistant-service.cjs` 增加进度型问题识别，命中后跳过眼型摘要补全；`questions.cjs` 先识别“然后呢/继续”等整体追问，再规范化连接语，保留上一主题。新增多轮回归覆盖“弯眉建议→然后呢→眼妆眉毛画完了还可以画什么”及连续“然后呢”追问，确保最终命中独立进度知识而非眼型知识。
+
+验证：定向助理/知识/视觉上下文测试 3 文件 / 268 项通过；全量 `npm test -- --testTimeout=15000` 为 129 文件 / 2006 项通过；`npm run build` 成功（1891 模块，既有超过 500 kB chunk 警告保留）；修改后的 CommonJS 文件 `node --check` 通过；`git diff --check` 通过。首次全量测试因新条目版本误写为 `knowledge.v1` 失败，随后修正为项目要求的 `knowledge.v2` 并复跑通过，失败事实保留在本记录中。未进行真实 GLM、实体手机、其他浏览器或公网稳定性验收。
+
+本轮未新增产品、价格、规格、色号、成分、功效、评分、商品链接、产品图片、图片授权或外部来源事实；仅复用既有 `loreal-quick-makeup-looks` 记录支持一般步骤表达，并明确来源不支持固定妆容顺序或腮红/唇形专项结论。当前工作树未提交、未推送、未打标签，仍待负责人整体人工验收；验收前不产生本轮提交 SHA/tag。`.tmp/` 与 `yaspretty-qr.png` 等无关未跟踪文件未纳入本轮。
+
+**2026-12-05 视觉教程分段与步骤追问续接补记（YAS-2026-0077，当前本地待人工验收）。** 负责人确认前一轮效果明显改善，同时指出眉形/眼型的多个答案段落仍挤在一行，以及后续“然后呢/然后该画什么了/接下来该画什么/下一步画什么”不能稳定回答。检查发现：前端消息气泡已有 `white-space: pre-wrap`，换行缺失来自 `localKnowledgeAnswer` 将选中的多个手法用空字符串连接；进度短句虽有部分意图识别，但续接重建旧问题时会将新进度意图拆掉或与旧五官教程形成复合检索。
+
+本轮在 `localKnowledgeAnswer` 增加可选段落分隔符；仅当回答完全来自六类面部特征知识时，知识服务才按空行连接各个手法段落，普通知识条目保持既有文案格式。扩充上下文追问识别，覆盖“然后/接下来/接着/下一步 + 可以/还能/该/要 + 画/化什么”等表达；进度型短句在有美妆任务上下文时进入 `beauty_knowledge`，检索统一映射到 `makeup-step-progression`，不追加视觉眼型估算。步骤主题建立后，紧随其后的“然后呢”保留在进度知识主题，不回跳更早的眉形或眼型问题。测试断言眉妆段落分别换行，并验证三种“该画什么”问法及后续“然后呢”都命中进度条目；普通“然后呢”仍能承接当前五官教程。
+
+定向助理测试 2 文件 / 264 项通过，知识检索定向测试 3 文件 / 82 项通过；全量 `npm test -- --testTimeout=15000 --maxWorkers=2` 为 129 文件 / 2013 项通过。`npm run build` 成功，MediaPipe 资源准备及 Vite 1891 模块构建通过；既有 >500 kB chunk 警告保留。修改后的 CommonJS 文件 `node --check` 与 `git diff --check` 通过。实现中间出现的七项定向失败、修复合成上下文时的九项定向失败及未命中进度知识的复现均已在测试中修正后复跑；这些失败是实现调试证据，不覆盖最终通过结果。
+
+本轮没有修改来源或产品事实；现有来源范围与知识限制保持不变。基线/远端：`dev`、HEAD、`origin/dev` 为 `4200334880b68406e80defbc154450482e67f4a2`，本轮 fetch 成功。工作树还含此前 YAS-2026-0077 的其他未提交内容和无关 `.tmp/`、`yaspretty-qr.png`；均予保留，本次未提交、未推送、未打标签，等待负责人整体人工验收。

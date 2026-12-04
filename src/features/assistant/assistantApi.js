@@ -7,7 +7,7 @@ import { formatPlanReply, parseAssistantResult, planPayloadFromConversation, toP
 /**
  * @param {{text: string, messages: import('../../contracts/index.js').AssistantMessage[], profile: import('../../contracts/index.js').AssistantProfile, taskState?: import('../../contracts/index.js').TaskState}} request
  */
-export async function requestAssistant({ text, messages, profile, taskState }) {
+export async function requestAssistant({ text, messages, profile, taskState, visualAnalysis }) {
   const byteLength = (value) => new TextEncoder().encode(value).length
   const bounded = (value, limit = 3000) => {
     let result = String(value || '')
@@ -18,6 +18,7 @@ export async function requestAssistant({ text, messages, profile, taskState }) {
     query: text,
     profile,
     ...(taskState ? { taskState } : {}),
+    ...(visualAnalysis ? { visualAnalysis } : {}),
     messages: messages.slice(-8).map((message) => ({ role: message.role,
       content: bounded(message.role === 'assistant' ? toPlainAssistantText(message.content) : message.content),
       ...(message.role === 'assistant' ? { productIds: (message.productIds || []).slice(0, 3), ...(message.focusProducts ? { focusProducts: message.focusProducts.slice(0, 3) } : {}), ...(message.question ? { question: message.question } : {}), ...(message.beginnerContext ? { beginnerContext: message.beginnerContext } : {}) } : {}) })),

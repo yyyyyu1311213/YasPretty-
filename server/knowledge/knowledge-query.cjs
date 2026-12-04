@@ -20,6 +20,7 @@ const subjects = Object.freeze({
 const entrySubjects = Object.freeze({
   'mens-natural-routine': ['base', 'brows', 'contour'], 'mens-natural-base': ['base'],
   'mens-natural-brows': ['brows'], 'mens-subtle-contour': ['contour'],
+  'makeup-step-progression': ['brows', 'eyes', 'eyeShape'],
   'mens-skin-variation': ['skin'], 'shaving-and-makeup': ['base'], 'makeup-hygiene': ['tools'],
   'foundation-application-basics': ['base'], 'foundation-shade-and-undertone': ['base', 'shade'],
   'concealer-and-foundation-order': ['concealer'], 'brush-and-tool-selection': ['tools'],

@@ -37,6 +37,7 @@ function App() {
   const [initialEntry] = useState(currentNavigationEntry)
   const [openingActive, setOpeningActive] = useState(() => initialEntry.view === 'home')
   const [view, setView] = useState(initialEntry.view)
+  const [visualAnalysis, setVisualAnalysis] = useState(null)
   const { filters, sort, filterPanelOpen, filteredProducts, setSort, setFilterPanelOpen, updateFilter, clearFilters, searchCatalog, applyQuickFilter } = useCatalog()
   const { collection, favoriteCount, setStatus, removeFavorite } = useCollection()
   const { selectedProduct, profileProduct, returnTo, mobileMenuOpen, setMobileMenuOpen, completeOpening, navigate, openProductDrawer, openProductProfile, closeProductProfile, closeProductDrawer, backToMakeupTable } = useAppNavigation({ initialEntry, openingActive, setOpeningActive, view, setView, setFilterPanelOpen })
@@ -108,8 +109,10 @@ function App() {
           onRemoveFavorite={removeFavorite}
         />
       )}
-      {view === 'assistant' && <XiaoYAssistant onOpenProduct={openProductDrawer} />}
-      {view === 'face-study' && <EnhancementBoundary fallback={<p role="alert">面部分析页面暂时无法加载，请刷新重试。</p>}><Suspense fallback={<p role="status">正在准备面部分析…</p>}><FaceStudy onBack={() => navigate('home')} onOpenProduct={openProductDrawer} /></Suspense></EnhancementBoundary>}
+      {view === 'assistant' && (visualAnalysis
+        ? <XiaoYAssistant onOpenProduct={openProductDrawer} visualAnalysis={visualAnalysis} onClearVisualAnalysis={() => setVisualAnalysis(null)} />
+        : <XiaoYAssistant onOpenProduct={openProductDrawer} />)}
+      {view === 'face-study' && <EnhancementBoundary fallback={<p role="alert">面部分析页面暂时无法加载，请刷新重试。</p>}><Suspense fallback={<p role="status">正在准备面部分析…</p>}><FaceStudy onBack={() => navigate('home')} onOpenProduct={openProductDrawer} onAskAssistant={(context) => { setVisualAnalysis(context); navigate('assistant') }} /></Suspense></EnhancementBoundary>}
       {view === 'culture' && <CultureView onNavigate={navigate} />}
       {view === 'favorites' && (
         <CollectionView

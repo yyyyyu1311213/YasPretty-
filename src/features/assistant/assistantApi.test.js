@@ -32,6 +32,15 @@ describe('小Y业务请求', () => {
     expect(history[1].beginnerContext).toBeUndefined()
     expect(result.beginnerContext.lastStep).toBe('brow')
   })
+  it('sends the optional visual summary without changing the default request contract', async () => {
+    const visualAnalysis = { schemaVersion: 'visual-analysis.v1', ruleVersion: 'face-features.v5', source: 'browser-local-face-analysis', features: {}, corrections: {}, limitations: [] }
+    const fetch = vi.fn().mockResolvedValue({ ok: true, status: 200, json: async () => ({ answer: '结合你的参考。' }) })
+    vi.stubGlobal('fetch', fetch)
+    await requestAssistant({ ...input, visualAnalysis })
+    expect(JSON.parse(fetch.mock.calls[0][1].body).visualAnalysis).toEqual(visualAnalysis)
+    await requestAssistant(input)
+    expect(JSON.parse(fetch.mock.calls[1][1].body)).not.toHaveProperty('visualAnalysis')
+  })
   it('sends prior assistant turns as plain text and adapts a Markdown model reply to plain text', async () => {
     const fetch = vi.fn().mockResolvedValue({ ok: true, status: 200, json: async () => ({
       answer: '## 参考\n\n**结论**：可以少量试用。\n- 留意感受。 [1]\n[[PRODUCT:not-a-real-id]]',

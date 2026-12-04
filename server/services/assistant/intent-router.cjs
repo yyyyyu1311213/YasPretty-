@@ -35,7 +35,8 @@ const isTimely = (text, intent = '') => /(?:今天|今日|明天|明日|现在|�
 const isWeatherText = (text) => new RegExp(weatherTerms).test(String(text || '')) || isColloquialDryWeather(text)
 const hasMakeupTopic = (text) => /美妆|彩妆|化妆|护肤|肤质|皮肤|妆|上脸|底妆|粉底|气垫|散粉|遮瑕|修容|轮廓|立体感|眉毛|眉笔|眉粉|眼线|眼影|睫毛|腮红|口红|唇膏|补妆|晕妆|卡粉|化妆品|护肤品|刷具|化妆刷|海绵|粉扑/.test(String(text || ''))
 const hasBeautyScope = (text) => /美妆|彩妆|化妆|护肤|肤质|皮肤|妆容|妆面|妆前|妆后|上脸|底妆|粉底|气垫|散粉|遮瑕|素颜霜|修容|轮廓|立体感|阴影|高光|眉毛|眉妆|眉笔|眉粉|眼线|眼妆|眼影|睫毛|腮红|唇妆|口红|唇膏|补妆|晕妆|卡粉|化妆品|护肤品|产品|商品|品牌|价格|多少钱|成分|色号|色调|刷具|化妆刷|海绵|粉扑|天气|气温|温度|下雨|降雨|下雪|风大|风小|湿度|干不干|很干|潮不潮|闷不闷|热不热|冷不冷|多少度|几度|视黄醇|烟酰胺/.test(String(text || ''))
-const isContextualFollowup = (text) => /^(?:再展开说说|再说说(?:适合我的)?建议|帮我看看那个情况|先按原问题直接回答|继续(?:说|讲|展开)?|然后呢|还有呢)[。！!？?\s]*$/.test(String(text || '').trim())
+const isMakeupProgressionFollowup = (text) => /^(?:(?:然后|接下来|接着|下一步)?(?:可以|还能|还可以)?(?:该|要)?(?:画|化|做|试|加|补)什么(?:了|呢)?|(?:然后|接下来|接着|下一步)(?:呢|可以呢)?)[。！!？?\s]*$/u.test(String(text || '').trim())
+const isContextualFollowup = (text) => /^(?:(?:然后|接下来|接着|下一步)?(?:可以|还能|还可以)?(?:该|要)?(?:画|化|做|试|加|补)什么(?:了|呢)?|(?:然后|接下来|接着)(?:呢|可以呢)?|再展开说说|再说说(?:适合我的)?建议|帮我看看那个情况|先按原问题直接回答|继续(?:说|讲|展开|教程)?|然后呢|还有呢|(?:请)?把步骤说清楚(?:一点)?|(?:能不能|可以|请|麻烦)?(?:讲|说|解释)(?:得|的)?(?:再)?(?:详细|具体)(?:一点|点|些)?(?:吗|呢)?|(?:然后|接下来|接着)?(?:继续|接着|再)(?:给我|为我)?(?:讲|说|教|提供)?(?:一个|一下|一份)?(?:教程|步骤|详细教程)|(?:再|更)?(?:详细|具体)(?:一点|点|些)?(?:说|讲|解释)?|(?:换个|换一种|再给我一种|还有别的)(?:化妆)?风格)[。！!？?\s]*$/u.test(String(text || '').trim())
 const isWeatherMakeupRequest = (text) => {
   if (!isWeatherText(text) || !hasMakeupTopic(text)) return false
   if (/(?:有雨|下雨|降雨|下雪)(?:的话|时|天)|(?:按|根据|结合)(?:查到的)?(?:天气|这个天气|天气情况)/.test(text)) return true
@@ -65,6 +66,7 @@ function intentRouter(query, products = [], messages = [], knowledgeOptions = {}
   if (/^(?:你好|嗨|hello|hi|在吗)[！!。？?\s]*$/i.test(text)) return 'greeting_help'
   const recentBeautyContext = messages.slice(-6).some((message) => message?.role === 'user' && hasBeautyScope(message.content || ''))
   const hasTaskBeautyContext = Boolean(knowledgeOptions.taskState?.goal?.intent || recentBeautyContext)
+  if (isMakeupProgressionFollowup(text) && hasTaskBeautyContext) return 'beauty_knowledge'
   if (isContextualFollowup(text) && hasTaskBeautyContext) return 'external_question'
   if (isWeatherMakeupRequest(text)) {
     if (isWeatherTechniqueRequest(text)) return 'beauty_knowledge'

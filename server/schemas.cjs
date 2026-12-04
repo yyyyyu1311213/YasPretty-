@@ -44,6 +44,37 @@ const conversationMessageSchema = z.object({
   focusProducts: z.array(z.string().trim().min(1).max(120)).max(3).optional(),
 }).strict()
 
+const VISUAL_CODES = {
+  brow: ['straight', 'curved', 'rising', 'unknown', 'occluded'],
+  eyes: ['round', 'almond', 'elongated', 'elongatedUp', 'unknown', 'occluded'],
+  eyeSpacing: ['narrow', 'wide', 'unknown', 'occluded'],
+  nose: ['narrow', 'wide', 'unknown', 'occluded'],
+  lips: ['upperFull', 'balanced', 'lowerFull', 'unknown', 'occluded'],
+  contour: ['round', 'square', 'oval', 'long', 'unknown'],
+}
+const visualFeatureSchema = (codes) => z.object({
+  code: z.enum(codes),
+  label: z.string().trim().min(1).max(80),
+  source: z.enum(['geometry', 'user', 'unknown']),
+  status: z.string().trim().max(40).default(''),
+  reason: z.string().trim().max(320).optional(),
+  reference: z.string().trim().max(320).optional(),
+  ruleVersion: z.string().trim().min(1).max(60),
+}).strict()
+
+const visualAnalysisSchema = z.object({
+  schemaVersion: z.literal('visual-analysis.v1'),
+  ruleVersion: z.string().trim().min(1).max(60),
+  source: z.literal('browser-local-face-analysis'),
+  features: z.object({
+    brow: visualFeatureSchema(VISUAL_CODES.brow).optional(), eyes: visualFeatureSchema(VISUAL_CODES.eyes).optional(),
+    eyeSpacing: visualFeatureSchema(VISUAL_CODES.eyeSpacing).optional(), nose: visualFeatureSchema(VISUAL_CODES.nose).optional(),
+    lips: visualFeatureSchema(VISUAL_CODES.lips).optional(), contour: visualFeatureSchema(VISUAL_CODES.contour).optional(),
+  }).strict().default({}),
+  corrections: z.record(z.string().trim().max(40), z.string().trim().max(40)).default({}),
+  limitations: z.array(z.string().trim().min(1).max(240)).max(6).default([]),
+}).strict()
+
 const taskConditionMetaSchema = z.object({
   source: z.enum(['explicit', 'profile', 'inferred']),
   scope: z.enum(['task', 'profile']),
@@ -77,6 +108,7 @@ const assistantRequestSchema = z.object({
   messages: z.array(conversationMessageSchema).max(12).default([]),
   profile: profileSchema.default({}),
   taskState: taskStateSchema.optional(),
+  visualAnalysis: visualAnalysisSchema.optional(),
 }).strict()
 
 const sourceSchema = z.object({
@@ -291,6 +323,7 @@ const makeupPlanResponseSchema = z.object({
 module.exports = {
   assistantErrorResponseSchema,
   assistantRequestSchema,
+  visualAnalysisSchema,
   assistantResponseSchema,
   taskStateSchema,
   dialogueDecisionSchema,

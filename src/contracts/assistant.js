@@ -34,6 +34,7 @@
  * @property {ConversationMessage[]} [messages] 省略时服务端使用 []，最多 12 条。
  * @property {AssistantProfile} [profile] 省略时服务端使用 {}。
  * @property {TaskState} [taskState] 匿名会话的有界任务快照。
+ * @property {import('./visualAnalysis.js').VisualAnalysisContext} [visualAnalysis] 当前页面会话内的可选视觉摘要；仅含白名单特征，不含照片、关键点或网格。
  */
 
 /**

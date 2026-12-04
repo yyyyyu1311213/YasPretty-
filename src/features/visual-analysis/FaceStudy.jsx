@@ -1,14 +1,33 @@
 import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react'
-import { ArrowLeft, Camera, ImagePlus, RotateCcw, ScanFace, Trash2, X } from 'lucide-react'
+import { ArrowLeft, ArrowRight, Camera, ImagePlus, MessageCircle, RotateCcw, ScanFace, Sparkles, Trash2, X } from 'lucide-react'
 import { prepareFacePhoto, reconstructFace, getLocalFaceEngineStatus } from './reconstructionApi'
 import { faceAnnotations } from './faceAnnotations'
 import { describeFaceContour } from './faceFeatures'
+import { buildVisualAnalysisContext } from '../../contracts/visualAnalysis'
 import FaceFeatureReport from './FaceFeatureReport'
 import './FaceStudy.css'
 
 const FaceStudyViewer = lazy(() => import('./FaceStudyViewer'))
 
-export default function FaceStudy({ onBack, onOpenProduct }) {
+export function FaceAssistantCallout({ features, overrides, onAskAssistant }) {
+  if (!onAskAssistant) return null
+  return <aside className="face-ask-assistant" aria-labelledby="face-ask-assistant-title">
+    <div className="face-ask-assistant__copy">
+      <Sparkles size={21} aria-hidden="true" />
+      <div>
+        <span className="face-ask-assistant__eyebrow">分析完成 · 继续追问</span>
+        <strong id="face-ask-assistant-title">带着本次面部分析去问小Y</strong>
+        <span>可以问：弯眉还能怎么画？杏仁眼换成清冷风怎么调整？</span>
+        <small><MessageCircle size={13} aria-hidden="true" />只发送结构化特征摘要，不发送照片、原始关键点或三维网格。</small>
+      </div>
+    </div>
+    <button className="face-button face-ask-assistant__button" type="button" onClick={() => onAskAssistant(buildVisualAnalysisContext(features, overrides))}>
+      继续问小Y<ArrowRight size={16} aria-hidden="true" />
+    </button>
+  </aside>
+}
+
+export default function FaceStudy({ onBack, onOpenProduct, onAskAssistant }) {
   const [consented, setConsented] = useState(false)
   const [preview, setPreview] = useState('')
   const [result, setResult] = useState(null)
@@ -24,6 +43,7 @@ export default function FaceStudy({ onBack, onOpenProduct }) {
   const videoRef = useRef(null), streamRef = useRef(null), previewRef = useRef('')
   const sequenceRef = useRef(0), controllerRef = useRef(null), timerRef = useRef(null)
   const annotations = useMemo(() => result ? faceAnnotations(result, { overrides }) : [], [result, overrides])
+  const reportFeatures = useMemo(() => result ? [...annotations, describeFaceContour(overrides.contour)] : [], [result, annotations, overrides.contour])
 
   function resetInterpretation() { setOverrides({}) }
   function correctFeature(id, choice) {
@@ -189,8 +209,9 @@ export default function FaceStudy({ onBack, onOpenProduct }) {
       <div className="face-result-tools"><button className="face-button" onClick={startReveal} type="button"><RotateCcw size={15} />重播扫描</button><button className="face-button" onClick={() => setShowPhoto((value) => !value)} type="button">{showPhoto ? '只看模型' : '对照原照片'}</button><span>拖动模型可查看立体轮廓</span></div>
       <p className="face-model-note">{result.engine === 'PRNET' ? 'PRNet' : 'MediaPipe'} · {result.vertices.length.toLocaleString()} 个表面顶点 · {result.engine === 'PRNET' ? '服务端' : '浏览器本地'}推理 {(result.inferenceMs / 1000).toFixed(2)} 秒 · 请求耗时 {(result.requestMs / 1000).toFixed(2)} 秒</p>
       {result.qualityIssues.length > 0 && <p className="face-quality">拍摄提示：{result.qualityIssues.join('；')}</p>}
-      <FaceFeatureReport features={[...annotations, describeFaceContour(overrides.contour)]} overrides={overrides} onCorrect={correctFeature} onOpenProduct={onOpenProduct} />
-      <p className="face-limitations">单张照片生成的是估计表面，不是真实深度或骨骼测量。光线、表情、妆容及遮挡会影响结果；目前没有经过标定的重建准确率。若模型不贴合，请重新选择照片。以上只作妆容参考，结果不会带入小Y。</p>
+      <FaceAssistantCallout features={reportFeatures} overrides={overrides} onAskAssistant={onAskAssistant} />
+      <FaceFeatureReport features={reportFeatures} overrides={overrides} onCorrect={correctFeature} onOpenProduct={onOpenProduct} />
+      <p className="face-limitations">单张照片生成的是估计表面，不是真实深度或骨骼测量。光线、表情、妆容及遮挡会影响结果；目前没有经过标定的重建准确率。若模型不贴合，请重新选择照片。以上只作妆容参考，可在问小Y前或对话中纠正。</p>
     </div>}
   </section></div>
 }

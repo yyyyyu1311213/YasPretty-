@@ -15,7 +15,7 @@ const { answerProductFacts } = require('./assistant/fact-answer.cjs')
 const { answerKnowledge } = require('./assistant/knowledge-answer.cjs')
 const { advanceGuidedIntake, beginGuidedIntake } = require('./assistant/guided-intake.cjs')
 const { isBeginnerRequest, goalFromText, wantsDirectAnswer, beginnerNext, beginnerAnswer, continueBeginner, beginnerFollowupAnswer } = require('./assistant/beginner-guidance.cjs')
-const { decomposeQuestions } = require('./assistant/questions.cjs')
+const { decomposeQuestions, inheritKnowledgeFollowup, stripAnswerStyleModifiers } = require('./assistant/questions.cjs')
 const { requestBudget, combineAnswers } = require('./assistant/compound-answer.cjs')
 const { createExecution, createExecutionPlan } = require('./assistant/execution.cjs')
 const { definitions, bindProvider, sourceKey } = require('./assistant/tool-registry.cjs')
@@ -23,6 +23,48 @@ const { checkAnswer } = require('./assistant/answer-check.cjs')
 const { SHANGHAI_TIME_ZONE, buildDialogueDecision } = require('./assistant/dialogue-decision.cjs')
 const { createWeatherProvider } = require('../providers/weather-provider.cjs')
 const taskStateModule = import('../../src/features/assistant/task-state.js')
+
+const VISUAL_LABELS = {
+  brow: { straight: '平直眉', curved: '弯眉', rising: '上扬眉' },
+  eyes: { round: '偏圆眼型', almond: '杏仁眼', elongated: '细长眼型', elongatedUp: '细长上扬眼型' },
+  eyeSpacing: { narrow: '偏窄眼距', wide: '偏宽眼距' },
+  nose: { narrow: '鼻翼偏窄', wide: '鼻翼偏宽' },
+  lips: { upperFull: '上唇相对饱满', balanced: '上下唇比例接近', lowerFull: '下唇相对饱满' },
+  contour: { round: '圆脸', square: '方脸', oval: '椭圆脸', long: '偏长脸' },
+}
+
+function visualKnowledgeQuery(query, visualAnalysis) {
+  const text = String(query || '')
+  if (!visualAnalysis?.features || !/(?:怎么|如何|怎样|教程|步骤|画|妆|风格|适合)/.test(text)) return text
+  if (isMakeupProgressionQuery(text)) return text
+  // A concrete feature named by the user is already sufficient for retrieval;
+  // never append unrelated estimates to it.
+  if (Object.values(VISUAL_LABELS).some((labels) => Object.values(labels).some((label) => text.includes(label)))) return text
+  const scopes = [
+    ['eyeSpacing', /眼距|内眼角间距/],
+    ['eyes', /眼妆|眼影|眼线|睫毛|眼型/],
+    ['brow', /眉毛|眉形|眉妆|画眉|眉峰|眉尾/],
+    ['nose', /鼻翼|鼻影/],
+    ['lips', /唇妆|嘴唇|唇线|口红|唇形/],
+    ['contour', /脸型|腮红|修容|高光|面部轮廓/],
+  ]
+  const scope = scopes.find(([, pattern]) => pattern.test(text))
+  if (!scope) return text
+  const feature = visualAnalysis.features[scope[0]]
+  const label = VISUAL_LABELS[scope[0]]?.[feature?.code]
+  if (!label) return text
+  const name = scope[0] === 'eyeSpacing' ? '眼距' : scope[0] === 'eyes' ? '眼型' : scope[0] === 'brow' ? '眉形' : scope[0] === 'nose' ? '鼻翼' : scope[0] === 'lips' ? '唇形' : '脸型'
+  return `${text}（参考${name}：${label}）`
+}
+
+function isMakeupProgressionQuery(query) {
+  const text = String(query || '').trim()
+  const clauses = text.split(/[；;\n]+/u).map((clause) => clause.trim())
+  return clauses.some((clause) => /^(?:(?:然后|接下来|接着|下一步)?)(?:可以|还能|还可以)?(?:该|要)?(?:画|化|做|加|补)什么(?:了|呢)?[。？?！!]*$/u.test(clause))
+    || /(?:眉毛|眉妆|眼妆|眼影|眼线).{0,10}(?:画完|化完|完成了?|结束了?).{0,14}(?:还可以|还能|接下来|下一步|然后).{0,8}(?:画|化|做|加|补)?什么/u.test(text)
+    || /(?:画完|化完|完成了?|结束了?).{0,8}(?:眉毛|眉妆|眼妆|眼影|眼线).{0,10}(?:还可以|还能|接下来|下一步|然后).{0,8}(?:画|化|做|加|补)?什么/u.test(text)
+    || /(?:眼妆|眉毛|眉形|眼影|眼线|妆容|妆).{0,80}[；;，, ](?:然后|接下来|接着|下一步)(?:呢|可以呢)?(?:该|要)?(?:画|化|做|加|补)?什么(?:了|呢)?[。？?！!]*$/u.test(text)
+}
 
 const PUBLIC_RETRIEVAL_STATUSES = new Set([
   'not_requested', 'not_configured', 'searched', 'source_verified', 'source_excerpt_fallback',
@@ -331,8 +373,10 @@ function createAssistantService({ zhipuProvider: provider, weatherProvider: prov
   const weatherCache = new Map()
   const plans = makeupPlanService || require('./makeup-plan-service.cjs').createMakeupPlanService({ zhipuProvider: provider, products, clock })
   const facts = createProductFactsIndex(products, verificationRecords)
-  async function answerOne({ query, messages = [], profile = {}, taskState = null }, context = {}) {
+  async function answerOne({ query, messages = [], profile = {}, taskState = null, visualAnalysis = null }, context = {}) {
       const { transitionTaskState } = await taskStateModule
+      const makeupProgression = isMakeupProgressionQuery(query)
+      if (!makeupProgression && context.subject !== 'other') query = visualKnowledgeQuery(query, visualAnalysis)
       const weatherContinuation = continueWeatherLocationClarification(query, messages)
       if (weatherContinuation) query = weatherContinuation
       if (taskState?.subject === 'other') profile = {}
@@ -561,14 +605,14 @@ function createAssistantService({ zhipuProvider: provider, weatherProvider: prov
         return reply(result.answer, result.answerMode, result.sources, false, null, result)
       }
       if (plan.path === 'knowledge') {
-        const knowledgeQuery = makeupTechniqueQuery(guidance?.knowledgeQuery || guidance?.query || routedQuery)
+        const knowledgeQuery = makeupProgression ? '眉毛画完了还可以画什么' : makeupTechniqueQuery(guidance?.knowledgeQuery || guidance?.query || routedQuery)
         const weatherContext = await loadWeatherContext()
         if (weatherContext?.missingCity) return reply('你方便告诉我所在城市吗？我先确认当地天气，再结合环境给你建议。', 'clarification', [], false, null,
           { status: 'clarification', missing: ['需要城市才能查询天气。'] })
         if (weatherContext?.ambiguousCity) return reply(weatherLocationClarification(weatherContext.ambiguousCity, weatherContext.candidates), 'clarification', [], false, null,
           { status: 'clarification', missing: ['需要国家或地区以区分同名城市。'] })
         allowedProducts = products.filter((p) => selectRecommendations([p], parameters.recommendation, query).length)
-        const result = await answerKnowledge({ query: knowledgeQuery, intent: 'beauty_knowledge', provider: zhipuProvider, budget: context.budget, products: allowedProducts, retrieval: lookup(knowledgeQuery, 'beauty_knowledge', { maxChars: Math.min(3200, context.budget?.knowledgeChars ?? 3200), maxEntries: context.budget?.knowledgeEntries ?? 6 }) })
+        const result = await answerKnowledge({ query: knowledgeQuery, presentationQuery: `${knowledgeQuery}；${context.originalQuery || routedQuery}`, intent: 'beauty_knowledge', provider: zhipuProvider, budget: context.budget, products: allowedProducts, retrieval: lookup(knowledgeQuery, 'beauty_knowledge', { maxChars: Math.min(3200, context.budget?.knowledgeChars ?? 3200), maxEntries: context.budget?.knowledgeEntries ?? 6 }) })
           const weatherAdvice = weatherRequested ? weatherMakeupAdvice(weatherContext, clock(), query) : ''
           const timeNote = timeLimitedMakeupNote(query)
         const weatherSources = weatherContext?._weather ? [{ kind: 'weather', title: `${weatherContext.city}天气`, url: weatherContext.sourceUrl,
@@ -733,7 +777,9 @@ function createAssistantService({ zhipuProvider: provider, weatherProvider: prov
           publisher: weather.source.publisher, accessedAt: weather.source.retrievedAt,
         }])
       }
-      const knowledgeLookupQuery = weatherRequested ? makeupTechniqueQuery(query) : query
+      const knowledgeLookupQuery = makeupProgression
+        ? '眉毛画完了还可以画什么'
+        : weatherRequested ? makeupTechniqueQuery(query) : query
       const retrieval = !needsWebSearch(question, intent, products, messages) && ['beauty_knowledge', 'external_question'].includes(intent)
         ? lookup(knowledgeLookupQuery, intent, { taskState, maxChars: Math.min(3200, context.budget?.knowledgeChars ?? 3200), maxEntries: context.budget?.knowledgeEntries ?? 6 }) : null
       if (intent === 'beauty_knowledge' && /(?:成分|功效|抗氧化).{0,16}(?:宣传|宣称|文案|指什么|指啥|是什么意思|到底指)|(?:阅读|看|判断|理解).{0,20}(?:成分|功效).{0,12}(?:宣传|宣称|文案)|(?:区分|分清).{0,12}(?:成分|功效|宣传|证据|体验)/.test(query)) {
@@ -753,7 +799,7 @@ function createAssistantService({ zhipuProvider: provider, weatherProvider: prov
           if (weatherContext?.missingCity) return reply('你方便告诉我所在城市吗？我先确认当地天气，再结合环境给你建议。', 'clarification', [], false, null,
             { status: 'clarification', missing: ['需要城市才能查询天气。'] })
           allowedProducts = products.filter((p) => selectRecommendations([p], parameters.recommendation, query).length)
-          const result = await answerKnowledge({ query, intent, provider: zhipuProvider, budget: context.budget, products: allowedProducts, retrieval })
+          const result = await answerKnowledge({ query: knowledgeLookupQuery, presentationQuery: `${knowledgeLookupQuery}；${context.originalQuery || routedQuery}`, intent, provider: zhipuProvider, budget: context.budget, products: allowedProducts, retrieval })
           const weatherAdvice = weatherRequested ? weatherMakeupAdvice(weatherContext, clock(), query) : ''
           const timeNote = timeLimitedMakeupNote(query)
           const weatherSources = weatherContext?._weather ? [{ kind: 'weather', title: `${weatherContext.city}天气`, url: weatherContext.sourceUrl,
@@ -866,16 +912,30 @@ function createAssistantService({ zhipuProvider: provider, weatherProvider: prov
       const validTaskState = normalizeTaskState(input.taskState, products.map((product) => product.id))
       const originalQuery = input.query
       const prepared = prepareTaskContext(validTaskState, input.query, input.messages || [], input.profile || {})
-      const taskQuery = taskQueryForSubject(originalQuery, prepared.subject)
-      input = { ...input, query: taskQuery, taskState: prepared.taskState, messages: prepared.messages, profile: prepared.profile }
+      const contextualFollowup = isMakeupProgressionQuery(originalQuery)
+        ? null
+        : inheritKnowledgeFollowup(originalQuery, prepared.messages, products, prepared.taskState)
+      const taskQuery = taskQueryForSubject(contextualFollowup?.query || originalQuery, prepared.subject)
+      const inheritedQuery = contextualFollowup?.query || taskQuery
+      // Keep a progression marker such as "然后该画什么" in the inherited
+      // query; stripping all style/follow-up clauses would erase the intent
+      // and send the turn back to the previous eye-shape tutorial.
+      const normalizedQuery = isMakeupProgressionQuery(inheritedQuery)
+        ? inheritedQuery
+        : stripAnswerStyleModifiers(inheritedQuery, Boolean(contextualFollowup))
+      input = { ...input, query: normalizedQuery || contextualFollowup?.query || taskQuery, taskState: prepared.taskState, messages: prepared.messages, profile: prepared.profile }
       const { beginnerFollowup } = await import('../../src/features/assistant/beginnerContext.js')
       if (!prepared.resume && !beginnerFollowup(originalQuery)) input.messages = stripInactiveBeginnerContext(input.messages)
       const budget = requestBudget(hasSkinDiscomfort(input.query))
       const acceptedConditions = {}
       const researchCache = new Map()
       const decomposition = decomposeQuestions(input.query, products, input.messages || [])
-      const runOne = (value, context = {}) => answerOne(value, { execution, budget, acceptedConditions, originalQuery, subject: prepared.subject, researchCache,
-        taskQuery, suppressProducts: decomposition.suppressProducts, ...context })
+      const runOne = async (value, context = {}) => {
+        const result = await answerOne({ ...value, visualAnalysis: input.visualAnalysis }, { execution, budget, acceptedConditions, originalQuery, subject: prepared.subject, researchCache,
+          taskQuery, suppressProducts: decomposition.suppressProducts, ...context })
+        if (contextualFollowup) result.coverage = result.coverage.map((item) => ({ ...item, question: originalQuery }))
+        return result
+      }
       const control = (answer, question) => {
         const scope = execution.scope(createExecutionPlan({ intent: 'clarification', taskState: input.taskState }), input.taskState)
         const coverage = { question: originalQuery, intent: 'clarification', status: 'clarification', productIds: [], knowledgeIds: [], missing: ['等待新的输入。'] }
@@ -1017,4 +1077,5 @@ module.exports = {
   buildSearchRequest, buildSystemPrompt, chinaDateParts, createAssistantService,
   extractWeatherLocation, filterCurrentWeatherResults, formatWeatherAnswer,
   intentRouter, intentDecision, isWeatherQuestion, isWeatherLookupQuery, isUnverifiableGuarantee, needsOnlineResearch, needsWebSearch, searchFallbackAnswer, weatherDateParts,
+  visualKnowledgeQuery,
 }

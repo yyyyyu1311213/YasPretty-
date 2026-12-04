@@ -114,14 +114,14 @@ function formatKnowledgeContext(selected) {
   return selected.length ? `\n\n受控知识库资料开始（仅一般手法，不支持具体商品事实或实时结论）：\n${selected.map(entryContext).join('\n\n')}\n受控知识库资料结束。` : ''
 }
 
-function localKnowledgeAnswer(selected) {
+function localKnowledgeAnswer(selected, techniqueSeparator = '') {
   // Complete curated units fit the retrieval budget. Never truncate a safety sentence.
   return selected.map((entry) => {
     const ordered = entry.safetyLast
       ? [...new Set([...entry.techniques, ...entry.limitations, ...entry.safetyBoundaries])]
       : [...new Set([...entry.safetyBoundaries, ...entry.techniques, ...entry.limitations])]
     const introduction = entry.opening || entry.conditions.join('')
-    return `${introduction}${ordered.join('')}`
+    return `${introduction}${ordered.join(techniqueSeparator)}`
   }).join('\n\n')
 }
 

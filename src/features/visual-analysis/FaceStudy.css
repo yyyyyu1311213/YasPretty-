@@ -47,6 +47,22 @@
 .face-advice article > span { color: #aa826c; font-size: 11px; }.face-advice h2 { font-size: 16px; font-weight: 500; }
 .face-advice p { color: var(--yp-muted); font-size: 12px; line-height: 1.9; }
 .face-limitations { max-width: 800px; color: var(--yp-muted); font-size: 11px; line-height: 1.9; }
+.face-ask-assistant { display: flex; align-items: center; justify-content: space-between; gap: 24px; margin: 24px 0 8px; border: 1px solid #d7bdb0; padding: 20px 22px; background: linear-gradient(120deg, #fff8f2 0%, #f5e6e1 100%); box-shadow: 0 12px 32px rgba(92, 63, 55, .08); }
+.face-ask-assistant__copy { display: flex; align-items: flex-start; gap: 14px; min-width: 0; color: #865d51; }
+.face-ask-assistant__copy > svg { flex: 0 0 auto; margin-top: 4px; }
+.face-ask-assistant__copy > div { display: grid; gap: 5px; min-width: 0; }
+.face-ask-assistant__eyebrow { color: #9a6d5f !important; font: 10px/1.5 'DM Mono', monospace !important; letter-spacing: .08em; text-transform: uppercase; }
+.face-ask-assistant strong { color: var(--yp-ink); font-size: 18px; font-weight: 500; }
+.face-ask-assistant span { color: var(--yp-muted); font-size: 12px; line-height: 1.7; }
+.face-ask-assistant small { display: flex; align-items: center; gap: 6px; margin-top: 3px; color: #806f67; font-size: 10px; line-height: 1.6; }
+.face-ask-assistant small svg { flex: 0 0 auto; }
+.face-ask-assistant__button { flex: 0 0 auto; min-height: 46px; border-color: #744b49; padding-inline: 18px; color: #fffaf5; background: #744b49; font-weight: 600; }
+.face-ask-assistant__button:hover { color: #fff; background: #613c3b; }
+@media (max-width: 520px) {
+  .face-ask-assistant { align-items: stretch; flex-direction: column; gap: 16px; padding: 18px 16px; }
+  .face-ask-assistant strong { font-size: 16px; }
+  .face-ask-assistant__button { width: 100%; }
+}
 .face-camera { max-width: 560px; }.face-camera video { display: block; max-height: 480px; width: 100%; background: #e5d9cd; }
 @keyframes face-scan { from { top: 0; } to { top: 100%; } }
 @keyframes face-mesh-reveal { from { clip-path: inset(0 0 100% 0); } to { clip-path: inset(0 0 0 0); } }
