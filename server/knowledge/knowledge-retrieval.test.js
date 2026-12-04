@@ -168,6 +168,22 @@ describe('phase 3 retrieval relevance and evidence boundaries (0069-D06/D07)', (
     expect(result.knowledgeEvidence.map((e) => e.id)).toEqual(['mens-natural-brows'])
   })
 
+  it('routes almond-eye makeup questions to the dedicated local knowledge entry', async () => {
+    const query = '杏仁眼怎么化妆'
+    expect(router.intentRouter(query, [], [{ role: 'assistant', id: 'welcome', content: '先用一句话告诉我你想解决什么' }])).toBe('beauty_knowledge')
+    const response = await serviceModule.createAssistantService({ products: [], zhipuProvider: { configured: false } }).answer({ query })
+    expect(response.knowledgeEvidence.map((item) => item.id)).toEqual(['face-eye-shape-makeup'])
+    expect(response.answer).toContain('杏仁眼')
+    expect(response.sources.length).toBeGreaterThan(0)
+  })
+
+  it('does not mix the explicitly male contour tutorial into general nose-width retrieval', () => {
+    const entries = knowledge.searchKnowledge('鼻翼偏宽怎么画鼻影', 'beauty_knowledge').entries
+    expect(entries.map((entry) => entry.id)).toContain('face-nose-width-makeup')
+    expect(entries.map((entry) => entry.id)).not.toContain('mens-subtle-contour')
+    expect(knowledge.searchKnowledge('男生鼻影怎么画', 'beauty_knowledge').entries.map((entry) => entry.id)).toContain('mens-subtle-contour')
+  })
+
   it.each(['不画眼线也可以吗', '我不想画眼线，但想知道为什么容易晕', '磁性眼影的吸附原理是什么'])('keeps the existing natural fallback for %s', async (query) => {
     const p = provider()
     p.chat.mockResolvedValue('合成自然回答，仅验证流程。')

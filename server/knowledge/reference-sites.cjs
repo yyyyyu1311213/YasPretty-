@@ -242,6 +242,46 @@ const referenceSites = Object.freeze([
     reviewedAt: '2026-11-22T00:00:00.000Z',
     scope: '小样本眉形偏好和群体差异；不支持跨文化统一标准',
   },
+  {
+    id: 'byrdie-eye-shapes-2026',
+    title: 'Your Guide to Finding Your Eye Shape—and Using Makeup to Accentuate It',
+    url: 'https://www.byrdie.com/eye-shapes-11903199',
+    publisher: 'Byrdie',
+    reviewedAt: '2026-12-03T00:00:00.000Z',
+    scope: '2026-10-22更新、由彩妆师审核的眼型与眼距教程；涵盖杏仁眼、宽/窄眼距及眼线、眼影和睫毛布局。仅作为编辑/化妆师手法参考，不证明普遍有效的固定公式。',
+  },
+  {
+    id: 'vogue-eyebrow-shapes-2026',
+    title: "Vogue’s Guide to Every Eyebrow Shape",
+    url: 'https://www.vogue.com/article/eyebrow-shapes',
+    publisher: 'Vogue',
+    reviewedAt: '2026-12-03T00:00:00.000Z',
+    scope: '2026-03-23眉形编辑指南，采访专业眉艺师/彩妆师；讨论自然毛流、眉骨、稀疏处、用户目标和眉形风格。脸型搭配是专业人士的编辑建议，需个体化，不作为科学普遍定律。',
+  },
+  {
+    id: 'byrdie-nose-contour-2024',
+    title: 'How to Contour Your Nose, According to a Makeup Artist',
+    url: 'https://www.byrdie.com/how-to-contour-your-nose',
+    publisher: 'Byrdie',
+    reviewedAt: '2026-12-03T00:00:00.000Z',
+    scope: '2024-06-18由彩妆师审核的鼻部修容教程；支持按目标位置少量点线、软刷晕染和鼻头轻量处理，并明确鼻型与目标各异、没有万能方法。',
+  },
+  {
+    id: 'whowhatwear-lip-overline-2024',
+    title: 'How to Naturally Overline Lips: An Easy 8-Step Tutorial',
+    url: 'https://www.whowhatwear.com/beauty/makeup/how-to-overline-lips',
+    publisher: 'Who What Wear',
+    reviewedAt: '2026-12-03T00:00:00.000Z',
+    scope: '2024-10-10由资深美妆编辑记录的彩妆师Etienne Ortega唇线教程；涵盖唇峰/下唇中部轻描、连接、晕染、唇色和唇中央光泽。教程示例不构成唇形适配或产品功效证据。',
+  },
+  {
+    id: 'loreal-face-contour-shapes',
+    title: 'The Right Way to Contour for Every Face Shape',
+    url: 'https://www.lorealparisusa.com/beauty-magazine/makeup/face-makeup/how-to-contour-your-face-shape',
+    publisher: "L'Oréal Paris",
+    reviewedAt: '2026-12-03T00:00:00.000Z',
+    scope: '脸型修容编辑教程，按不同脸部外观展示阴影/高光布局方向；仅作为可尝试的化妆风格参考，不证明脸型标签对应唯一最佳位置或改变实际结构。',
+  },
 ])
 
 module.exports = { referenceSites }

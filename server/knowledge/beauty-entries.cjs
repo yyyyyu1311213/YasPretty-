@@ -1,6 +1,12 @@
 // Curated knowledge units. Source access and editorial review dates are distinct.
 module.exports = [
   ...require('./mens-makeup-entries.cjs'),
+  require('./face-eye-shape.cjs'),
+  require('./face-eye-spacing.cjs'),
+  require('./face-brow-shape.cjs'),
+  require('./face-nose-width.cjs'),
+  require('./face-lip-shape.cjs'),
+  require('./face-shape-makeup.cjs'),
   {
     "id": "self-reported-skin-type",
     "title": "肤质自测：油皮、干皮还是混合皮",

@@ -29,6 +29,52 @@ describe('受控美妆知识库', () => {
     expect(retrieveKnowledge('粉底怎么涂，怎么选色号，遮瑕应该先还是后，油皮怎么定妆', 'beauty_knowledge')).toHaveLength(4)
   })
 
+  it.each([
+    ['杏仁眼怎么化妆', 'face-eye-shape-makeup', 'eyebrow-eye-face-perception'],
+    ['偏窄眼距适合什么眼妆', 'face-eye-spacing-makeup', 'face-eye-shape-makeup'],
+    ['平直眉怎么画自然', 'face-brow-shape-makeup', 'eyebrow-social-impression-boundary'],
+    ['鼻翼偏宽怎么画鼻影', 'face-nose-width-makeup', 'face-shape-makeup-layout'],
+    ['下唇相对饱满怎么画唇妆', 'face-lip-shape-makeup', 'face-eye-shape-makeup'],
+    ['偏长脸腮红位置怎么选', 'face-shape-makeup-layout', 'face-nose-width-makeup'],
+  ])('retrieves one dedicated face-feature tutorial for %s', (query, expectedId, forbiddenId) => {
+    const entries = retrieveKnowledge(query, 'beauty_knowledge')
+    expect(entries.map((entry) => entry.id)).toContain(expectedId)
+    expect(entries.map((entry) => entry.id)).not.toContain(forbiddenId)
+  })
+
+  it('keeps face-feature techniques separate from claims of universal standards', () => {
+    const ids = ['face-eye-shape-makeup', 'face-eye-spacing-makeup', 'face-brow-shape-makeup',
+      'face-nose-width-makeup', 'face-lip-shape-makeup', 'face-shape-makeup-layout']
+    for (const id of ids) {
+      const entry = knowledgeEntries.find((item) => item.id === id)
+      expect(entry).toBeTruthy()
+      expect(entry.referenceIds.length).toBeGreaterThan(0)
+      expect(entry.limitations.join('')).toMatch(/不支持|不代表|不能|并未验证/)
+      expect(entry.reviewNote).toContain('2026-12-03')
+    }
+    expect(knowledgeEntries.find((item) => item.id === 'face-shape-makeup-layout').limitations.join('')).toContain('普遍有效')
+  })
+
+  it('keeps the newly reviewed face tutorials linked to their exact traceable source records', () => {
+    const byId = new Map(referenceSites.map((source) => [source.id, source]))
+    const expected = {
+      'face-eye-shape-makeup': 'byrdie-eye-shapes-2026',
+      'face-eye-spacing-makeup': 'byrdie-eye-shapes-2026',
+      'face-brow-shape-makeup': 'vogue-eyebrow-shapes-2026',
+      'face-nose-width-makeup': 'byrdie-nose-contour-2024',
+      'face-lip-shape-makeup': 'whowhatwear-lip-overline-2024',
+      'face-shape-makeup-layout': 'loreal-face-contour-shapes',
+    }
+    for (const [entryId, sourceId] of Object.entries(expected)) {
+      const entry = knowledgeEntries.find((item) => item.id === entryId)
+      const source = byId.get(sourceId)
+      expect(entry.referenceIds).toContain(sourceId)
+      expect(source.url).toMatch(/^https:\/\//)
+      expect(source.reviewedAt).toMatch(/^2026-12-03/)
+      expect(source.scope.length).toBeGreaterThan(50)
+    }
+  })
+
   it('answers colloquial dirty-looking makeup questions from reviewed local knowledge', () => {
     const entries = retrieveKnowledge('我最近总觉得妆很脏，可能是什么原因？', 'beauty_knowledge')
     expect(entries.map((entry) => entry.id)).toContain('patchy-base-adjustment')

@@ -8,8 +8,12 @@ const subjects = Object.freeze({
   concealer: /遮瑕|痘印/,
   contour: /修容|鼻影|高光|阴影|轮廓|五官立体|面部明暗/,
   eyes: /眼线|眼影|睫毛/,
+  eyeShape: /眼型|杏仁眼|偏圆眼型|细长眼型|上扬眼型/,
+  eyeSpacing: /眼距|内眼角间距|偏窄眼距|偏宽眼距/,
+  noseWidth: /鼻翼|鼻翼宽度|鼻翼宽窄/,
   lips: /唇|口红/,
   cheeks: /腮红/,
+  faceShape: /脸型|圆脸|方脸|椭圆脸|长脸|偏长脸/,
   tools: /刷具|化妆刷|海绵|粉底刷|工具/,
   skin: /肤质|油皮|干皮|两颊|皮肤|混油|混干|出油|全脸.*起皮/,
 })
@@ -23,6 +27,9 @@ const entrySubjects = Object.freeze({
   'foundation-and-cushion': ['base'], 'eyebrow-eye-face-perception': ['brows'],
   'eyebrow-social-impression-boundary': ['brows'], 'contour-contrast-visual-perception': ['contour'],
   'self-reported-skin-type': ['skin'], 'acne-prone-makeup-and-referral': ['concealer', 'skin'],
+  'face-eye-shape-makeup': ['eyeShape'], 'face-eye-spacing-makeup': ['eyeSpacing'],
+  'face-brow-shape-makeup': ['brows'], 'face-nose-width-makeup': ['noseWidth', 'contour'],
+  'face-lip-shape-makeup': ['lips'], 'face-shape-makeup-layout': ['faceShape', 'contour', 'cheeks'],
 })
 function subjectsIn(text) {
   return Object.entries(subjects).filter(([, pattern]) => pattern.test(normalizeKnowledgeText(text))).map(([id]) => id)
@@ -107,6 +114,7 @@ function permitsEntry(entry, question, analysis) {
     && !/研究|资料|区别|都是|护理|厚|自拍|镜头|黄金比例|三庭五眼|脸型|眉眼/.test(question.matchText)) return false
   if (entry.id === 'oily-skin-base-and-setting' && /(?:不是|并非|不属于)油皮|我是干皮/.test(question.matchText)) return false
   if (entry.id === 'mens-natural-brows' && /生发|脱发|治疗|什么病|药|长出来|长回来|植眉|纹眉/.test(analysis.original)) return false
+  if (entry.id === 'mens-subtle-contour' && question.subjects.includes('noseWidth')) return false
   // An explicit different subject cannot be supplied by coincidental short-character overlap.
   if (topics.length && question.subjects.length && !topics.some((topic) => question.subjects.includes(topic))) return false
   return true
