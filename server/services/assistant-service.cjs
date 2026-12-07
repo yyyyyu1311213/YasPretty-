@@ -66,6 +66,15 @@ function isMakeupProgressionQuery(query) {
     || /(?:眼妆|眉毛|眉形|眼影|眼线|妆容|妆).{0,80}[；;，, ](?:然后|接下来|接着|下一步)(?:呢|可以呢)?(?:该|要)?(?:画|化|做|加|补)?什么(?:了|呢)?[。？?！!]*$/u.test(text)
 }
 
+function isBareMakeupProgressionAfterTutorial(query, messages = []) {
+  if (!/^(?:然后呢|接下来呢|接着呢|下一步呢)[。？?！!\s]*$/u.test(String(query || '').trim())) return false
+  if (messages.at(-1)?.role !== 'assistant') return false
+  const previousUser = [...messages].reverse().find((message) => message?.role === 'user')
+  const previousQuery = String(previousUser?.content || '')
+  return /(?:眼妆|眼影|眼线|睫毛|眼型|杏仁眼|偏圆眼型|细长眼型|上扬眼型|眉毛|眉形|眉妆|平直眉|弯眉|上扬眉)/u.test(previousQuery)
+    && /(?:怎么|如何|怎样|教程|步骤|画|化|风格)/u.test(previousQuery)
+}
+
 const PUBLIC_RETRIEVAL_STATUSES = new Set([
   'not_requested', 'not_configured', 'searched', 'source_verified', 'source_excerpt_fallback',
   'no_sources', 'sources_rejected', 'search_failed', 'source_conflict',
@@ -912,11 +921,12 @@ function createAssistantService({ zhipuProvider: provider, weatherProvider: prov
       const validTaskState = normalizeTaskState(input.taskState, products.map((product) => product.id))
       const originalQuery = input.query
       const prepared = prepareTaskContext(validTaskState, input.query, input.messages || [], input.profile || {})
-      const contextualFollowup = isMakeupProgressionQuery(originalQuery)
+      const bareMakeupProgression = isBareMakeupProgressionAfterTutorial(originalQuery, prepared.messages)
+      const contextualFollowup = isMakeupProgressionQuery(originalQuery) || bareMakeupProgression
         ? null
         : inheritKnowledgeFollowup(originalQuery, prepared.messages, products, prepared.taskState)
       const taskQuery = taskQueryForSubject(contextualFollowup?.query || originalQuery, prepared.subject)
-      const inheritedQuery = contextualFollowup?.query || taskQuery
+      const inheritedQuery = bareMakeupProgression ? '眼妆完成后下一步画什么' : contextualFollowup?.query || taskQuery
       // Keep a progression marker such as "然后该画什么" in the inherited
       // query; stripping all style/follow-up clauses would erase the intent
       // and send the turn back to the previous eye-shape tutorial.
@@ -933,7 +943,7 @@ function createAssistantService({ zhipuProvider: provider, weatherProvider: prov
       const runOne = async (value, context = {}) => {
         const result = await answerOne({ ...value, visualAnalysis: input.visualAnalysis }, { execution, budget, acceptedConditions, originalQuery, subject: prepared.subject, researchCache,
           taskQuery, suppressProducts: decomposition.suppressProducts, ...context })
-        if (contextualFollowup) result.coverage = result.coverage.map((item) => ({ ...item, question: originalQuery }))
+        if (contextualFollowup || bareMakeupProgression) result.coverage = result.coverage.map((item) => ({ ...item, question: originalQuery }))
         return result
       }
       const control = (answer, question) => {

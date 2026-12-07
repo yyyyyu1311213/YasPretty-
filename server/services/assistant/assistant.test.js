@@ -1039,6 +1039,23 @@ describe('AI-R01 server orchestration', () => {
     expect(next.answer).toContain('腮红或唇色')
     expect(next.coverage[0]).toMatchObject({ status: 'answered', knowledgeIds: ['makeup-step-progression'] })
   })
+  it('treats a bare then-what after a completed almond-eye tutorial as the next makeup step', async () => {
+    const api = service.createAssistantService({ products, zhipuProvider: { ...provider(), configured: false } })
+    const firstQuery = '杏仁眼怎么画眼妆？请把步骤说清楚'
+    const first = await api.answer({ query: firstQuery })
+    const result = await api.answer({ query: '然后呢', taskState: first.taskState, messages: [
+      { role: 'user', content: firstQuery },
+      { role: 'assistant', content: first.answer },
+    ] })
+
+    expect(first.answer).toContain('杏仁眼分步练习')
+    expect(result.intent).toBe('beauty_knowledge')
+    expect(result.answer).toContain('腮红或唇色')
+    expect(result.answer).not.toContain('杏仁眼')
+    expect(result.coverage[0]).toMatchObject({
+      question: '然后呢', status: 'answered', knowledgeIds: ['makeup-step-progression'],
+    })
+  })
   it('keeps an explicit post-eye-and-brow next-step question out of visual eye-shape retrieval', async () => {
     const zhipuProvider = { ...provider(), configured: false }
     const api = service.createAssistantService({ products, zhipuProvider })
@@ -1060,7 +1077,9 @@ describe('AI-R01 server orchestration', () => {
     const next = await api.answer({ query: '眼妆眉毛画完了还可以画什么', messages, taskState: followup.taskState, visualAnalysis })
 
     expect(followup.intent).toBe('beauty_knowledge')
-    expect(followup.coverage[0]).toMatchObject({ question: '然后呢', status: 'answered', knowledgeIds: ['face-brow-shape-makeup'] })
+    expect(followup.answer).toContain('腮红或唇色')
+    expect(followup.answer).not.toContain('弯眉日常')
+    expect(followup.coverage[0]).toMatchObject({ question: '然后呢', status: 'answered', knowledgeIds: ['makeup-step-progression'] })
     expect(next.intent).toBe('beauty_knowledge')
     expect(next.answer).toContain('腮红或唇色')
     expect(next.answer).not.toContain('偏圆眼型')

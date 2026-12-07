@@ -4421,3 +4421,9 @@ ARCH-14保持done；本轮收尾，无新的实施阶段，没有既定的新标
 定向助理测试 2 文件 / 264 项通过，知识检索定向测试 3 文件 / 82 项通过；全量 `npm test -- --testTimeout=15000 --maxWorkers=2` 为 129 文件 / 2013 项通过。`npm run build` 成功，MediaPipe 资源准备及 Vite 1891 模块构建通过；既有 >500 kB chunk 警告保留。修改后的 CommonJS 文件 `node --check` 与 `git diff --check` 通过。实现中间出现的七项定向失败、修复合成上下文时的九项定向失败及未命中进度知识的复现均已在测试中修正后复跑；这些失败是实现调试证据，不覆盖最终通过结果。
 
 本轮没有修改来源或产品事实；现有来源范围与知识限制保持不变。基线/远端：`dev`、HEAD、`origin/dev` 为 `4200334880b68406e80defbc154450482e67f4a2`，本轮 fetch 成功。工作树还含此前 YAS-2026-0077 的其他未提交内容和无关 `.tmp/`、`yaspretty-qr.png`；均予保留，本次未提交、未推送、未打标签，等待负责人整体人工验收。
+
+**2026-12-05 “然后呢”重复上一眼妆教程修复补记（YAS-2026-0077，本地待人工验收）。** 前一轮实现提交 `ffe900f066529a5c7b07cc011496559dc98787c3` 已推送并与 `origin/dev` 核对一致；负责人随后实际体验发现，“杏仁眼怎么画眼妆？请把步骤说清楚”已经返回完整分步教程，但紧接着输入“然后呢”仍重复杏仁眼知识，没有进入后续妆容步骤。根因是步骤推进只覆盖“然后该画什么/下一步画什么”等显式宾语表达；单独的“然后呢”被上下文继承器重新拼回上一条眼型问题。
+
+本次在 `server/services/assistant-service.cjs` 增加有界判定：仅当最近一轮用户问题明确属于眉眼教程、最近一条消息为助手回答，且当前输入是“然后呢/接下来呢/接着呢/下一步呢”时，映射到既有 `makeup-step-progression` 检索；商品事实、天气和其他知识问答不适用此映射。覆盖问题仍保留用户原句，方便排查。`server/services/assistant/assistant.test.js` 新增截图同句“杏仁眼教程→然后呢”回归，并将眉形教程的相同行为更新为步骤推进；断言新回答包含可选腮红/唇色、不再包含杏仁眼或弯眉教程。
+
+验证：定向 `npm test -- --run server/services/assistant/assistant.test.js server/services/assistant/visual-analysis-context.test.js` 通过 3 文件/276 项；全量 `npm test -- --maxWorkers=2` 通过 129 文件/2014 项；`npm run build` 完成 MediaPipe 资源准备并通过 Vite 1891 模块构建，保留既有超过 500 kB 的 chunk 警告；`git diff --check` 通过。未执行真实 GLM、真实用户照片、浏览器/实体手机或公网验证。当前修改未提交、未推送、无新 SHA/tag，待负责人人工验收；无关 `.tmp/` 与 `yaspretty-qr.png` 继续保留且不纳入范围。
