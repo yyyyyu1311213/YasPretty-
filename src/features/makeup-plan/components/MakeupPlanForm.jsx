@@ -32,7 +32,7 @@ export default function MakeupPlanForm({ form, status, update, togglePriority, c
         <ConditionCard label="妆效" value={form.finish}><select value={form.finish} onChange={(event) => update('finish', event.target.value)}>{finishOptions.map((item) => <option key={item}>{item}</option>)}</select></ConditionCard>
         <ConditionCard label="场景" value={form.scene}><select value={form.scene} onChange={(event) => update('scene', event.target.value)}>{SCENES.map((item) => <option key={item}>{item}</option>)}</select></ConditionCard>
         <ConditionCard label="风格" value={form.style}><select value={form.style} onChange={(event) => update('style', event.target.value)}>{STYLES.map((item) => <option key={item}>{item}</option>)}</select></ConditionCard>
-        <ConditionCard label="预算上限（元）" value={form.budgetTotal}><input type="number" min="0" max="100000" step="1" placeholder="不设上限" value={form.budgetTotal} onChange={(event) => update('budgetTotal', event.target.value)} /></ConditionCard>
+        <ConditionCard label="整套总预算（元）" value={form.budgetTotal}><input type="number" min="0" max="100000" step="0.01" placeholder="不设上限" value={form.budgetTotal} onChange={(event) => update('budgetTotal', event.target.value)} /></ConditionCard>
         <ConditionCard label="预计带妆" value={form.wearHours}><select value={form.wearHours} onChange={(event) => update('wearHours', event.target.value)}>{[4, 6, 8, 10, 12].map((item) => <option key={item} value={item}>{item} 小时</option>)}</select></ConditionCard>
         <ConditionCard label="熟练度" value={form.skillLevel}><select value={form.skillLevel} onChange={(event) => update('skillLevel', event.target.value)}><option>新手</option><option>熟练</option><option>进阶</option></select></ConditionCard>
       </div>

@@ -175,21 +175,21 @@ describe('AI-R01 server orchestration', () => {
     const result = await api.answer({ query })
     expect(zhipuProvider.search).toHaveBeenCalledOnce()
     expect(zhipuProvider.search).toHaveBeenCalledWith(expect.stringMatching(/持妆粉底液.*最近.*改版.*配方/), expect.objectContaining({
-      domains: expect.arrayContaining(['bebd.bevol.com', 'esteelauder.com.cn']), recency: 'oneWeek',
+      domains: ['detail.tmall.com', 'item.taobao.com'], recency: 'oneWeek',
     }))
     expect(zhipuProvider.chat).not.toHaveBeenCalled()
-    expect(result).toMatchObject({ intent: 'compound', usedWebSearch: true, answerMode: 'search' })
-    expect(result.sources).toContainEqual(expect.objectContaining({ kind: 'web', url: source.url }))
-    expect(result.answer).toContain('没有找到可核验的“改版”或“配方变化”公告')
+    expect(result.intent).toBe('compound')
+    expect(result.sources.some((item) => item.url === source.url)).toBe(false)
+    expect(result.answer).toContain('受控官方旗舰店同版本直接商品页')
     expect(result.answer).not.toContain('没有变化')
     expect(result.coverage).toHaveLength(2)
-    expect(result.coverage.every((item) => item.status === 'partial' && item.usedWebSearch)).toBe(true)
-    expect(result.coverage.map((item) => item.sources.map((citation) => citation.url))).toEqual([[source.url], [source.url]])
-    expect(result.coverage[1].missing).toContain('本次检索未找到可核验的改版或配方变化公告。')
+    expect(result.coverage.every((item) => item.status === 'unavailable' && item.usedWebSearch)).toBe(true)
+    expect(result.coverage.every((item) => item.sources.every((citation) => citation.url !== source.url))).toBe(true)
+    expect(result.coverage[1].missing.join('')).toContain('受控官方旗舰店同版本直接商品页')
     expect(result.answer).not.toContain('商品或引用我暂时确认不了')
   })
 
-  it('searches current facts for any named catalog foundation on Bevol or its brand site', async () => {
+  it('rejects brand product pages for current catalog facts and keeps historical reference data', async () => {
     const { products: catalog } = require('../../../src/data/products.js')
     const source = { title: 'Dior 锁妆柔润亮泽粉底液价格', url: 'https://dior.cn/beauty/products/foundation', publisher: 'Dior',
       accessedAt: '2026-11-30T00:00:00.000Z', content: 'Dior 锁妆柔润亮泽粉底液，价格：690元。' }
@@ -197,8 +197,10 @@ describe('AI-R01 server orchestration', () => {
       chat: vi.fn(async () => JSON.stringify({ claims: [{ productId: 'dior-forever-skin-glow', field: 'price', value: '690元', sourceIds: ['search:1'] }] })) }
     const api = service.createAssistantService({ products: catalog, zhipuProvider })
     const result = await api.answer({ query: 'Dior 锁妆柔润亮泽粉底液现在多少钱？' })
-    expect(result).toMatchObject({ intent: 'product_fact', usedWebSearch: true, answerMode: 'search' })
-    expect(zhipuProvider.search).toHaveBeenCalledWith(expect.stringContaining('Dior'), expect.objectContaining({ domains: expect.arrayContaining(['bebd.bevol.com', 'dior.cn']) }))
+    expect(result).toMatchObject({ intent: 'product_fact', usedWebSearch: false, answerMode: 'local' })
+    expect(zhipuProvider.search).toHaveBeenCalledWith(expect.stringContaining('Dior'), expect.objectContaining({ domains: ['detail.tmall.com', 'item.taobao.com'] }))
+    expect(result.sources.some((item) => item.url === source.url)).toBe(false)
+    expect(zhipuProvider.chat).not.toHaveBeenCalled()
     expect(result.answer).toContain('[[PRODUCT:dior-forever-skin-glow]]')
   })
 
@@ -211,7 +213,7 @@ describe('AI-R01 server orchestration', () => {
     const result = await api.answer({ query: 'Dior Forever Skin Glow 粉底液现在多少钱？' })
     expect(result).toMatchObject({ intent: 'external_research', usedWebSearch: true, answerMode: 'search' })
     expect(zhipuProvider.search).toHaveBeenCalledOnce()
-    expect(zhipuProvider.search.mock.calls[0][1]).toMatchObject({ domains: expect.arrayContaining(['bebd.bevol.com', 'dior.cn']) })
+    expect(zhipuProvider.search.mock.calls[0][1]).toMatchObject({ domains: ['detail.tmall.com', 'item.taobao.com'] })
     expect(result.answer).not.toContain('[[PRODUCT:')
   })
 
@@ -1319,7 +1321,7 @@ describe('AI-R01 server orchestration', () => {
     zhipuProvider.chat.mockRejectedValue(new Error('synthetic timeout'))
     const result = await api.answer({ query: '星光哑光气垫最新价格' })
     expect(result).toMatchObject({ answerMode: 'local', model: null, usedWebSearch: false })
-    expect(result.answer).toContain('没有找到能确认同一版本信息的官方商品页')
+    expect(result.answer).toContain('没有找到关联受控核验记录的同版本官方旗舰店直接商品页')
     expect(result.sources.some((source) => source.url === 'https://example.test/source')).toBe(false)
     expect(zhipuProvider.chat).not.toHaveBeenCalled()
   })

@@ -105,7 +105,7 @@ function planInput(query, profile, conditions = {}) {
       skinType: ['油皮', '混油皮', '干皮', '混干皮', '敏感肌'].includes(profile.skin) ? profile.skin : 'unknown',
       skinTypeSource: profile.skin ? 'self_reported' : 'unknown',
       undertone: ['冷调', '暖调', '中性调'].includes(profile.tone) ? profile.tone : 'unknown',
-      finishPreferences: [profile.finish || '自然光泽'], concerns: [], budgetTotal: profile.budget || 0,
+      finishPreferences: [profile.finish || '自然光泽'], concerns: [], budgetTotal: conditions.budget ?? profile.budget ?? 0,
       skillLevel: '新手', excludedBrands: conditions.excludedBrands || [], sensitivities: [], city: profile.city || '',
     },
     makeupRequest: {

@@ -1,3 +1,7 @@
+function isPurchaseLinkRequest(query) {
+  return /哪里买|购买(?:链接|入口)|商品(?:链接|详情外链)|productUrl|官方旗舰店(?:的)?(?:直接)?(?:商品)?链接/i.test(String(query || ''))
+}
+
 const topicPatterns = [
   ['formula_change', /改版|改款|换代|版本(?:更新|变化|升级)?|新版|旧版|新旧版本|配方.{0,4}(?:变化|更新|升级|改了)|换配方|升级版/],
   ['current_price', /价格|多少钱|售价|现价|到手价|实时价格|最新价格/],
@@ -7,7 +11,7 @@ const topicPatterns = [
   ['ingredient_fact', /成分|配方|原料/],
   ['review_current', /口碑|测评|评价|销量|排行|热度/],
   ['launch', /上市|发售|新品/],
-  ['purchase_link', /哪里买|购买链接|商品链接|官方旗舰店/],
+  ['purchase_link', /哪里买|购买链接|购买入口|商品链接|商品详情外链|productUrl|官方旗舰店/i],
 ]
 
 const identityNoise = /(?:请问|麻烦|帮我|帮忙|给我|替我|搜索|检索|联网|上网|网上|网络|查一下|查一查|搜一下|搜一搜|查|搜|想了解|想知道|现在|目前|当前|实时|最新|最近|近期|今年|今年的|多少钱|价格|售价|现价|到手价|成分|配方|原料|色号|色彩|在售|还卖|有货|缺货|停产|下架|买得到|是否销售|还能买|促销|优惠|折扣|活动|券后价|口碑|测评|评价|销量|排行|热度|上市|发售|新品|改版|改款|换代|版本|更新|变化|升级|新版|旧版|新旧|吗|么|呢|多少|有哪些|是什么|如何|怎么样|好吗|好用吗|的|粉底液|粉底|底妆|气垫|遮瑕|散粉|蜜粉|眼影|眉笔|眉粉|腮红|口红|唇膏|睫毛膏|化妆品|产品|商品|这款|那款|它)/g
@@ -92,26 +96,9 @@ const knownOfficialDomains = {
   shiseido: ['shiseido.com.cn'], '资生堂': ['shiseido.com.cn'],
 }
 
-function officialResearchDomains(target, products = []) {
-  const brand = String(target?.brand || '').normalize('NFKC').toLowerCase().trim()
-  const domains = new Set(['bebd.bevol.com', ...(knownOfficialDomains[brand] || [])])
-  const matchingProducts = products.filter((product) => String(product.brand || '').normalize('NFKC').toLowerCase().trim() === brand)
-  for (const product of matchingProducts) {
-    for (const source of product.informationSources || []) {
-      try {
-        const host = new URL(source.url).hostname.toLowerCase().replace(/^www\./, '')
-        if (host && !/taobao|tmall|tb\.cn|jd\.com|pinduoduo/.test(host)) domains.add(host)
-      } catch { /* Invalid catalog links are not search allowlist entries. */ }
-    }
-  }
-  return [...domains]
+// Search hints only. Eligibility always requires a matching controlled record.
+function officialResearchDomains() {
+  return ['detail.tmall.com', 'item.taobao.com']
 }
 
-function isAllowedOfficialSource(url, domains) {
-  try {
-    const host = new URL(url).hostname.toLowerCase().replace(/^www\./, '')
-    return domains.some((domain) => host === domain || host.endsWith('.' + domain))
-  } catch { return false }
-}
-
-module.exports = { classifyProductResearchTopic, hasProductFactQuestion, isProductResearchRequired, resolveProductResearchTarget, topicEvidenceMatches, officialResearchDomains, isAllowedOfficialSource }
+module.exports = { isPurchaseLinkRequest, classifyProductResearchTopic, hasProductFactQuestion, isProductResearchRequired, resolveProductResearchTarget, topicEvidenceMatches, officialResearchDomains }

@@ -722,9 +722,14 @@ describe('YasPretty API gateway', () => {
 
     expect(response.statusCode).toBe(200)
     const plan = response.json().plan
-    expect(plan.steps.find((step) => step.id === 'cheeks').primaryProductId).toBe('lancome-is-me-liquid-blush')
-    expect(plan.steps.find((step) => step.id === 'lips').primaryProductId).toBe('lancome-pure-matte-lipstick')
-    expect(plan.steps.find((step) => step.id === 'eyes-brows').primaryProductId).toBe('loreal-paris-anti-gravity-mascara')
+    expect(plan.steps).toHaveLength(7)
+    const ids = [...new Set(plan.steps.map((step) => step.primaryProductId).filter(Boolean))]
+    expect(plan.recommendedProductIds).toEqual(ids)
+    expect(ids.reduce((sum, id) => sum + Math.round(products.find((product) => product.id === id).price * 100), 0)).toBeLessThanOrEqual(50000)
+    for (const step of plan.steps.filter((item) => ['cheeks', 'lips', 'eyes-brows'].includes(item.id))) {
+      if (step.primaryProductId) expect(products.find((product) => product.id === step.primaryProductId).recommendationReady).not.toBe(false)
+      else expect(step.reasons.join('')).toMatch(/预算|资料/)
+    }
     expect(plan.recommendedProductIds).not.toContain('loreal-paris-single-eyeshadow')
   })
 })

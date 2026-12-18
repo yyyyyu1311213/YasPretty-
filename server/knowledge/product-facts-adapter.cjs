@@ -1,4 +1,4 @@
-const { factRecordSchema, officialItemUrl } = require('./product-facts-schema.cjs')
+const { factRecordSchema, officialItemUrl, matchesProductItemUrl } = require('./product-facts-schema.cjs')
 
 const text = (value) => value === null || value === undefined ? null : Array.isArray(value) ? value.filter(Boolean).join('、') || null : String(value).trim() || null
 const date = (value) => /^\d{4}-\d{2}-\d{2}$/.test(value || '') ? value : null
@@ -23,8 +23,7 @@ function productFactRecords(product, verification = {}) {
   const sku = reviewed.sku || null
   const verifiedAt = date(reviewed.verifiedAt)
   const row = reviewed.source?.row ? '第' + reviewed.source.row + '行' : reviewed.source?.rowSequence ? '序号' + reviewed.source.rowSequence : ''
-  const directUrl = recorded && commerce.status === 'verified' && commerce.officialStoreFlag === '是' && !identityConflict
-    ? officialItemUrl(commerce.productUrl) : null
+  const directUrl = controlledProductLink(product, verification)?.url || null
   const manualSource = {
     id: product.id + ':manual', title: product.name + ' · 既有人工核验记录', publisher: commerce.officialStoreName || reviewed.officialStoreName || 'YasPretty 资料档案',
     accessedAt: verifiedAt, status: recorded ? 'recorded' : 'pending', url: directUrl,
@@ -71,8 +70,33 @@ function productFactRecords(product, verification = {}) {
   return records
 }
 
+function controlledProductLink(product, verification = {}) {
+  const reviewed = verification.reviewedFacts || {}
+  const commerce = verification.commerce || {}
+  const version = product.officialProductName || product.name
+  if (verification.productId !== product.id || reviewed.productName !== product.name
+    || (reviewed.productId && reviewed.productId !== product.id)
+    || (reviewed.productName && reviewed.productName !== product.name)
+    || (reviewed.version && reviewed.version !== version)
+    || (reviewed.officialProductName && reviewed.officialProductName !== version)
+    || (commerce.version && commerce.version !== version)
+    || (commerce.sku && commerce.sku !== reviewed.sku)
+    || reviewed.reviewStatus !== 'verified' || reviewed.productMatch === false
+    || commerce.status !== 'verified' || commerce.officialStoreFlag !== '是'
+    || !date(reviewed.verifiedAt) || !date(commerce.verifiedAt)
+    || !commerce.officialStoreName
+    || (verification.issues || []).some((issue) => /品牌.*(?:拼写|不一致|归属)|店铺.*拼写/.test(issue))) return null
+  const url = officialItemUrl(commerce.productUrl)
+  if (!url) return null
+  const authorization = { productId: product.id, name: product.name, brand: product.brand, version, sku: reviewed.sku || null,
+    url, publisher: commerce.officialStoreName, verifiedAt: commerce.verifiedAt }
+  if (!matchesProductItemUrl(commerce.productUrl, authorization)
+    || (reviewed.productUrl && !matchesProductItemUrl(reviewed.productUrl, authorization))) return null
+  return authorization
+}
+
 async function loadVerificationRecords() {
   return (await import('../../src/data/product-verification.js')).productVerificationRecords
 }
 
-module.exports = { productFactRecords, loadVerificationRecords, catalogSize }
+module.exports = { productFactRecords, loadVerificationRecords, catalogSize, controlledProductLink }

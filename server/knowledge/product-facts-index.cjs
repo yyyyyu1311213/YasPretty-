@@ -1,5 +1,5 @@
-const { productFactRecords } = require('./product-facts-adapter.cjs')
-const { factRecordSchema, fieldLabels, assistantProductSourceSchema } = require('./product-facts-schema.cjs')
+const { productFactRecords, controlledProductLink } = require('./product-facts-adapter.cjs')
+const { factRecordSchema, fieldLabels, assistantProductSourceSchema, matchesProductItemUrl } = require('./product-facts-schema.cjs')
 
 function createProductFactsIndex(products, verificationRecords = {}, supplementalRecords = []) {
   const catalog = new Map(products.map((product) => [product.id, product]))
@@ -10,6 +10,14 @@ function createProductFactsIndex(products, verificationRecords = {}, supplementa
     records.get(record.productId).push(record)
   }
   return {
+    productLink(productId, selector = {}) {
+      const product = catalog.get(productId)
+      if (!product) return null
+      const link = controlledProductLink(product, verificationRecords[productId])
+      if (!link || (selector.version && selector.version !== link.version)
+        || (selector.sku !== undefined && selector.sku !== link.sku)) return null
+      return link
+    },
     read(productId, fields, selector = {}) {
       const product = catalog.get(productId)
       if (!product) return null
@@ -31,12 +39,16 @@ function createProductFactsIndex(products, verificationRecords = {}, supplementa
           limitations: mismatch ? ['所问版本或 SKU 未覆盖，无法确认该版本事实；不能套用另一版本记录。'] : different ? ['同一版本的字段证据冲突，无法确认。'] : record.limitations }
       })
       const sources = new Map()
+      const authorization = controlledProductLink(product, verificationRecords[productId])
       for (const record of selected) for (const source of record.evidence) {
         if (mismatch || record.value === null && record.status !== 'conflict') continue
         const current = sources.get(source.id)
         if (current) { current.supports.push(fieldLabels[record.field]); continue }
         sources.set(source.id, assistantProductSourceSchema.parse({ kind: 'product', id: source.id, productId, version, sku,
-          title: source.title, publisher: source.publisher, url: source.url, accessedAt: source.accessedAt,
+          title: source.title, publisher: source.publisher,
+          url: authorization && authorization.version === version && authorization.sku === sku
+            && matchesProductItemUrl(source.url, authorization) ? authorization.url : null,
+          accessedAt: source.accessedAt,
           status: record.status === 'conflict' ? 'conflict' : source.status, evidenceLabel: source.label,
           supports: [fieldLabels[record.field]], limitations: source.limitations }))
       }

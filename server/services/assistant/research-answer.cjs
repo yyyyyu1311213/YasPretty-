@@ -26,7 +26,7 @@ function researchAnswer(raw, sources) {
 
 function noChangeEvidenceAnswer(sources) {
   const references = sources.slice(0, 3).map((source, index) => `${source.title} [${index + 1}]`).join('、')
-  return `我查到的是该产品的官方当前页面${references ? `（${references}）` : ''}，但在本次检索范围内没有找到可核验的“改版”或“配方变化”公告。因此目前无法判断近期是否发生了改版或配方变更。若你能提供新旧包装或两份成分表，我可以继续帮你逐项比对。`
+  return `我查到的是与既有核验记录对应的官方旗舰店商品页${references ? `（${references}）` : ''}，但在本次检索范围内没有找到可核验的“改版”或“配方变化”公告。因此目前无法判断近期是否发生了改版或配方变更。现有证据不足，相关变化保持未知。`
 }
 
 module.exports = { researchMessages, researchAnswer, noChangeEvidenceAnswer }

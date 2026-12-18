@@ -1,4 +1,5 @@
 // One vocabulary for route intent -> knowledge topics. Topic affinity never creates a hit.
+const { BROW_TOPIC } = require('./brow-topic.cjs')
 const intentTopics = Object.freeze({
   beauty_knowledge: ['makeup_tutorial', 'makeup_technique', 'makeup_knowledge', 'makeup_tip', 'makeup_style', 'skin_profile_guidance', 'skin_safety', 'claims'],
   makeup_plan: ['makeup_tutorial', 'makeup_technique', 'makeup_tip', 'makeup_style'],
@@ -55,6 +56,7 @@ function topicsForIntent(intent) {
 }
 function matchesQuestion(entryId, query) {
   const text = normalizeKnowledgeText(query)
+  if (entryId === 'mens-natural-brows' && BROW_TOPIC.test(text) && !/平直眉|平眉|弯眉|上扬眉|挑眉/.test(text) && /怎么|如何|怎样|教程|步骤|整理|补/.test(text)) return true
   return Boolean(questionTerms[entryId]?.every((group) => group.some((term) => text.includes(normalizeKnowledgeText(term)))))
 }
 module.exports = { intentTopics, topicsForIntent, normalizeKnowledgeText, matchesQuestion }

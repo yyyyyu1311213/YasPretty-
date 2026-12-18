@@ -1,8 +1,9 @@
 const { normalizeKnowledgeText } = require('./knowledge-topics.cjs')
+const { BROW_TOPIC } = require('./brow-topic.cjs')
 
 // These are retrieval subjects, deliberately separate from intent and product filters.
 const subjects = Object.freeze({
-  brows: /眉毛|眉形|眉妆|眉尾|眉头|眉中|眉眼|眉峰|画眉|眉笔|眉粉|眉胶|挑眉|眉压眼/,
+  brows: BROW_TOPIC,
   base: /粉底|底妆|气垫|卡粉|起皮|皮屑|胡子|胡须|胡茬/,
   shade: /色号|试色|冷暖|明度|肤色匹配/,
   concealer: /遮瑕|痘印/,

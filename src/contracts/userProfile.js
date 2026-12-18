@@ -9,7 +9,7 @@
  * @property {'冷调' | '中性调' | '暖调' | 'unknown'} undertone
  * @property {string[]} finishPreferences 无偏好时为 []，最多 4 项。
  * @property {string[]} concerns 无关注项时为 []，最多 6 项。
- * @property {number} budgetTotal 有限数字，0–100000；0 表示不设预算上限。
+ * @property {number} budgetTotal 整套总预算，有限数字 0–100000，最多两位小数，0 表示不限。
  * @property {'新手' | '熟练' | '进阶' | 'unknown'} skillLevel
  * @property {string[]} excludedBrands 无排除项时为 []，最多 12 项。
  * @property {string[]} sensitivities 无自述敏感项时为 []，最多 8 项。

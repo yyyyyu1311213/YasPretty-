@@ -81,15 +81,15 @@ function inheritKnowledgeFollowup(query, messages = [], products = [], taskState
 }
 
 function suppressesProductSuggestions(text) {
-  return /(?:(?:先|暂时)?(?:不(?:要|需要|想|用)?|别|不用)(?:再)?(?:向我)?(?:推荐|展示|列出|提供)(?:任何|站内)?(?:商品|产品)|暂时不买(?:任何)?(?:商品|产品)?)/u.test(String(text || ''))
+  return String(text || '').split(/[，,；;。！？!?\n]+/u).some((part) => isProductDirective(part.trim()))
 }
 
 function isProductDirective(text) {
-  return /^(?:(?:先|暂时)?(?:不(?:要|需要|想|用)?|别|不用)(?:再)?(?:向我)?(?:推荐|展示|列出|提供)(?:任何|站内)?(?:商品|产品)|暂时不买(?:任何)?(?:商品|产品)?)(?:吧|了)?$/u.test(text)
+  return /^(?:(?:先|暂时)?(?:不(?:需要|想要|要|想|用)?|别|不用)(?:再)?(?:(?:向|给)我)?(?:推荐|展示|列出|提供)(?:任何|站内)?(?:商品|产品)|暂时不买(?:任何)?(?:商品|产品)?)(?:吧|了)?$/u.test(text)
 }
 
 function needsProductContext(text) {
-  return /(?:规格|净含量|容量|多少克|多少毫升|包装|SKU|货号|价格|多少钱|成分|产地|功效|哪里买|官网|保质期|能用多久|用多久|多久能用完|替换芯|替换装|补充装|套装|色号|这款|这个产品|这个商品|它的|该产品|该款|有没有|是否有|含不含|对比|比较|区别|哪个好|哪个更)/i.test(text)
+  return /(?:购买链接|购买入口|商品链接|官方旗舰店链接|规格|净含量|容量|多少克|多少毫升|包装|SKU|货号|价格|多少钱|成分|产地|功效|哪里买|官网|保质期|能用多久|用多久|多久能用完|替换芯|替换装|补充装|套装|色号|这款|这个产品|这个商品|它的|该产品|该款|有没有|是否有|含不含|对比|比较|区别|哪个好|哪个更)/i.test(text)
 }
 
 function inheritCompoundContext(parent, question, products = [], messages = [], previousProducts = [], previousSubject = '') {
@@ -139,6 +139,7 @@ function decomposeQuestions(query, products = [], messages = []) {
     let pending = ''
     const pieces = weatherMakeupTask ? [chunk] : chunk.split(/[，,]/).map((text) => text.trim()).filter(Boolean)
     for (const piece of pieces) {
+      if (isProductDirective(piece)) continue
       const directDirective = /^(?:直接|先按这些条件|不用再问|你先说结论)(?:推荐|选|回答|给我建议|吧|了)/u.test(piece)
       if (pending && isAnswerStyleModifier(piece)) {
         pending = `${pending}，${piece}`
@@ -164,7 +165,7 @@ function decomposeQuestions(query, products = [], messages = []) {
     const previous = grouped.at(-1)
     const fact = factQuery(question, products)
     const factualFollowup = intentRouter(question, products, messages) === 'product_fact'
-      || !/怎么|如何|教程|手法|技巧/.test(question) && (fact.advice || fact.fields.some((field) => ['specification', 'netContent', 'packagingContents', 'fullSize', 'saleUnit', 'refill', 'setContents', 'usageDuration', 'price', 'ingredients'].includes(field)))
+      || !/怎么|如何|教程|手法|技巧/.test(question) && (fact.advice || fact.fields.some((field) => ['specification', 'netContent', 'packagingContents', 'fullSize', 'saleUnit', 'refill', 'setContents', 'usageDuration', 'price', 'ingredients', 'purchaseLink'].includes(field)))
     if (previous && !isCatalogSizeQuestion(previous) && !isCatalogSizeQuestion(question) && intentRouter(previous, products, messages) === 'product_fact'
       && factualFollowup && !namedProducts(question, products).length
       && !/最新|近期|最近|当前|实时|新版|旧版|改版|改款|换代|配方.{0,4}(?:变化|更新|升级|改了)|升级版|新品|上市|发售|促销|价格|售价|成分|配方|口碑|新闻/.test(question)) grouped[grouped.length - 1] += `，${question}`
@@ -209,4 +210,4 @@ function decomposeQuestions(query, products = [], messages = []) {
   deferred: grouped.slice(6), suppressProducts }
 }
 
-module.exports = { decomposeQuestions, inheritKnowledgeFollowup, isAnswerStyleModifier, isContextualRequest, stripAnswerStyleModifiers }
+module.exports = { suppressesProductSuggestions, decomposeQuestions, inheritKnowledgeFollowup, isAnswerStyleModifier, isContextualRequest, stripAnswerStyleModifiers }

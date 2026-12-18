@@ -42,4 +42,13 @@ function officialItemUrl(value) {
   } catch { return null }
 }
 
-module.exports = { fieldLabels, factFieldSchema, factRecordSchema, assistantProductSourceSchema, officialItemUrl }
+function matchesProductItemUrl(value, authorization) {
+  const canonical = officialItemUrl(value)
+  if (!canonical || !authorization || canonical !== authorization.url) return false
+  const url = new URL(value)
+  const skuIds = url.searchParams.getAll('skuId')
+  return url.searchParams.getAll('id').length === 1 && skuIds.length <= 1
+    && (!skuIds.length || skuIds[0] === authorization.sku)
+}
+
+module.exports = { fieldLabels, factFieldSchema, factRecordSchema, assistantProductSourceSchema, officialItemUrl, matchesProductItemUrl }

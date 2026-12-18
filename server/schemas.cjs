@@ -1,3 +1,4 @@
+const { moneyCents, validStepStructure, PLAN_STEPS } = require('./services/makeup-plan-rules.cjs')
 const { z } = require('zod')
 
 const profileSchema = z.object({
@@ -241,7 +242,7 @@ const userProfileSchema = z.object({
   undertone: z.enum(['冷调', '中性调', '暖调', 'unknown']).default('unknown'),
   finishPreferences: z.array(z.string().trim().min(1).max(20)).max(4).default([]),
   concerns: z.array(z.string().trim().min(1).max(30)).max(6).default([]),
-  budgetTotal: z.number().finite().min(0).max(100000).default(0),
+  budgetTotal: z.number().finite().min(0).max(100000).refine((value) => moneyCents(value) !== null, '整套预算最多保留两位小数').default(0),
   skillLevel: z.enum(['新手', '熟练', '进阶', 'unknown']).default('unknown'),
   excludedBrands: z.array(z.string().trim().min(1).max(60)).max(12).default([]),
   sensitivities: z.array(z.string().trim().min(1).max(40)).max(8).default([]),
@@ -258,14 +259,14 @@ const makeupRequestSchema = z.object({
 }).strict()
 
 const planStepSchema = z.object({
-  id: z.string().trim().min(1).max(50),
+  id: z.enum(Object.keys(PLAN_STEPS)),
   category: z.string().trim().min(1).max(30),
   goal: z.string().trim().min(1).max(300),
   technique: z.string().trim().min(1).max(500),
   texture: z.string().trim().min(1).max(80),
   colorDirection: z.string().trim().min(1).max(120),
   primaryProductId: z.string().trim().min(1).max(120).nullable(),
-  alternativeProductIds: z.array(z.string().trim().min(1).max(120)).max(3),
+  alternativeProductIds: z.array(z.string().trim().min(1).max(120)).max(2),
   reasons: z.array(z.string().trim().min(1).max(240)).max(6),
   cautions: z.array(z.string().trim().min(1).max(240)).max(6),
 }).strict()
@@ -286,12 +287,12 @@ const makeupPlanSchema = z.object({
     makeupRequest: makeupRequestSchema,
   }).strict(),
   externalContextSummary: z.string().trim().min(1).max(500),
-  steps: z.array(planStepSchema).min(5).max(8),
+  steps: z.array(planStepSchema).min(7).max(8).refine(validStepStructure, '必须包含唯一的七个基础步骤，且步骤类别对应，仅允许额外的可选轻修容'),
   recommendedProductIds: z.array(z.string().trim().min(1).max(120)).max(6),
-  candidateEvidence: z.array(candidateEvidenceSchema).max(12),
+  candidateEvidence: z.array(candidateEvidenceSchema).max(18),
   knowledgeEvidence: z.array(knowledgeEvidenceSchema).max(8).optional(),
   confidence: z.number().finite().min(0).max(1),
-  limitations: z.array(z.string().trim().min(1).max(300)).max(10),
+  limitations: z.array(z.string().trim().min(1).max(300)).max(12),
   sourceMode: z.enum(['local', 'model']),
   createdAt: z.string().datetime(),
   schemaVersion: z.literal('makeup-plan.v1'),

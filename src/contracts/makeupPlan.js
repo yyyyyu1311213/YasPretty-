@@ -12,7 +12,7 @@
  * @property {string} texture
  * @property {string} colorDirection
  * @property {string | null} primaryProductId 没有可靠站内产品时明确为 null。
- * @property {string[]} alternativeProductIds 无备选时为 []；schema 最多接受 3 项。
+ * @property {string[]} alternativeProductIds 无备选时为 []，最多 2 项，每项按单步替换检查整套预算。
  * @property {string[]} reasons 无内容时为 []。
  * @property {string[]} cautions 无内容时为 []。
  */
@@ -39,9 +39,9 @@
  * @property {string} summary
  * @property {MakeupPlanInputsSnapshot} inputsSnapshot
  * @property {string} externalContextSummary 可选的天气场景摘要；没有外部上下文时说明方案依据的用户条件。
- * @property {PlanStep[]} steps Schema 接受 5–8 步；默认本地模板 7 步，明确男生自然路线可增加第 8 步可选轻修容。
- * @property {string[]} recommendedProductIds 无候选时为 []，最多 6 项。
- * @property {CandidateEvidence[]} candidateEvidence 无候选时为 []，最多 12 项。
+ * @property {PlanStep[]} steps 必须有七个唯一的基础步骤，明确男生自然路线可增加第 8 步可选轻修容。
+ * @property {string[]} recommendedProductIds 按步骤顺序去重的全部主选 ID，最多 6 项，不含备选。
+ * @property {CandidateEvidence[]} candidateEvidence 覆盖全部主备选的确定性依据，最多 18 项。
  * @property {KnowledgeEvidence[]} [knowledgeEvidence] 通用手法依据，最多 8 项；兼容旧方案缺省。
  * @property {number} confidence 0–1 的方案置信度，不是实测准确率。
  * @property {string[]} limitations 无内容时为 []。

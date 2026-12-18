@@ -79,7 +79,7 @@ function searchFallbackAnswer(webResults, weather = null) {
     })
     return `${weather.date.label}${weather.location}天气：\n\n${summaries.join('\n\n')}\n\n以上是目前找到的来源摘要；天气可能变化，出行前请留意当地气象部门的临近预报。`
   }
-  return `我找到了${webResults.length}条候选来源，但这次没能可靠整理出与问题直接对应的答案。为避免把检索摘要或无关片段误当成结论，我先不引用原文内容；你可以在下方来源列表逐条核对，或稍后重试。`
+  return `我找到了${webResults.length}条候选来源，但这次没能可靠整理出与问题直接对应的答案。为避免把检索摘要或无关片段误当成结论，我先不引用原文内容；这次仍无法确认答案，可以稍后重试。`
 }
 
 
@@ -132,7 +132,8 @@ function planAnswer(plan) {
   const notes = boundaries.length ? `\n\n手法的适用限制：\n${boundaries.join('\n')}` : ''
   const contextSummary = plan.externalContextSummary && !/^方案依据你提供的肤质/.test(plan.externalContextSummary)
     ? `\n\n${plan.externalContextSummary}` : ''
-  return `${plan.title}\n\n${plan.summary}${contextSummary}\n\n${plan.steps.map((step) => `${step.category}：${step.technique}${step.colorDirection && step.colorDirection !== '不涉及颜色' ? ` 颜色方向：${step.colorDirection}` : ''}`).join('\n\n')}${notes}\n\n方案已生成，你可以根据自己的感受再做调整。\n${productMarkers(plan.recommendedProductIds.map((id) => ({ id })))}`
+  const planNotes = plan.limitations?.length ? `\n\n${plan.limitations.join('\n')}` : ''
+  return `${plan.title}\n\n${plan.summary}${contextSummary}\n\n${plan.steps.map((step) => `${step.category}：${step.technique}${step.colorDirection && step.colorDirection !== '不涉及颜色' ? ` 颜色方向：${step.colorDirection}` : ''}`).join('\n\n')}${planNotes}${notes}\n\n方案已生成，你可以根据自己的感受再做调整。\n${productMarkers(plan.recommendedProductIds.map((id) => ({ id })))}`
 }
 
 function validateAnswer(raw, allowedProducts) {

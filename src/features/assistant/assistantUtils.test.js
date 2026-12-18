@@ -165,6 +165,14 @@ describe('小Y本地规则', () => {
     expect(result.text).toContain('1. 妆前')
     expect(result.text).toContain('7. 唇妆')
     expect(result.text).toContain('没有使用照片分析或联网资料')
+    expect(result.products).toEqual([])
+    expect(result.text).toContain('无法完成整套商品与预算校验')
+  })
+
+  it('keeps request total budget and plan boundaries in the legacy chat adapter', () => {
+    expect(planPayloadFromConversation('整套预算20.01元，完整妆容', { budget: 500 }).userProfile.budgetTotal).toBe(20.01)
+    const reply = formatPlanReply({ title: '方案', summary: '摘要', sourceMode: 'local', steps: [], recommendedProductIds: [], limitations: ['主选合计20.01元，其他步骤受预算限制'] })
+    expect(reply.text).toContain('主选合计20.01元，其他步骤受预算限制')
   })
 
   it('keeps only known product IDs returned by the model', () => {

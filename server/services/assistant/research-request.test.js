@@ -42,7 +42,7 @@ describe('external research requests', () => {
     expect(research.filterTopicalResearchResults(results, '今天有哪些彩妆新品？'))
       .toEqual([results[3]])
   })
-  it('filters product version research to the named brand, model and change evidence', () => {
+  it('rejects product version research without controlled flagship authorization', () => {
     const product = { brand: 'LANCÔME', name: 'Teint Idole Ultra Wear 持妆粉底液' }
     const results = research.filterProductResearchResults([
       { title: '兰蔻品牌新闻与护肤新品', url: 'https://example.test/brand', content: '兰蔻发布其他护肤产品信息。' },
@@ -52,22 +52,21 @@ describe('external research requests', () => {
       { title: '兰蔻 Teint Idole 眼影', url: 'https://example.test/eyes', content: 'Teint Idole 眼影新品上市。' },
       { title: '兰蔻护肤新品｜兰蔻官网', url: 'https://example.test/skincare', content: '全新精华与面霜上市。' },
     ], product, '兰蔻持妆粉底液最近改版了吗，它的配方有变化吗')
-    expect(results.map(({ url }) => url)).toEqual(['https://example.test/foundation'])
+    expect(results.map(({ url }) => url)).toEqual([])
   })
-  it('retains only an identity-matched official current product page as limited formula-change evidence', () => {
+  it('rejects brand product pages even when the name matches', () => {
     const product = { brand: 'Estée Lauder', name: '持妆粉底液' }
     const results = research.filterProductResearchResults([
       { title: '雅诗兰黛持妆粉底液产品页', url: 'https://www.esteelauder.com.cn/products/double-wear', content: 'Double Wear 持妆粉底液产品信息。' },
       { title: '雅诗兰黛护肤产品页', url: 'https://www.esteelauder.com.cn/skincare', content: '雅诗兰黛精华与面霜产品信息。' },
     ], product, '雅诗兰黛持妆粉底液最近改版了吗', ['bebd.bevol.com', 'esteelauder.com.cn'])
-    expect(results).toHaveLength(1)
-    expect(results[0]).toMatchObject({ evidenceKind: 'current_product_page', url: 'https://www.esteelauder.com.cn/products/double-wear' })
+    expect(results).toEqual([])
   })
-  it('resolves named out-of-catalog products and limits research to Bevol and the matching brand site', () => {
+  it('resolves named out-of-catalog products and keeps platform search hints separate from authorization', () => {
     expect(productResearch.resolveProductResearchTarget('Dior Forever 粉底液现在多少钱', [])).toMatchObject({
       brand: 'dior', name: expect.stringMatching(/Forever/i), catalog: false,
     })
-    expect(productResearch.officialResearchDomains({ brand: 'dior' }, [])).toEqual(expect.arrayContaining(['bebd.bevol.com', 'dior.cn']))
+    expect(productResearch.officialResearchDomains({ brand: 'dior' }, [])).toEqual(['detail.tmall.com', 'item.taobao.com'])
     expect(productResearch.resolveProductResearchTarget('粉底液现在多少钱', [])).toBeNull()
   })
   it('rejects mismatched official-source results even when the brand is correct', () => {
@@ -76,7 +75,7 @@ describe('external research requests', () => {
       { title: 'Dior 眼影新品价格', url: 'https://dior.cn/eyes', content: 'Dior 眼影价格 300元。' },
       { title: 'Dior 锁妆柔润亮泽粉底液价格', url: 'https://dior.cn/foundation', content: 'Dior 锁妆柔润亮泽粉底液售价 690元。' },
     ], product, 'Dior 锁妆柔润亮泽粉底液现在多少钱', ['bebd.bevol.com', 'dior.cn'])
-    expect(results.map(({ url }) => url)).toEqual(['https://dior.cn/foundation'])
+    expect(results.map(({ url }) => url)).toEqual([])
   })
   it('routes explicit research without a classifier or beginner intake', async () => {
     const zhipuProvider = provider()
@@ -154,7 +153,8 @@ describe('external research requests', () => {
     expect(result.answer).toContain('没能可靠整理出与问题直接对应的答案')
     expect(result.answer).not.toContain(source.content)
     expect(result.answer).not.toContain(answer)
-    expect(result.coverage[0].status).toBe('partial')
+    expect(result.coverage[0]).toMatchObject({ status: 'unavailable', retrievalStatus: 'source_excerpt_fallback' })
+    expect(result.answer).not.toMatch(/你可以.*核对|请自己搜索/)
     expect(result.sources[0].url).toBe(source.url)
   })
   it('keeps sensitive requests ahead of explicit search', () => {

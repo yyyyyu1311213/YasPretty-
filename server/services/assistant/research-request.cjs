@@ -64,9 +64,12 @@ function filterTopicalResearchResults(results, query = '') {
   })
 }
 
-function filterProductResearchResults(results, product, query = '', allowedDomains = []) {
-  if (!product) return results
-  const { classifyProductResearchTopic, topicEvidenceMatches, isAllowedOfficialSource } = require('./product-research-policy.cjs')
+function filterProductResearchResults(results, product, query = '', authorizations = []) {
+  if (!product) {
+    const { isPurchaseLinkRequest } = require('./product-research-policy.cjs')
+    return isPurchaseLinkRequest(query) ? [] : results
+  }
+  const { classifyProductResearchTopic, topicEvidenceMatches } = require('./product-research-policy.cjs')
   const { brandAliases } = require('./product-resolver.cjs')
   const searchable = (result) => `${result.title || ''} ${result.content || ''} ${result.url || ''}`
     .normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase()
@@ -83,7 +86,10 @@ function filterProductResearchResults(results, product, query = '', allowedDomai
   const asksAboutChange = /改版|改款|换代|版本|新版|旧版|新旧|配方|成分变化|升级版/.test(String(query || ''))
   const topic = classifyProductResearchTopic(query)
   return results.flatMap((result) => {
-    if (Array.isArray(allowedDomains) && allowedDomains.length && !isAllowedOfficialSource(result.url, allowedDomains)) return []
+    const { matchControlledProductSource } = require('./controlled-product-source.cjs')
+    const authorization = authorizations.find((item) => item && item.productId === (product.id || product.productId) && matchControlledProductSource(result, item))
+    if (!authorization) return []
+    result = { ...result, url: authorization.url, publisher: authorization.publisher || '发布方未知' }
     const text = searchable(result)
     const normalizedText = text.replace(/[\s（）()「」·'’\-]/g, '')
     const identifiesModel = identity && !distinctiveTerms.length && !chineseProductName
@@ -98,13 +104,13 @@ function filterProductResearchResults(results, product, query = '', allowedDomai
     if (topic && !topicEvidenceMatches(topic, evidenceText)) {
       // The official current product page can establish product identity, but
       // never establishes that a formula or version changed.
-      if (topic === 'formula_change' && asksAboutChange && isAllowedOfficialSource(result.url, allowedDomains)) return { ...result, evidenceKind: 'current_product_page' }
+      if (topic === 'formula_change' && asksAboutChange && Boolean(authorization)) return { ...result, evidenceKind: 'current_product_page' }
       return []
     }
     if (!asksAboutChange) return [result]
     if (changeEvidence) return [{ ...result, evidenceKind: 'change_evidence' }]
     // A current product page is retained as bounded negative evidence.
-    return isAllowedOfficialSource(result.url, allowedDomains) ? [{ ...result, evidenceKind: 'current_product_page' }] : []
+    return Boolean(authorization) ? [{ ...result, evidenceKind: 'current_product_page' }] : []
   })
 }
 

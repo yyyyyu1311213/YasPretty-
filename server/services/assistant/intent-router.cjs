@@ -1,9 +1,10 @@
+const { BROW_TOPIC } = require('../../knowledge/brow-topic.cjs')
 const { productContext, referencePattern, resolveProducts } = require('./product-resolver.cjs')
 const { isKnownWeatherCity } = require('../../providers/weather-provider.cjs')
 const { searchKnowledge } = require('../../knowledge/beauty-knowledge.cjs')
 const { isBeginnerRequest, goalFromText } = require('./beginner-guidance.cjs')
 const { requestsWebSearch } = require('./research-request.cjs')
-const { hasProductFactQuestion, classifyProductResearchTopic, resolveProductResearchTarget, isProductResearchRequired } = require('./product-research-policy.cjs')
+const { isPurchaseLinkRequest, hasProductFactQuestion, classifyProductResearchTopic, resolveProductResearchTarget, isProductResearchRequired } = require('./product-research-policy.cjs')
 const { createIntentDecision } = require('./intent-contract.cjs')
 const { decideResearchPolicy } = require('./research-policy.cjs')
 
@@ -17,7 +18,7 @@ const isSensitive = (text) => hasSkinDiscomfort(text) || hasEyeExposure(text) ||
 const isUnverifiableGuarantee = (text) => /(?:永远|绝对|任何(?:天气|场景|情况下)|百分之百|100%|一定)(?:都)?(?:不会|不|能|有效|适合|遮住|遮盖)|保证(?:不|不会|能|有效|适合|遮住|遮盖)|(?:不会|不掉色|不脱妆|不致痘|遮住纹身|遮盖纹身).*(?:永远|绝对|任何|保证)/.test(String(text || ''))
 const isCompletePlan = (text) => /妆容方案|完整妆容|妆面规划|设计(?:一个)?妆|妆教(?!程)|教我.*妆容|(?:韩女|水光|拍照|秋日|落叶|约会|通勤|日常|晚宴)妆容|日常彩妆|(?:自然修饰|中性|按需求搭配)(?:的)?妆容?/.test(text)
 const isKnowledge = (text, productRelated) => /怎么涂|怎么上|怎么用|怎么画|怎么化|如何画|怎么办|教程|技巧|原理|步骤|解释.{0,16}(?:是什么|是什么意思)|说明.{0,16}(?:是什么|是什么意思)|什么是|是什么|区别|差别|不同|作用|色号怎么选|肤质.*(?:判断|测试)|(?:判断|分辨).*肤质|(?:总|容易|之后|后).*(?:起皮|卡粉|脱妆)|卡粉$|起皮$|(?:妆|底妆).{0,4}(?:很脏|脏了|斑驳)|浮粉|(?:咋看|怎么看|做哪些事|下一步)|怎么理解/.test(text)
-  && (productRelated || /粉底|底妆|妆|遮瑕|肤质|皮|工具|刷|海绵|口红|气垫|睫毛|柔雾|哑光|水光|清透|轻薄|持妆|轮廓|立体感|修容|阴影|高光/.test(text))
+  && (productRelated || BROW_TOPIC.test(text) || /粉底|底妆|妆|遮瑕|肤质|皮|工具|刷|海绵|口红|气垫|睫毛|柔雾|哑光|水光|清透|轻薄|持妆|轮廓|立体感|修容|阴影|高光/.test(text))
 const isFact = (text) => /规格|色号|容量|净含量|多少克|多少毫升|包装|SKU|货号|价格|多少钱|成分|产地|经营主体|经营公司|哪家公司|公司主体|官方旗舰店|店铺名称|店铺身份|核验日期|核验时间|什么时候核验|哪天核验|功效|哪里买|官网|保质期|能用多久|可以用多久|大概用多久|用多长时间|便携|方便携带|补妆方便|适合.*(?:吗|么|[？?])/i.test(text)
   || /正装|替换芯|替换装|补充装|套装/.test(text) && /吗|还是|是否|含不含|有没有|[？?]/.test(text)
 const isClaimLiteracyQuestion = (text) => /(?:成分|功效|抗氧化).{0,16}(?:宣传|宣称|文案|指什么|指啥|是什么意思|到底指)|(?:阅读|看|判断|理解).{0,20}(?:成分|功效).{0,12}(?:宣传|宣称|文案)|(?:区分|分清).{0,12}(?:成分|功效|宣传|证据|体验)/.test(text)
@@ -33,8 +34,8 @@ const isTimely = (text, intent = '') => /(?:今天|今日|明天|明日|现在|�
   || /(?:最近|近期).{0,12}(?:政策|规定|退票|航班|签证|费率|法规|公告)/.test(text)
   || intent === 'product_fact' && /(?:价格|售价|促销|成分|配方|口碑|市场信息|上市信息)/.test(text)
 const isWeatherText = (text) => new RegExp(weatherTerms).test(String(text || '')) || isColloquialDryWeather(text)
-const hasMakeupTopic = (text) => /美妆|彩妆|化妆|护肤|肤质|皮肤|妆|上脸|底妆|粉底|气垫|散粉|遮瑕|修容|轮廓|立体感|眉毛|眉笔|眉粉|眼线|眼影|睫毛|腮红|口红|唇膏|补妆|晕妆|卡粉|化妆品|护肤品|刷具|化妆刷|海绵|粉扑/.test(String(text || ''))
-const hasBeautyScope = (text) => /美妆|彩妆|化妆|护肤|肤质|皮肤|妆容|妆面|妆前|妆后|上脸|底妆|粉底|气垫|散粉|遮瑕|素颜霜|修容|轮廓|立体感|阴影|高光|眉毛|眉妆|眉笔|眉粉|眼线|眼妆|眼影|睫毛|腮红|唇妆|口红|唇膏|补妆|晕妆|卡粉|化妆品|护肤品|产品|商品|品牌|价格|多少钱|成分|色号|色调|刷具|化妆刷|海绵|粉扑|天气|气温|温度|下雨|降雨|下雪|风大|风小|湿度|干不干|很干|潮不潮|闷不闷|热不热|冷不冷|多少度|几度|视黄醇|烟酰胺/.test(String(text || ''))
+const hasMakeupTopic = (text) => BROW_TOPIC.test(String(text || '')) || /美妆|彩妆|化妆|护肤|肤质|皮肤|妆|上脸|底妆|粉底|气垫|散粉|遮瑕|修容|轮廓|立体感|眉毛|眉笔|眉粉|眼线|眼影|睫毛|腮红|口红|唇膏|补妆|晕妆|卡粉|化妆品|护肤品|刷具|化妆刷|海绵|粉扑/.test(String(text || ''))
+const hasBeautyScope = (text) => BROW_TOPIC.test(String(text || '')) || isPurchaseLinkRequest(text) || /美妆|彩妆|化妆|护肤|肤质|皮肤|妆容|妆面|妆前|妆后|上脸|底妆|粉底|气垫|散粉|遮瑕|素颜霜|修容|轮廓|立体感|阴影|高光|眉毛|眉妆|眉笔|眉粉|眼线|眼妆|眼影|睫毛|腮红|唇妆|口红|唇膏|补妆|晕妆|卡粉|化妆品|护肤品|产品|商品|品牌|价格|多少钱|成分|色号|色调|刷具|化妆刷|海绵|粉扑|天气|气温|温度|下雨|降雨|下雪|风大|风小|湿度|干不干|很干|潮不潮|闷不闷|热不热|冷不冷|多少度|几度|视黄醇|烟酰胺/.test(String(text || ''))
 const isMakeupProgressionFollowup = (text) => /^(?:(?:然后|接下来|接着|下一步)?(?:可以|还能|还可以)?(?:该|要)?(?:画|化|做|试|加|补)什么(?:了|呢)?|(?:然后|接下来|接着|下一步)(?:呢|可以呢)?)[。！!？?\s]*$/u.test(String(text || '').trim())
 const isContextualFollowup = (text) => /^(?:(?:然后|接下来|接着|下一步)?(?:可以|还能|还可以)?(?:该|要)?(?:画|化|做|试|加|补)什么(?:了|呢)?|(?:然后|接下来|接着)(?:呢|可以呢)?|再展开说说|再说说(?:适合我的)?建议|帮我看看那个情况|先按原问题直接回答|继续(?:说|讲|展开|教程)?|然后呢|还有呢|(?:请)?把步骤说清楚(?:一点)?|(?:能不能|可以|请|麻烦)?(?:讲|说|解释)(?:得|的)?(?:再)?(?:详细|具体)(?:一点|点|些)?(?:吗|呢)?|(?:然后|接下来|接着)?(?:继续|接着|再)(?:给我|为我)?(?:讲|说|教|提供)?(?:一个|一下|一份)?(?:教程|步骤|详细教程)|(?:再|更)?(?:详细|具体)(?:一点|点|些)?(?:说|讲|解释)?|(?:换个|换一种|再给我一种|还有别的)(?:化妆)?风格)[。！!？?\s]*$/u.test(String(text || '').trim())
 const isWeatherMakeupRequest = (text) => {
@@ -90,6 +91,7 @@ function intentRouter(query, products = [], messages = [], knowledgeOptions = {}
   // Explain how to interpret claims without implying that a named product
   // contains a particular ingredient or has a proven effect.
   if (isClaimLiteracyQuestion(text)) return 'beauty_knowledge'
+  if (isPurchaseLinkRequest(text) && !/怎么用|教程|手法|技巧/.test(text)) return isExternalObject(text) && !context ? 'off_topic' : 'product_fact'
   if (requestsWebSearch(text) && !specified && !reference && !context) return 'external_research'
   // A timely product topic without a concrete catalog item still needs current
   // web evidence. Do not stop at a product-fact clarification just because the

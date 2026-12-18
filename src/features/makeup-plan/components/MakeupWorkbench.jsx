@@ -10,7 +10,7 @@ export default function MakeupWorkbench({ form, status, error, update, togglePri
   const summary = [
     form.skinType !== 'unknown' ? form.skinType : '肤质待定',
     form.scene,
-    form.budgetTotal ? `¥${form.budgetTotal} 内` : '不限预算',
+    form.budgetTotal ? `整套 ¥${form.budgetTotal} 内` : '不限预算',
   ].join(' · ')
 
   return (

@@ -190,6 +190,7 @@ export function planPayloadFromConversation(text, profile) {
 
   return toPlanPayload({
     ...form,
+    budgetTotal: extractRequestConditions(text).budget ?? form.budgetTotal,
     scene: profile.scene || SCENE_OPTIONS.find((item) => text.includes(item)) || form.scene,
     style,
     wearHours: wearMatch ? Math.min(24, Math.max(1, Number(wearMatch[1]))) : form.wearHours,
@@ -206,7 +207,7 @@ export function formatPlanReply(plan) {
     : '这版方案已经整理好，里面的产品都能对应到现有记录。'
 
   return {
-    text: `${plan.title}\n\n${plan.summary}\n\n${steps.join('\n\n')}\n\n${modeNote}`,
+    text: `${plan.title}\n\n${plan.summary}\n\n${steps.join('\n\n')}\n\n${[...(plan.limitations || []), modeNote].join('\n')}`,
     productIds: [...new Set(plan.recommendedProductIds)].slice(0, 3),
     sources: [],
     sourceMode: plan.sourceMode,
@@ -239,7 +240,6 @@ export function toPlainAssistantText(value) {
 
 export function localMakeupReply(text, profile) {
   const waterGlow = /水光|亮泽|清透|韩女/.test(text)
-  const baseProducts = recommendProducts({ ...profile, category: '粉底液' }, '底妆').slice(0, 2)
   const finish = waterGlow ? '清透水光' : (profile.finish || '自然')
   return {
     text: `${finish}妆容可以先按这 7 步完成：
@@ -252,8 +252,8 @@ export function localMakeupReply(text, profile) {
 6. 腮红：选择低饱和裸粉或杏桃方向，从颧骨高点向外少量晕开。
 7. 唇妆：先薄涂裸粉、豆沙或柔和珊瑚色，再按整体冷暖调整。
 
-这是本地基础方案，没有使用照片分析或联网资料。光泽会受灯光、肤质和用量影响；如有刺痛、红肿或不适，请停止使用。补充肤质、预算和场景后，可以生成更贴合的方案。`,
-    products: baseProducts,
+这是本地基础方案，没有使用照片分析或联网资料。离线状态无法完成整套商品与预算校验，暂不推荐商品，七步手法保留。光泽会受灯光、肤质和用量影响；如有刺痛、红肿或不适，请停止使用。补充肤质、预算和场景后，可以生成更贴合的方案。`,
+    products: [],
   }
 }
 
