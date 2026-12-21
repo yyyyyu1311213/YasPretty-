@@ -104,6 +104,7 @@ function checkIntegrity(data, { previous, productIds } = {}) {
     const doc = docs.get(claim.documentId)
     if (!doc || doc.version !== claim.version || claim.chunkIds.some(id => chunks.get(id)?.documentId !== claim.documentId ||
       !chunks.get(id)?.claimIds.includes(claim.id))) error('invalid_claim_context', claim)
+    if (claim.statement !== claim.chunkIds.map(id => chunks.get(id)?.content).join('')) error('claim_text_mismatch', claim)
     if (claim.evidenceIds.some(id => !evidence.get(id)?.supportedClaimIds.includes(claim.id))) error('missing_claim_evidence', claim)
     if (claim.reviewStatus === 'reviewed' && !claim.evidenceIds.some(id => evidence.get(id)?.verificationStatus === 'verified'))
       error('unsupported_claim', claim)
@@ -118,6 +119,8 @@ function checkIntegrity(data, { previous, productIds } = {}) {
     if (e.verificationStatus === 'verified' && site?.verificationStatus !== 'verified') error('unverified_source', e)
     if (e.chunkIds.some(id => chunks.get(id)?.documentId !== e.documentId || !chunks.get(id)?.evidenceIds.includes(e.id)))
       error('invalid_chunk_support', e)
+    if (e.id.startsWith('support:') && (e.id !== 'support:' + e.chunkIds[0] + ':' + e.sourceId
+      || e.chunkIds.length !== 1 || e.verificationStatus !== 'verified')) error('invalid_pinned_support', e)
     if (e.supportLevel === 'claim') {
       const linked = new Set(e.supportedClaimIds.flatMap(id => claims.get(id)?.chunkIds ?? []))
       if (linked.size !== e.chunkIds.length || [...linked].some(id => !e.chunkIds.includes(id)))

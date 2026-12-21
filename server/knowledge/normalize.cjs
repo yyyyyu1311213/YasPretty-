@@ -68,7 +68,9 @@ function normalizeSource(site) {
     publishedAt: site.publishedAt ?? null, scope: site.scope, supportedTopics: site.supportedTopics ?? [],
     verificationStatus: site.verificationStatus ?? 'pending', authorizationStatus: site.authorizationStatus ?? 'pending',
     usageLimitations: site.usageLimitations ?? [site.scope], lifecycleStatus: site.lifecycleStatus ?? (accessedAt ? 'available' : 'pending'),
-    version: site.version ?? digest([site.title, site.url, site.publisher, accessedAt, site.scope]), locator: site.locator ?? null }
+    version: site.version ?? digest([site.title, site.url, site.publisher, accessedAt, site.scope,
+      ...(site.sourceReviewedAt ? [site.sourceType ?? sourceType(site.id), site.sourceReviewedAt, site.publishedAt, site.author] : [])]),
+    locator: site.locator ?? null }
 }
 function registrations(doc, sources) {
   return doc.referenceIds.map(sourceId => {
@@ -84,6 +86,7 @@ function registrations(doc, sources) {
 // Only these units describe observations. Other prose in the same papers' entries
 // includes editorial advice, which must not inherit a research classification.
 const observations = {
+  'eye-contrast': [0],
   'mens-skin-variation': [2], 'mens-makeup-evidence': [0, 2], 'face-proportions-boundary': [0],
   'selfie-perspective-boundary': [0], 'contour-contrast-visual-perception': [0],
   'eyebrow-eye-face-perception': [0, 2], 'eyebrow-social-impression-boundary': [0],

@@ -4530,3 +4530,33 @@ npm run knowledge:benchmark 热构建 30 次中位数 37.151 ms。过期、撤�
 15:38～15:39 隔离复验中，三项知识检查通过，定向 506/506。默认 npm test 为 2177/2178，AI-R03 第 19 行耗时 5086 ms，超过原 5000 ms 限制。npm test -- --maxWorkers=4 为 2178/2178。评测 250/250 执行，188/250 符合全部适用断言，剔除耗时后与验收前逐行一致。npm run build 通过，保留大包警告。浏览器正确性 24/24，审计执行 18 项、符合 8 项。未重跑历史 R111-12 套件，原失败记录保留。
 
 本阶段无新增核验，继承上一条结论。
+
+## 2026-12-21 18:14 北京时间 · R.111 小Y RAG 专项阶段 3 · current / 待人工验收
+
+本地 dev 于 17:17:36 和 18:14:38 执行 git fetch origin dev 后核对，HEAD 与 origin/dev 均为阶段 2 归档 `a12671989bf4b3665175402650edf2bb11904893`。这也是已确认的回退基线。arch-stage-14 仍指向 f657805，既有 ARCH 标签远端与本地 30 行记录相同。初始工作树干净，本次仅本地修改，暂存区空。无新 SHA、tag、发布或阶段 4。人工验收后按具体授权归档，公共回退需先核依赖并按新到旧 revert，不能把未提交文件当作 Git 回退点。
+
+### 交付与取证
+
+R111-06、10、12、13 的知识部分，优先 T005、T006、T008、T009、T028、T031。主站“小Y智能选妆”可直接询问眼线、眼影、唇颊、补妆、假睫毛和卫生手法。工作台干皮定妆可读新条目。沿用现有 /api/assistant 与方案消费，未改 API 契约。原 35 篇保留，新增 89 篇。124 篇形成 660 个片段，6 大类 23 子主题。104 个登记来源中本轮实际核对 80 页，含 59 个新增和 21 个复访。旧 24 个仍待核，含 9 个受阻。新增商业教程 54、机构 4、技术手册 1。221 条文档登记、16 条片段支持、91 条断言支持，386 条断言中 295 条待核，旧 119 条中 2 条直接、13 条部分。无独立人工语义确认。详见[目录](xiaoy-rag-stage-3-knowledge.md)、[原始链接和访问限制](xiaoy-rag-stage-3-sources.md)、[逐条证据](xiaoy-rag-stage-3-evidence.md)、[问题对照](xiaoy-rag-knowledge-coverage.md)及[验证与 43 组人工清单](xiaoy-rag-stage-3-validation.md)。
+
+- 新增 `server/knowledge/catalog.cjs`、`server/knowledge/entries/{index,base,eyes,detail,repair,looks}.cjs`、`server/knowledge/references/{reviewed.cjs,support.cjs,support.json}`，合并内容、复访与固定绑定。
+- 修改 `server/knowledge/{normalize,integrity,knowledge-index,knowledge-query,knowledge-topics,beauty-knowledge,plan-knowledge}.cjs` 和 `scripts/knowledge-index.mjs`，校验版本及正文、隔离失效支持、增加词组与排除、复用静态词表，保留预算及权重。
+- 修改 `server/services/assistant-service.cjs`、`server/services/assistant/{intent-router,questions,knowledge-answer,compound-answer}.cjs`，处理眼唇风险、品类与工具教学、拒绝推荐、步骤顺序和未处理项。
+- 修改 `server/knowledge/{knowledge-index,knowledge-retrieval}.test.js`，新增 `server/knowledge/stage3.test.js`、`scripts/xiaoy-rag-stage3.mjs`、`tests/{baseline,browser}/xiaoy-rag-stage3.mjs`。旧架构测试保留原数据输入，口红缺口改用磁性眼影并新增原题双命中检查。阶段 1 样本与冻结结果未改。
+- 同步 README.md、docs/frontend-architecture-migration-plan.md、docs/xiaoy-rag-implementation-plan.md、docs/xiaoy-rag-knowledge-coverage.md、docs/stage-delivery-test-report.md、docs/product-data-accuracy-audit.md。新增 `docs/xiaoy-rag-stage-3-{knowledge,sources,evidence,validation}.md`。AGENTS.md 和 FINAL-PROMPT.md 的长期边界未变。
+
+### 验证与限制
+
+隔离后 npm run knowledge:validate、knowledge:build、knowledge:audit、knowledge:benchmark 均通过。双构建一致，0 错误，16 既有警告，热构建 p50 / p95 为 115.556 / 129.742 ms。node scripts/xiaoy-rag-evaluate.mjs 191/250，原目标前一、前三、前六为 68、77、77 / 89。node scripts/xiaoy-rag-stage3.mjs 198/202，三条肤质分流和一条追问不符合。定向初轮 1108/1119，修正后最终 1140/1140。npm test 默认 2198/2199，AI-R03 第 19 行仍有 5 秒超时。npm test -- --maxWorkers=4 为 2199/2199，AI-R03 单跑含历史副本 28/28。npm run build 通过，有既有大包提示。git diff --check 通过。node tests/browser/ 下 xiaoy-rag-stage3.mjs 为 32/32，assistant-correctness.mjs 为 24/24，xiaoy-rag-audit.mjs 为 6/18，含两项旧口红缺口预期失配和两端各五项原问题。
+
+无 Key 保留本地教程，模型乱序或异常沿用受控内容。缺资料可局部回答或明确不可用。合成测试未调用真实模型或付费服务，未使用真实私有数据。未改照片处理、商品、模型、评分权重或前端。公开阅读不代表再利用许可，104 条授权均 pending。旧 HTTP 来源、14 篇历史独立安全字段为空、商业来源集中、默认并发超时、旧商品公开状态、持妆空值、主体残留、试色误分流、天气否定及无关工具触发风险保留。未验证真实模型、外站持续可用性、真机或上线性能。代码与本次说明均按待验收记录，未制作或更新视频和赛事材料，不作为发布证明。
+
+**本阶段无新增商品事实、价格、图片及授权核验，继承上一条结论。新增一般美妆知识来源及证据记录详见阶段 3 专项台账。**
+
+### 2026-12-21 20:21 北京时间 · 阶段 3 人工验收与 GitHub 上传授权
+
+项目负责人明确回复“人工验收通过，上传到github上去”。R.111 阶段 3 据此从 `current / 待人工验收` 转为 **done / 人工验收通过**，并授权将本阶段 39 个路径在 `dev` 正常提交和推送。此前失败记录、自动评测局限、295 条待复核断言、全部来源授权 `pending` 和默认并行测试超时均继续保留。人工验收不等于独立专业语义审核，也不改变商品事实或图片授权状态。
+
+20:21:55 重新执行 `git fetch origin dev` 后，本地 `dev`、HEAD 和 `origin/dev` 均为阶段 2 归档 `a12671989bf4b3665175402650edf2bb11904893`，暂存区为空，工作树为已验收的 21 个修改文件和 18 个新增文件。阶段 4～11 保持未实施、未获开发授权。本专项不创建 ARCH 阶段、标签或发布，不删除分支。实际提交与远端 SHA 由推送回执回填。
+
+20:23 上传前复验中，`knowledge:validate` 退出 0，阶段 3 专项评测保持 198/202，`npm test -- --maxWorkers=4` 为 136 文件、2199/2199，`npm run build` 通过并保留既有大包提示。复验使用隔离配置，没有调用真实模型或外部付费服务。

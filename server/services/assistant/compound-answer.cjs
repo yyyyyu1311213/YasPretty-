@@ -48,7 +48,7 @@ function combineAnswers(results, deferred = []) {
     const question = deferred.join('；')
     coverage.push({ question, intent: 'clarification', status: 'unavailable', knowledgeIds: [], productIds: [], missing: ['一次最多处理6个问题，剩下的请分开问。'],
       answerMode: 'clarification', usedWebSearch: false, retrievalStatus: 'not_requested', sourceCount: 0, sources: [] })
-    sections.push(`剩下这部分我还没来得及处理，方便分开问我吗？${question}` )
+    sections.push(`还有这些问题未处理，请分开提问。${question}` )
   }
   const incomplete = coverage.filter((item) => item.status !== 'answered')
   if (incomplete.length) {

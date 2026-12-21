@@ -1,3 +1,4 @@
+const { vocabulary } = require('./entries/index.cjs')
 const { knowledgeStore } = require('./knowledge-index.cjs')
 const { schemaVersion } = require('./contracts.cjs')
 const { topicsForIntent, normalizeKnowledgeText, matchesQuestion } = require('./knowledge-topics.cjs')
@@ -15,15 +16,20 @@ function lexicalIndex(snapshot) {
   const documents = new Map(entries.map((entry) => [entry.id, grams([entry.title, ...entry.keywords].join(' '))]))
   const frequency = new Map()
   for (const tokens of documents.values()) for (const token of tokens) frequency.set(token, (frequency.get(token) || 0) + 1)
-  cached = { snapshot, entries, documents, frequency }
+  const labels = new Map(entries.map(entry => [entry.id, {
+    title: normalizeKnowledgeText(entry.title),
+    keywords: entry.keywords.map(normalizeKnowledgeText).filter(word => word.length >= 4),
+  }]))
+  cached = { snapshot, entries, documents, frequency, labels }
   return cached
 }
 lexicalIndex(knowledgeStore.read())
 
-function lexicalScore(entry, query, intent, { entries, documents, frequency }) {
+function lexicalScore(entry, query, intent, { entries, documents, frequency, labels }) {
   const text = normalizeKnowledgeText(query)
-  const exact = entry.keywords.filter((word) => normalizeKnowledgeText(word).length >= 4 && text.includes(normalizeKnowledgeText(word))).length
-  const title = text.includes(normalizeKnowledgeText(entry.title))
+  const label = labels.get(entry.id)
+  const exact = label.keywords.filter(word => text.includes(word)).length
+  const title = text.includes(label.title)
   const alias = matchingAliases(entry.id, String(query).normalize('NFKC').toLowerCase()).length
   // Topic affinity and two-character overlap alone cannot create a hit.
   if (!exact && !title && !alias && !matchesQuestion(entry.id, query)) return 0
@@ -157,6 +163,7 @@ function localKnowledgeAnswer(selected, techniqueSeparator = '') {
       ? [...new Set([...entry.techniques, ...entry.limitations, ...entry.safetyBoundaries])]
       : [...new Set([...entry.safetyBoundaries, ...entry.techniques, ...entry.limitations])]
     const introduction = entry.opening || entry.conditions.join('')
+    if (vocabulary.has(entry.id)) return [introduction, ...ordered].join('\n')
     return `${introduction}${ordered.join(techniqueSeparator)}`
   }).join('\n\n')
 }

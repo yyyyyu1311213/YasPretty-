@@ -1,6 +1,10 @@
 # YasPretty 小Y
 
-**2026-12-21 小Y RAG 专项阶段 2（R.111）已通过人工验收。** 本阶段以 dev 上的 `91eb551` 为基线，阶段 3 尚未启动。小Y问答和妆容工作台从同一只读内存索引取知识与有效来源，商品事实按版本和 SKU 关联证据。现有 35 篇知识拆出 215 个片段，73 条文档来源登记均未提升为逐句支持。对“其他 SKU”未给编号的已测问法不再返回默认链接。商品公开状态、空持妆时长展示、误用工具和主体隔离仍需处理。
+**2026-12-21 小Y RAG 专项阶段 3（R.111）已人工验收通过，正在归档到 `dev`。** 项目负责人明确授权将本阶段上传到 GitHub。主站进入“小Y智能选妆”可试“眼线怎么画”“补妆怎么做”“假睫毛怎么卸”。无 Key 时可读本地教程。工作台干皮定妆可读分区建议。现有 124 篇知识、660 个片段、104 个来源。386 条断言中 91 条完成限定范围的原文对照，295 条待核。商业教学占比较高，页面显示来源不能证明每句话。未改商品事实、图片、推荐权重或隐私流程。阶段 4～11 未实施。
+
+新增正文在 `server/knowledge/entries/`，来源及审核绑定在 `server/knowledge/references/`，由 `catalog.cjs` 并入同一索引。详见[目录](docs/xiaoy-rag-stage-3-knowledge.md)、[来源](docs/xiaoy-rag-stage-3-sources.md)、[证据](docs/xiaoy-rag-stage-3-evidence.md)和[测试与页面验收](docs/xiaoy-rag-stage-3-validation.md)。部分问题会先询问肤质，主体切换及天气否定仍有已知风险。
+
+**阶段 2 的历史验收记录。** 2026-12-21 以 dev 上的 `91eb551` 为基线，已通过人工验收并归档至 `a126719`。小Y问答和妆容工作台从同一只读内存索引取知识与有效来源，商品事实按版本和 SKU 关联证据。当时 35 篇知识拆出 215 个片段，73 条文档来源登记均未提升为逐句支持。对“其他 SKU”未给编号的已测问法不再返回默认链接。商品公开状态、空持妆时长展示、误用工具和主体隔离仍需处理。
 
 在仓库根目录用 `npm run knowledge:validate` 查完整性，`npm run knowledge:build` 双构建比对，`npm run knowledge:audit` 查逐篇映射，`npm run knowledge:benchmark` 测本机开销。都不写回资料。改受控文件后须重启各服务进程。详见[专项进度](docs/xiaoy-rag-implementation-plan.md)、[架构](docs/xiaoy-rag-stage-2-architecture.md)、[迁移与回退](docs/xiaoy-rag-stage-2-migration.md)、[隔离复跑与人工验收](docs/xiaoy-rag-stage-2-validation.md)。
 

@@ -98,10 +98,10 @@ function isMakeupApplicationOrRecommendation(query, intent) {
   // A separate brush/sponge selection question can still be answered as
   // general beauty knowledge; it does not ask to apply product to the injured
   // area. Keep the injury guard for base, color cosmetics, and recommendations.
-  if (intent === 'beauty_knowledge' && /(?:刷具|化妆刷|海绵|粉扑)/.test(String(query || ''))
+  if (intent === 'beauty_knowledge' && !/眼线|眼影|口红|补妆|底妆|睫毛|定妆|腮红|遮瑕|粉底/.test(query) && /(?:刷具|化妆刷|海绵|粉扑)/.test(String(query || ''))
     && /(?:怎么|如何|怎样|选择|挑选|选)/.test(String(query || ''))) return false
   if (intent === 'makeup_plan' || intent === 'catalog_recommendation') return true
-  return /上妆|化妆|底妆|粉底|气垫|遮瑕|修容|腮红|唇妆|眼妆|眉妆|睫毛膏|推荐|帮(?:我)?(?:选|挑)|哪款|怎么选|想(?:买|选)/.test(String(query || ''))
+  return /上妆|化妆|底妆|粉底|气垫|遮瑕|修容|腮红|唇妆|眼妆|眉妆|睫毛|眼影|眼线|口红|唇釉|定妆|补妆|高光|推荐|帮(?:我)?(?:选|挑)|哪款|怎么选|想(?:买|选)/.test(String(query || ''))
 }
 
 // 美妆或产品诉求优先于天气查询：避免“天气下会不会脱妆”这类问题被天气分支劫持。
@@ -663,6 +663,8 @@ function createAssistantService({ zhipuProvider: provider, weatherProvider: prov
           ? '我理解你可能是想先把破损处遮一遮，但先别勉强自己，也谢谢你先确认能不能上妆。先停止使用让你不适的产品，并咨询合格专业人员。脸上有破损时，我不能帮你挑粉底或建议用彩妆覆盖；请暂停在破损处使用彩妆，等皮肤恢复后再考虑上妆，暂不提供继续上妆或产品推荐。若破损明显、持续不适或情况加重，请尽快咨询合格专业人员。'
           : /诊断|治疗|治愈|治好|用什么药|用药|药膏|药物|过敏/.test(query)
             ? '我不能提供药物或“三天治好”的治疗方案。痘痘等皮肤问题的成因和严重程度需要合格专业人员评估；彩妆只能暂时修饰，不能治疗。若有红肿、刺痛、破损或明显不适，请停止使用相关产品并咨询专业人员。'
+          : hasEyeExposure(query) && !/进眼|进入|入眼|眼里|眼内/.test(query)
+            ? '请停止使用相关眼妆和工具，暂停上妆，及时咨询眼科专业人员。'
           : hasEyeExposure(query)
             ? '眼妆产品进入眼睛后请先停止化妆，不要继续叠加；如果有持续刺激、疼痛、视物异常或不适加重，请及时咨询合格专业人员。'
           : hasAppearanceInference(query)
@@ -809,6 +811,7 @@ function createAssistantService({ zhipuProvider: provider, weatherProvider: prov
       }
       if (retrieval && (intent === 'beauty_knowledge' || retrieval.status !== 'no_match')) {
         const isSpecificKnowledgeRequest = /第一步|先想清楚|后面还要|做哪些事|怎么理解|原理|步骤/.test(query)
+          || retrieval.entries.some(entry => entry.topics.includes('整体设计') || entry.topics.includes('带妆调整'))
         if ((isBeginnerRequest(query) || goalFromText(query) === 'goal-daily') && !isSpecificKnowledgeRequest) {
           const result = scope.sync('lesson', definitions.lesson, {}, () => beginnerAnswer(beginnerNext({ initialQuery: query, direct: true }), parameters.recommendation))
           return reply(result.answer, result.answerMode, result.sources, false, null, result)
@@ -1069,6 +1072,12 @@ function createAssistantService({ zhipuProvider: provider, weatherProvider: prov
       // An explicit makeup-plan request is a new topic even when the previous
       // turn was a skin or route question. Let the normal router answer it.
       const currentIntent = intentRouter(input.query, products, input.messages || [], { taskState: input.taskState })
+      // Specific technique questions do not require a skin profile. Preserve active guided flows.
+      if (!hasPendingQuestion && currentIntent === 'beauty_knowledge'
+        && /遮瑕工具|遮瑕刷|点遮瑕|补妆|唇釉.*卸|口红.*边缘|妆前|上妆|眼影|眼线/.test(input.query)
+        && !/推荐|购买|预算|怎么选粉底|哪款|判断肤质|什么肤质/.test(input.query)) {
+        return runOne(requestInput, { skipSkinGuidance: true, suppressProducts: decomposition.suppressProducts })
+      }
       if (!hasSkinDiscomfort(input.query) && !topicSwitch
         && !['unsupported_sensitive', 'makeup_plan', 'product_fact', 'product_comparison', 'external_research'].includes(currentIntent)) {
         const hasPendingGuidance = input.messages.at(-1)?.question?.flowId === 'xiaoy-guided-intake-v1'

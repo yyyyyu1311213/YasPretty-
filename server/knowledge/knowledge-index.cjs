@@ -13,11 +13,17 @@ function linkReviews(doc, chunks, claims, review, data, issues) {
     issues.push({ level: 'ERROR', code: 'stale_review', id: doc.id })
     return
   }
+  const originalHashes = new Map(chunks.map(c => [c.id, c.contentHash]))
   for (const item of review.evidence) {
     const parsed = schemas.evidence.safeParse(item)
     if (!parsed.success || item.documentId !== doc.id || !['claim', 'chunk'].includes(item.supportLevel)
       || item.evidenceType === 'web' || item.id.startsWith('ref:')) {
       issues.push({ level: 'ERROR', code: 'invalid_review', id: doc.id })
+      continue
+    }
+    if ((review.chunkHashes || item.id.startsWith('support:')) &&
+      item.chunkIds.some(id => !originalHashes.has(id) || review.chunkHashes?.[id] !== originalHashes.get(id))) {
+      issues.push({ level: 'ERROR', code: 'stale_chunk_review', id: doc.id })
       continue
     }
     data.evidence.push(item)
@@ -94,6 +100,11 @@ function project(data, entries, sites, issues, now) {
   const lostSupport = new Set(data.claims.filter(claim => claim.reviewStatus === 'reviewed' &&
     !valid.some(e => e.verificationStatus === 'verified' && e.supportedClaimIds.includes(claim.id)
       && active.has('ref:' + claim.documentId + ':' + e.sourceId))).map(claim => claim.documentId))
+  for (const e of data.evidence) {
+    if (e.supportLevel === 'chunk' && e.verificationStatus === 'verified'
+      && (!active.has(e.id) || !active.has('ref:' + e.documentId + ':' + e.sourceId))) lostSupport.add(e.documentId)
+    if (e.verificationStatus === 'conflict' || e.lifecycleStatus === 'conflict') lostSupport.add(e.documentId)
+  }
   for (const doc of data.documents) {
     if (!allowed(doc) || lostSupport.has(doc.id) || !parts.get(doc.id).every(allowed)) continue
     const referenceIds = doc.referenceIds.filter(id => active.has('ref:' + doc.id + ':' + id))
@@ -120,8 +131,8 @@ function project(data, entries, sites, issues, now) {
 
 function buildKnowledgeIndex(options = {}) {
   const start = performance.now()
-  const entries = structuredClone(options.entries ?? require('./beauty-entries.cjs'))
-  const sites = structuredClone(options.sites ?? require('./reference-sites.cjs').referenceSites)
+  const entries = structuredClone(options.entries ?? require('./catalog.cjs').reviewedEntries)
+  const sites = structuredClone(options.sites ?? require('./catalog.cjs').sites)
   const issues = [], metrics = {}
   if (!entries.length || !sites.length) issues.push({ level: 'ERROR', code: 'empty_input', id: 'index' })
   const data = assemble(entries, sites, issues, metrics)

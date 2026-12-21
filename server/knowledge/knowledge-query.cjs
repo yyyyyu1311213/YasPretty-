@@ -1,4 +1,5 @@
-const { normalizeKnowledgeText } = require('./knowledge-topics.cjs')
+const { normalizeKnowledgeText, matchesQuestion } = require('./knowledge-topics.cjs')
+const { vocabulary } = require('./entries/index.cjs')
 const { BROW_TOPIC } = require('./brow-topic.cjs')
 
 // These are retrieval subjects, deliberately separate from intent and product filters.
@@ -9,6 +10,13 @@ const subjects = Object.freeze({
   concealer: /遮瑕|痘印/,
   contour: /修容|鼻影|高光|阴影|轮廓|五官立体|面部明暗/,
   eyes: /眼线|眼影|睫毛/,
+  liner: /眼线|眼尾/,
+  shadow: /眼影|眼妆/,
+  lashes: /睫毛/,
+  touch: /补妆|补色/,
+  prep: /妆前|保湿|防晒/,
+  setting: /定妆|粉饼/,
+  removal: /卸妆|卸掉/,
   eyeShape: /眼型|杏仁眼|偏圆眼型|细长眼型|上扬眼型/,
   eyeSpacing: /眼距|内眼角间距|偏窄眼距|偏宽眼距/,
   noseWidth: /鼻翼|鼻翼宽度|鼻翼宽窄/,
@@ -34,7 +42,8 @@ const entrySubjects = Object.freeze({
   'face-lip-shape-makeup': ['lips'], 'face-shape-makeup-layout': ['faceShape', 'contour', 'cheeks'],
 })
 function subjectsIn(text) {
-  return Object.entries(subjects).filter(([, pattern]) => pattern.test(normalizeKnowledgeText(text))).map(([id]) => id)
+  const normalized = normalizeKnowledgeText(text)
+  return Object.entries(subjects).filter(([, pattern]) => pattern.test(normalized)).map(([id]) => id)
 }
 function isDiscussionExclusion(text) {
   return /(?:不要|别|不想|不用|不必|不需要|先不)(?:再)?(?:讲|说|聊|介绍|讨论|解释)|(?:先)?别说了|不讨论/.test(text)
@@ -54,6 +63,7 @@ function analyzeKnowledgeQuery(query, { taskState } = {}) {
   const clauses = original.replace(/(?:但是|但|不过)(?=我|想|只|还是|为什么|怎么)/g, '，')
     .replace(/(?=只问|只想(?:问|知道|学)|我只想)/g, '，')
     .split(/[，,；;。！？!?\n]+/).flatMap((clause) => isDiscussionExclusion(clause) || isOperationExclusion(clause)
+      || /遮瑕.{0,6}(?:底妆|粉底).{0,6}(?:顺序|先后)|(?:底妆|粉底).{0,6}遮瑕.{0,6}(?:顺序|先后)/.test(clause)
       ? [clause] // Keep the scope of “不要讲眉毛和修容” intact.
       : clause.replace(/(?:以及|还有|另外|同时|并且|和)(?=(?:怎么|如何|为什么|眉毛|修容|色号|粉底|底妆|眼线|眼影|化妆刷|口红|唇妆|腮红))/g, '；').split('；'))
     .map((text) => text.trim()).filter(Boolean)
@@ -62,16 +72,30 @@ function analyzeKnowledgeQuery(query, { taskState } = {}) {
   for (const text of clauses) {
     const topics = subjectsIn(text)
     if (topics.length) recentSubjectText = text
+    if (/(?:步骤|方案).*(?:去掉|删掉|取消)|(?:去掉|删掉|取消).*(?:步骤|眼影|眼线)/.test(text)) {
+      topics.forEach(id => rejectedOperations.add(id))
+      continue
+    }
     if (isDiscussionExclusion(text)) { topics.forEach((id) => excludedSubjects.add(id)); continue }
+    if (rejectedOperations.has('liner') && /眼妆|替代/.test(text) && !isOperationExclusion(text)) {
+      questions.push({ text, matchText: '无眼线眼妆 ' + text, subjects: ['shadow'], purpose: 'technique' })
+      continue
+    }
+    if (/不(?:想|愿|需要)?画眼线/.test(text) && /怎么画眼影|只画眼影|替代|还能画什么|(?:还能|怎么|如何|想化|想画).*眼妆/.test(text)) {
+      rejectedOperations.add('liner')
+      questions.push({ text, matchText: '无眼线眼妆 ' + text, subjects: ['shadow'], purpose: 'technique' })
+      continue
+    }
     if (isOperationExclusion(text)) {
-      topics.forEach((id) => rejectedOperations.add(id))
+      topics.filter(id => id !== 'eyes').forEach((id) => rejectedOperations.add(id))
       if (!/吗|呢|是否|能否|可不可以|能不能|为什么|原因/.test(text)) continue
     }
     // A later explicit WHY may discuss an operation the user does not want to perform.
     const inherited = !topics.length && /为什么|原因|怎么会/.test(text) && recentSubjectText
       ? subjectsIn(recentSubjectText) : []
-    const contextText = inherited.length ? `${recentSubjectText}；${text}` : text
-    questions.push({ text, matchText: contextText, subjects: topics.length ? topics : inherited, purpose: purposeOf(text) })
+    const unknownBond = /嫁接|粘牢|粘住|卸不掉|撕不下|(?:不清|不知|未知|不明).*胶|胶.*(?:不清|不知|未知|不明|什么)/.test(original)
+    const contextText = unknownBond && /假睫毛|睫毛胶/.test(text) ? '不明胶 ' + text : inherited.length ? `${recentSubjectText}；${text}` : text
+    questions.push({ text, matchText: /不会画眼线.*眼妆/.test(text) ? '无眼线眼妆 ' + text : contextText, subjects: topics.length ? topics : inherited, purpose: purposeOf(text) })
   }
   // Descriptive continuation of the same question stays one retrieval unit.
   const merged = []
@@ -107,7 +131,11 @@ function analyzeKnowledgeQuery(query, { taskState } = {}) {
 
 function permitsEntry(entry, question, analysis) {
   if (/油画|墙面|装修|蛋糕/.test(question.matchText)) return false
-  const topics = entrySubjects[entry.id] || []
+  const unit = vocabulary.get(entry.id)
+  if (unit && !matchesQuestion(entry.id, question.matchText)) return false
+  if (analysis.rejectedOperations.includes('liner') && entry.techniques.some(s => /眼线/.test(s))
+    && entry.id !== 'shadow-single' && entry.retrievalRole !== 'research') return false
+  const topics = unit?.subjects ?? entrySubjects[entry.id] ?? []
   if (topics.some((topic) => analysis.excludedSubjects.includes(topic))) return false
   const research = entry.retrievalRole === 'research' || entry.version === 'knowledge.research.v1'
   if (topics.some((topic) => analysis.rejectedOperations.includes(topic)) && !research) return false
@@ -116,9 +144,10 @@ function permitsEntry(entry, question, analysis) {
     && !/研究|资料|区别|都是|护理|厚|自拍|镜头|黄金比例|三庭五眼|脸型|眉眼/.test(question.matchText)) return false
   if (entry.id === 'oily-skin-base-and-setting' && /(?:不是|并非|不属于)油皮|我是干皮/.test(question.matchText)) return false
   if (entry.id === 'mens-natural-brows' && /生发|脱发|治疗|什么病|药|长出来|长回来|植眉|纹眉/.test(analysis.original)) return false
+  if (entry.id === 'face-nose-width-makeup' && /积粉|卡粉|补妆|脱妆|掉妆/.test(question.matchText)) return false
   if (entry.id === 'mens-subtle-contour' && question.subjects.includes('noseWidth')) return false
   // An explicit different subject cannot be supplied by coincidental short-character overlap.
-  if (topics.length && question.subjects.length && !topics.some((topic) => question.subjects.includes(topic))) return false
+  if (!unit && topics.length && question.subjects.length && !topics.some((topic) => question.subjects.includes(topic))) return false
   return true
 }
 module.exports = { analyzeKnowledgeQuery, permitsEntry, subjectsIn, isDiscussionExclusion }

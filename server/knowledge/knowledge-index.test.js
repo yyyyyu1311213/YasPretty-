@@ -14,7 +14,9 @@ const knowledge = require('./beauty-knowledge.cjs')
 const planKnowledge = require('./plan-knowledge.cjs')
 const beginner = require('../services/assistant/beginner-guidance.cjs')
 const appModule = require('../app.cjs')
-const { buildKnowledgeIndex: build, knowledgeStore } = builder
+const { buildKnowledgeIndex, knowledgeStore } = builder
+// Keep the exact 35/45/73 migration baseline and lifecycle fixtures isolated from later additions.
+const build = options => buildKnowledgeIndex({ entries, sites: refs.referenceSites, ...options })
 const first = build()
 const { data, repository: repo } = first
 const edit = (id, changes) => entries.map(e => e.id === id ? { ...e, ...changes } : e)
@@ -210,7 +212,7 @@ describe('lifecycle and production consumers', () => {
     expect(build({ previous: prior.data }).issues.some(i => i.code === 'illegal_reactivation')).toBe(true)
   })
   it('distinguishes match, inclusion, citation and support even for K022 and zero budget', () => {
-    for (const [query, options, status] of [['粉底怎么涂', {}, 'usable'], ['粉底怎么涂和口红怎么画', {}, 'partial'],
+    for (const [query, options, status] of [['粉底怎么涂', {}, 'usable'], ['粉底怎么涂；磁性眼影原理是什么', {}, 'partial'],
       ['粉底怎么涂', { maxChars: 0 }, 'budget_exceeded'], ['火车', {}, 'no_match'], ['粉底怎么涂', { maxChars: NaN }, 'failed']]) {
       const r = knowledge.searchKnowledge(query, 'beauty_knowledge', options)
       expect(contracts.retrieval.parse(r).status).toBe(status)

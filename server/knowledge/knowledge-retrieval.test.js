@@ -58,15 +58,15 @@ describe('phase 3 retrieval relevance and evidence boundaries (0069-D06/D07)', (
   })
 
   it('records missing subquestions and budget gaps independently and schedules coverage first', async () => {
-    const partial = knowledge.searchKnowledge('粉底怎么涂和口红怎么画', 'beauty_knowledge')
+    const partial = knowledge.searchKnowledge('粉底怎么涂；磁性眼影原理是什么', 'beauty_knowledge')
     expect(partial.status).toBe('partial')
     expect(partial.coverage.map((item) => item.status)).toEqual(['covered', 'no_match'])
     const budgeted = knowledge.searchKnowledge('眉毛怎么画自然和修容步骤', 'beauty_knowledge', { maxChars: 700 })
     expect(budgeted.status).toBe('partial')
     expect(budgeted.coverage.map((item) => item.status)).toEqual(['covered', 'budget_exceeded'])
-    const answer = await answers.answerKnowledge({ query: '粉底怎么涂和口红怎么画', provider: { configured: false } })
+    const answer = await answers.answerKnowledge({ query: '粉底怎么涂；磁性眼影原理是什么', provider: { configured: false } })
     expect(answer.status).toBe('partial')
-    expect(answer.missing.join('')).toContain('口红怎么画')
+    expect(answer.missing.join('')).toContain('磁性眼影原理是什么')
     expect(answer.answer).toContain('还有一部分信息我没法确认')
     expect(answer.knowledgeIds).toEqual(['foundation-application-basics'])
   })

@@ -1,3 +1,4 @@
+const { vocabulary } = require('../../knowledge/entries/index.cjs')
 const { z } = require('zod')
 const { searchKnowledge, knowledgeSources, knowledgeEvidence, localKnowledgeAnswer, formatKnowledgeContext, entryContext, isCurrentEntry } = require('../../knowledge/beauty-knowledge.cjs')
 const { guidedBeautyPrompt, humanVoicePrompt } = require('./guided-beauty-prompt.cjs')
@@ -84,6 +85,9 @@ async function answerKnowledge({ query, presentationQuery = query, intent, provi
         if (!entry || section.techniques.length !== entry.techniques.length
           || new Set(section.techniques).size !== entry.techniques.length
           || section.techniques.some((text) => !entry.techniques.includes(text))) throw new Error('Unsupported method')
+        // Keep the reviewed order for sequential instructions, even if the model swaps steps.
+        if (vocabulary.has(entry.id) &&
+          section.techniques.some((text, i) => text !== entry.techniques[i])) throw new Error('Changed step order')
         return { ...entry, techniques: section.techniques }
       })
       answerMode = 'model'

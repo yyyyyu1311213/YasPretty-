@@ -3,8 +3,8 @@ import { execFileSync } from 'node:child_process'
 import { cpus, release } from 'node:os'
 import { products } from '../src/data/products.js'
 import { productVerificationRecords } from '../src/data/product-verification.js'
-import entries from '../server/knowledge/beauty-entries.cjs'
-import sites from '../server/knowledge/reference-sites.cjs'
+import catalog from '../server/knowledge/catalog.cjs'
+const { documents: entries, sites: referenceSites } = catalog
 import builder from '../server/knowledge/knowledge-index.cjs'
 import schema from '../server/knowledge/product-facts-schema.cjs'
 import facts from '../server/knowledge/product-facts-index.cjs'
@@ -75,12 +75,13 @@ else {
   assert.deepEqual(comparable(manifest), comparable(again.manifest))
   assert.deepEqual(data, again.data)
   const migration = {
-    original: { entries: entries.length, sources: sites.referenceSites.length, references: entries.flatMap(e => e.referenceIds).length },
+    original: { entries: entries.length, sources: referenceSites.length, references: entries.flatMap(e => e.referenceIds).length },
     exactEntryRoundTrip: normalize.digest(entries) === normalize.digest(repository.knowledgeEntries),
-    exactSourceRoundTrip: normalize.digest(sites.referenceSites) === normalize.digest(repository.referenceSites),
+    exactSourceRoundTrip: normalize.digest(referenceSites) === normalize.digest(repository.referenceSites),
     activeDocuments: repository.knowledgeEntries.length, activeSources: repository.referenceSites.length,
     pendingClaims: data.claims.filter(c => c.reviewStatus === 'pending').length,
     supportedClaims: data.claims.filter(c => repository.getSupportedClaim(c.id)).length,
+    claimEvidence: data.evidence.filter(e => e.supportLevel === 'claim').length,
     chunkEvidence: data.evidence.filter(e => e.supportLevel === 'chunk').length,
     documentEvidence: data.evidence.filter(e => e.supportLevel === 'document').length,
   }

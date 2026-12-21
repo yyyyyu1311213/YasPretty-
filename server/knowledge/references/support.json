@@ -1,0 +1,1482 @@
+{
+  "liner-start": {
+    "documentHash": "435c9baead2ee3c1981aa0a15737944d555cad30cadbb97f4fba4915203db9b8",
+    "links": [
+      {
+        "sourceId": "loreal-liner",
+        "sourceVersion": "aabc1558ebc3df4c97173b1aecccddbaa2ee6def149f7606f172619d67aef6c2",
+        "chunkId": "liner-start:techniques:0",
+        "chunkHash": "eaaacb53b25f67ce5f45b848ff6561df5653cb2da9b18e6817b2fee9d957463d",
+        "claimId": "claim:liner-start:techniques:0",
+        "locator": "2. Carefully Line Your Upper Lash Line",
+        "scope": "商业教程 · 液体眼线点连与边界清理"
+      }
+    ]
+  },
+  "liner-types": {
+    "documentHash": "ceac386d51373a03effb91bae3f1b8377b46a0987fb3f5ab3f5039c17443f354",
+    "links": [
+      {
+        "sourceId": "loreal-liner-types",
+        "sourceVersion": "4829ff4126c318f316da21bffca3fe5fad0c3f04f87dc152ca0dd146ef73e1ff",
+        "chunkId": "liner-types:techniques:0",
+        "chunkHash": "df38ad11cd346a7f42a830b5cbb702f0b09420f378ead3d8953072fd81cf497d",
+        "claimId": "claim:liner-types:techniques:0",
+        "locator": "gel eyeliner 与 liquid eyeliner 段",
+        "scope": "商业教程 · 笔、液、胶与眼尾线条"
+      }
+    ]
+  },
+  "liner-wing": {
+    "documentHash": "4f8b4b35cfb2e9b1742dfc5b197902dfe822e05f58f7a4ae5b029e5176f330c6",
+    "links": [
+      {
+        "sourceId": "loreal-liner-types",
+        "sourceVersion": "4829ff4126c318f316da21bffca3fe5fad0c3f04f87dc152ca0dd146ef73e1ff",
+        "chunkId": "liner-wing:techniques:0",
+        "chunkHash": "09ac602060b3324300948910be7cda2eaf18fc8c37a38bcde8ddd3e080d5857a",
+        "claimId": "claim:liner-wing:techniques:0",
+        "locator": "outer third 与 wing 段",
+        "scope": "商业教程 · 笔、液、胶与眼尾线条"
+      }
+    ]
+  },
+  "liner-repair": {
+    "documentHash": "25e34454d5255e2d74e793efd87631f524214026e2496faca15ab8cae251885b",
+    "links": [
+      {
+        "sourceId": "loreal-liner",
+        "sourceVersion": "aabc1558ebc3df4c97173b1aecccddbaa2ee6def149f7606f172619d67aef6c2",
+        "chunkId": "liner-repair:techniques:0",
+        "chunkHash": "37e1a4e11c8b7fbe5c1139cc19795bb26d5c8d62357f74cca6b7ed6257598ab1",
+        "claimId": "claim:liner-repair:techniques:0",
+        "locator": "3. Clean Up With a Cotton Swab",
+        "scope": "商业教程 · 液体眼线点连与边界清理"
+      }
+    ]
+  },
+  "shadow-map": {
+    "documentHash": "161b991bdbce4cd52a792847d15862628095675d00c2464caeffc4fafe84e63d",
+    "links": [
+      {
+        "sourceId": "loreal-blend",
+        "sourceVersion": "c0baffe2542b328adc70f80eac4941d7da4ab8ecab2ee31239ab31e6793ae3fa",
+        "chunkId": "shadow-map:techniques:0",
+        "chunkHash": "1341b12a1c617445cb13c32d2e8f91eb3f1fc4f0a4c4b586231ea5f2d620e1e8",
+        "claimId": "claim:shadow-map:techniques:0",
+        "locator": "outer corner → crease",
+        "scope": "商业教程 · 眼尾深浅与过渡"
+      }
+    ]
+  },
+  "shadow-single": {
+    "documentHash": "714ff6c708454e6a0fbcc0eac8e757245a15c359dbdc9c5f6fc7e4e0734b3c2c",
+    "links": [
+      {
+        "sourceId": "loreal-wash",
+        "sourceVersion": "c0f99a9792e0b6c83153b80482f2565642a8a2d80506c4c7c95ed90433b6e0f8",
+        "chunkId": "shadow-single:techniques:0",
+        "chunkHash": "49e04438ae0ac04539ebf53c11337ba4dc17ab16e48576c9566a0eb12386a79f",
+        "claimId": "claim:shadow-single:techniques:0",
+        "locator": "lash line to the crease",
+        "scope": "商业教程 · 日常单色与眼皮中央提亮"
+      }
+    ]
+  },
+  "shadow-duo": {
+    "documentHash": "040096cc8a408f3f24efd1f0d9c92425574806721a76b9b09e9bfe7b0838ab19",
+    "links": [
+      {
+        "sourceId": "loreal-blend",
+        "sourceVersion": "c0baffe2542b328adc70f80eac4941d7da4ab8ecab2ee31239ab31e6793ae3fa",
+        "chunkId": "shadow-duo:techniques:0",
+        "chunkHash": "40a7bdec5929b49763278b98d2a354ce7d7733da6542b8908a7382298e20c48a",
+        "claimId": "claim:shadow-duo:techniques:0",
+        "locator": "outer V",
+        "scope": "商业教程 · 眼尾深浅与过渡"
+      }
+    ]
+  },
+  "shadow-trio": {
+    "documentHash": "6e9e89e0376aa88c3c705afb2f1d7d6a73ef2cc1df595965aa6a1baf21bd2d8a",
+    "links": [
+      {
+        "sourceId": "loreal-trio",
+        "sourceVersion": "dc07415bfcec69f641a9d7a0fffaea3b72cbf2d32671902eb2a851b7347f0c10",
+        "chunkId": "shadow-trio:techniques:0",
+        "chunkHash": "42e90177940d8349fbb16fb5ad6297a0e2bdbffb9e21c8f914846f24e61a7ccd",
+        "claimId": "claim:shadow-trio:techniques:0",
+        "locator": "How to Blend 3 Eyeshadows · lightest / medium / darkest",
+        "scope": "商业教程 · 三色眼影层次与可省眼线"
+      }
+    ]
+  },
+  "shadow-transition": {
+    "documentHash": "5f7088ff1d0c728b50e36e2f2ca8fd230fcb0ac2249acebb287ca0bb53902c8b",
+    "links": [
+      {
+        "sourceId": "loreal-transition",
+        "sourceVersion": "80d2f6d5b0fd62063479e54c5e2911340ab588c51a12abe9291f0a84ab2c7eff",
+        "chunkId": "shadow-transition:techniques:0",
+        "chunkHash": "19ba225d51ec3edd78856c5a781b2479b51983bef098d3cde038b672b7f9f3ec",
+        "claimId": "claim:shadow-transition:techniques:0",
+        "locator": "transition shade before darker shades",
+        "scope": "商业教程 · 过渡色位置和顺序"
+      }
+    ]
+  },
+  "shadow-muddy": {
+    "documentHash": "5d2fb1896dd8b7b035970590193467e863da5d53607f07335e65f1ee32bf32c0",
+    "links": [
+      {
+        "sourceId": "loreal-blend",
+        "sourceVersion": "c0baffe2542b328adc70f80eac4941d7da4ab8ecab2ee31239ab31e6793ae3fa",
+        "chunkId": "shadow-muddy:techniques:0",
+        "chunkHash": "1547a8b30fa97549c9e670e0c700136d372cf136f27b49a18120e6a9b8f42f08",
+        "claimId": "claim:shadow-muddy:techniques:0",
+        "locator": "brush back and forth 段",
+        "scope": "商业教程 · 眼尾深浅与过渡"
+      }
+    ]
+  },
+  "shadow-fall": {
+    "documentHash": "222df16d45dc05edccef6e428533521f79e36563f08f9ec0b654b24357274ba0",
+    "links": [
+      {
+        "sourceId": "loreal-fallout",
+        "sourceVersion": "bf844264fd76ef1a9744cb22a42364b643d5fb391b1a4c0e849cf318b6267725",
+        "chunkId": "shadow-fall:techniques:0",
+        "chunkHash": "b0cc275d3128a64eeda2aecf05bb6428bf32ab0d61b94363055eab30df5210a4",
+        "claimId": "claim:shadow-fall:techniques:0",
+        "locator": "Hack #2、#3",
+        "scope": "商业教程 · 落粉预防及眼妆先行"
+      }
+    ]
+  },
+  "shadow-brown": {
+    "documentHash": "3b731c953e017023358877ea0a8f89b3dfe2318d1b46bcaa7a4260e242f7c61d",
+    "links": [
+      {
+        "sourceId": "loreal-brown",
+        "sourceVersion": "23d4d9fb3fd2400c03a059f76e9562dc3ede0cabc633efce602ee6406c661568",
+        "chunkId": "shadow-brown:techniques:0",
+        "chunkHash": "11054e0f7fd185bf1d27cf2cf7f7350bd3e82ee0d69bdd4a3646078aa74cce20",
+        "claimId": "claim:shadow-brown:techniques:0",
+        "locator": "Matte brown eye、Shimmery brown cut crease",
+        "scope": "商业教程 · 棕色眼影质感与唇色"
+      }
+    ]
+  },
+  "shadow-pair": {
+    "documentHash": "8333e48917e1f3bdd3af09e46531597d21eee471b98984ff7c7630bc8b70a75d",
+    "links": [
+      {
+        "sourceId": "loreal-pairing",
+        "sourceVersion": "fedf7548ffc745385cb394c9b28b5db415df12712b4e96559ec84bf2637d866b",
+        "chunkId": "shadow-pair:techniques:0",
+        "chunkHash": "b406817ebed93c46276625dc856d0fe9ef537979254625878d5aec3fa1b28d0d",
+        "claimId": "claim:shadow-pair:techniques:0",
+        "locator": "Try different shades、Pair cool tones",
+        "scope": "商业教程 · 眼影冷暖、邻近深浅搭配"
+      }
+    ]
+  },
+  "shadow-brush": {
+    "documentHash": "e40f9f50aa0217d5477d0a4a5bcd36bea7302f7edf7019011c5d59c83fb530de",
+    "links": [
+      {
+        "sourceId": "loreal-shadow-tool",
+        "sourceVersion": "6c5da3e62fe21c6cb9b1a60a9872b6c726057ca86ef1ac7928c2c7745075ed2f",
+        "chunkId": "shadow-brush:techniques:0",
+        "chunkHash": "69137ad5360fc3ed5df358a5bf69a9afde3bb9cb60a0a1e07cd8b2e8b8f97c4c",
+        "claimId": "claim:shadow-brush:techniques:0",
+        "locator": "Flat Eyeshadow Brush",
+        "scope": "商业教程 · 铺色刷与晕染工具"
+      }
+    ]
+  },
+  "lash-curl": {
+    "documentHash": "68e523641968f80d9f693acda0fb8b4a019ccb8489e64ba4a0c1f48a5d4c3e57",
+    "links": [
+      {
+        "sourceId": "loreal-curler",
+        "sourceVersion": "f1ae3b118c35057db2cef55d8cc467a72e258a725ee39846c5332987626929da",
+        "chunkId": "lash-curl:techniques:0",
+        "chunkHash": "a126890fe5f039a2d7940a07399927334c6319b5c1aa830883c3e07321a1ddf6",
+        "claimId": "claim:lash-curl:techniques:0",
+        "locator": "Curl before mascara、Clamp but don’t pull",
+        "scope": "商业教程 · 机械夹使用顺序与松夹"
+      }
+    ]
+  },
+  "lash-coat": {
+    "documentHash": "36fe5883b739c871e336217dacd7c9340e1bdf5f31060a3ce8487164b8e9d2e6",
+    "links": [
+      {
+        "sourceId": "loreal-curler",
+        "sourceVersion": "f1ae3b118c35057db2cef55d8cc467a72e258a725ee39846c5332987626929da",
+        "chunkId": "lash-coat:techniques:0",
+        "chunkHash": "40dd9497ebd6c7825602c52257a213728771554ef59495701feac7bef30b5573",
+        "claimId": "claim:lash-coat:techniques:0",
+        "locator": "刷膏步骤 wiggle the wand",
+        "scope": "商业教程 · 机械夹使用顺序与松夹"
+      }
+    ]
+  },
+  "lash-clump": {
+    "documentHash": "c4583143ef06a70113b4945c5810d6b6ed939388aff2045b7d71fb7dbbd3e44e",
+    "links": [
+      {
+        "sourceId": "loreal-clumps",
+        "sourceVersion": "e32c8439b263ac958f733bb39ee5379b8b0c7299eb705477ed16373cf1b108e7",
+        "chunkId": "lash-clump:techniques:0",
+        "chunkHash": "85fe8ac596dcf531776c8557f87b5555fee1299036f8c0b7642da2f5b2bf1dd8",
+        "claimId": "claim:lash-clump:techniques:0",
+        "locator": "How To Fix Clumpy Mascara 第1项",
+        "scope": "商业教程 · 结块、余膏与异常性状"
+      }
+    ]
+  },
+  "lash-mark": {
+    "documentHash": "f28fd5ac66b8b006d0a327fe8047d064aaedb9d546f0eb7bacd678dcabf30bee",
+    "links": [
+      {
+        "sourceId": "loreal-transfer",
+        "sourceVersion": "e896cb9f661c1cca48d36e08e731c6f612136bcca0a8373d4e60c80276ddefac",
+        "chunkId": "lash-mark:techniques:0",
+        "chunkHash": "0f7d0b43b8d74267cac78bdad76e276fa43f6e4a773d7f60e54ec66f6df27665",
+        "claimId": "claim:lash-mark:techniques:0",
+        "locator": "Let it dry、Carefully remove",
+        "scope": "商业教程 · 眼皮沾膏局部清理"
+      }
+    ]
+  },
+  "strip-off": {
+    "documentHash": "a8e22550e42a0a07a1c87581493abde19a955cbdac11016dc6ea0c2eeb77ca03",
+    "links": [
+      {
+        "sourceId": "strip-lash-removal",
+        "sourceVersion": "2aa0794c6516e503c3b61aa9a6e4450c4ec2350e0ffdc112de466e80c96640a5",
+        "chunkId": "strip-off:techniques:0",
+        "chunkHash": "35fd35b299f52a0ab84cceeadc84a29d69eda3897a8727f59efb2d3f784358bf",
+        "claimId": "claim:strip-off:techniques:0",
+        "locator": "STEP ONE",
+        "scope": "商业教程 · 普通条状假睫毛外端卸除"
+      }
+    ]
+  },
+  "lash-bond": {
+    "documentHash": "ed6d7067d4fdc24dab61bd3a932a7024d67d1c3d41448490a3e1708704bb58ec",
+    "links": [
+      {
+        "sourceId": "aao-extensions",
+        "sourceVersion": "445116419a3718058a1847c35548331ab7b719e77a97727294163ba9fc9cd9d3",
+        "chunkId": "lash-bond:techniques:0",
+        "chunkHash": "2a598ad97807786e5e7eb6318a77c7df6129fda067faf2ec4ea34c454b5ab159",
+        "claimId": "claim:lash-bond:techniques:0",
+        "locator": "Rubbing, tugging or pulling 段",
+        "scope": "美国机构公众指南 · 嫁接胶黏剂与牵拉风险"
+      }
+    ]
+  },
+  "eye-safe": {
+    "documentHash": "32ded65cbf4c745774a608202bbb4ae3f973c62bd02296ff09dbe802ee02ce5b",
+    "links": [
+      {
+        "sourceId": "aao-eye-safety",
+        "sourceVersion": "cd60bec6f058db5be7258180ee08175c012d0da5cac147fb1e42a73ff1f69f07",
+        "chunkId": "eye-safe:techniques:0",
+        "chunkHash": "16469be00654a05286db665b6d8585cd37e6627aea32521c9b75efc3d7ea60c7",
+        "claimId": "claim:eye-safe:techniques:0",
+        "locator": "Eye Makeup Safety Tips",
+        "scope": "美国机构公众指南 · 眼妆外侧、清洁、卸除与不适边界"
+      },
+      {
+        "sourceId": "aao-eye-safety",
+        "sourceVersion": "cd60bec6f058db5be7258180ee08175c012d0da5cac147fb1e42a73ff1f69f07",
+        "chunkId": "eye-safe:conditions:0",
+        "chunkHash": "ec4493a27c9af048c13a5a4fd04e4047a51d6f4b5a9c4d261ee629d09893000f",
+        "claimId": null,
+        "locator": "Eye Makeup Safety Tips · 用途及清洁眼睑",
+        "scope": "美国机构公众指南 · 眼妆外侧、清洁、卸除与不适边界"
+      }
+    ]
+  },
+  "eye-remove": {
+    "documentHash": "405829b0dcaf8afcbb1ff2bf35d4e0d56206200a24e3aef078c87406c7dc3c7a",
+    "links": [
+      {
+        "sourceId": "loreal-waterproof",
+        "sourceVersion": "8aff7d98eedf96289f25af0993932c52891bf73902657efe6ebca4f18e1a9c29",
+        "chunkId": "eye-remove:techniques:0",
+        "chunkHash": "e3b0683e8cebbf8794cf55971898a1c3ef31a771374feb85f76fe5b1e3876e5e",
+        "claimId": "claim:eye-remove:techniques:0",
+        "locator": "How To Take Off Waterproof Mascara · Eye makeup remover",
+        "scope": "商业教程 · 防水眼妆卸除"
+      }
+    ]
+  },
+  "routine-order": {
+    "documentHash": "f8749209e9bec7d6f2e046855e0bfceb759048e6658d2b690be381c57d7af72a",
+    "links": [
+      {
+        "sourceId": "loreal-full-routine",
+        "sourceVersion": "7b42eeea3ffe4ae62c93d4db1fc42f82d1704b981ab38c257a771db6d31149e4",
+        "chunkId": "routine-order:techniques:0",
+        "chunkHash": "180ada9c56819ac36e2fcd276ccd29cc7a583f9c5a11debbe3566b1eba92799b",
+        "claimId": "claim:routine-order:techniques:0",
+        "locator": "How To Apply Makeup steps 1–8",
+        "scope": "商业教程 · 日间妆前与完整彩妆顺序示例"
+      }
+    ]
+  },
+  "routine-min": {
+    "documentHash": "c136e9bb2ee76c21829a91c52b74906b422611c6f6b5ee96fb2ee6ad09bd40e5",
+    "links": [
+      {
+        "sourceId": "loreal-bare",
+        "sourceVersion": "de9c367a68de9c480c5287f9f0d767a71d41bc0754a8448d5c1093af19b56f67",
+        "chunkId": "routine-min:techniques:0",
+        "chunkHash": "d34d8ee5e41d40c1bd5b88a5a92183ccb0e208182bdbc353e3b8e74233825813",
+        "claimId": "claim:routine-min:techniques:0",
+        "locator": "轻透底色与颊色步骤",
+        "scope": "商业教程 · 裸妆轻透底色"
+      }
+    ]
+  },
+  "prep-order": {
+    "documentHash": "3204ad59f82e1239d33dc737cb4c7988d2e697f9be849fac5ca10d33476a0432",
+    "links": [
+      {
+        "sourceId": "loreal-full-routine",
+        "sourceVersion": "7b42eeea3ffe4ae62c93d4db1fc42f82d1704b981ab38c257a771db6d31149e4",
+        "chunkId": "prep-order:techniques:0",
+        "chunkHash": "1dd548f3070242f072e69505fe9b36a9d9412859454ed53e65fdcd2c457a4163",
+        "claimId": "claim:prep-order:techniques:0",
+        "locator": "Cleanse → Hydrate and moisturize → Apply sunscreen",
+        "scope": "商业教程 · 日间妆前与完整彩妆顺序示例"
+      }
+    ]
+  },
+  "prep-primer": {
+    "documentHash": "5872cc02dca0df25c04ef50849554d7f77d5b24f6a9724aebf2c69e8a7491141",
+    "links": [
+      {
+        "sourceId": "loreal-primer",
+        "sourceVersion": "5750d4535e92ebb829ac006a69bc74856c8df5c4509dd8b0a2a65fa57f70f783",
+        "chunkId": "prep-primer:techniques:0",
+        "chunkHash": "df52d249ec8e412dfc64b655a10a6b9ac464831f577b5d368f7625da2382018f",
+        "claimId": "claim:prep-primer:techniques:0",
+        "locator": "What Does Makeup Primer Do、Do You Need Primer",
+        "scope": "商业教程 · 妆前用途、顺序和取舍"
+      }
+    ]
+  },
+  "prep-dry": {
+    "documentHash": "1428ec244e2250ec27e2f2e906438a1bf53389ff76ec5c6ffe4d87c2c5c28a34",
+    "links": [
+      {
+        "sourceId": "aad-face-wash",
+        "sourceVersion": "7990ec4b5338555e61d392a691f1e30f4e7c5fcfdd4d47b82aefff45323795b3",
+        "chunkId": "prep-dry:techniques:0",
+        "chunkHash": "287986cf644ca946e711282e11218923c365a1218953cb7fbb6919cefe909cd0",
+        "claimId": "claim:prep-dry:techniques:0",
+        "locator": "Apply moisturizer if your skin is dry",
+        "scope": "美国机构公众指南 · 温和洁面、按干及干燥时保湿"
+      }
+    ]
+  },
+  "prep-oily": {
+    "documentHash": "e50a19e484ab0f9871f8d9a4a413c7a5d4640765b51af314e4b5af7e3a009765",
+    "links": [
+      {
+        "sourceId": "aad-oily-skin",
+        "sourceVersion": "1df68154b4a52cf5236af040f57c6f2042b149ddae38c23b11c0e061c54004bd",
+        "chunkId": "prep-oily:techniques:0",
+        "chunkHash": "e22549d5cf3b876e34b1eddb8912a0bfa98400014c4fc9b3fae84518b4508cf9",
+        "claimId": "claim:prep-oily:techniques:0",
+        "locator": "DO apply moisturizer after cleansing",
+        "scope": "油脂表现的日常观察和温和护理边界"
+      }
+    ]
+  },
+  "prep-mixed": {
+    "documentHash": "3795d72f53c95a7fe0db21a4e82bb42001574eb78fa86b91467775a8867d2d8f",
+    "links": [
+      {
+        "sourceId": "loreal-fast",
+        "sourceVersion": "9a62db7f6aaea75c53956f65345b7f79af4ddf5af8aa123b90b60c49d94fe013",
+        "chunkId": "prep-mixed:techniques:0",
+        "chunkHash": "1b67851cab28e4e1bce669e19e857fef7910b3a798a11da03843def4b6a49de2",
+        "claimId": "claim:prep-mixed:techniques:0",
+        "locator": "分区使用 primer 段",
+        "scope": "商业教程 · 快速妆海绵和分区准备"
+      }
+    ]
+  },
+  "prep-pill": {
+    "documentHash": "d68911e438809fb7cd627895a047a366b444bdf2c4d3e720abfbcead6fec38e8",
+    "links": [
+      {
+        "sourceId": "loreal-pilling",
+        "sourceVersion": "63acdb89fd8574d772ce54391bad992d470a3fc3d9e6822665131833372f590f",
+        "chunkId": "prep-pill:techniques:0",
+        "chunkHash": "de65fa24b1e031233d922faec5c0a67e36c76b2a8c90acd9bd2a26784ca25a50",
+        "claimId": "claim:prep-pill:techniques:0",
+        "locator": "Give Time for Your Makeup to Absorb",
+        "scope": "商业教程 · 妆前层间吸收和搓泥"
+      }
+    ]
+  },
+  "base-brush": {
+    "documentHash": "ab4c0036805776d78fa58311ba546b90370825dac63e9e87b10e566e28c358a8",
+    "links": [
+      {
+        "sourceId": "loreal-liquid-base",
+        "sourceVersion": "95238200f04020aed92278e8dd86abfcfef4095c485cc8ac5cedd2e7aa717ecd",
+        "chunkId": "base-brush:techniques:0",
+        "chunkHash": "8249bb84154a9cf7c360234bc0cea9b9423ad7c9d9332c5fff407ddfc53ab31d",
+        "claimId": "claim:base-brush:techniques:0",
+        "locator": "How To Apply Foundation with a Brush",
+        "scope": "商业教程 · 粉底液刷具、海绵与指腹"
+      }
+    ]
+  },
+  "base-fingers": {
+    "documentHash": "6d737737394434b2aa70020c1159adf883b41772bada264d9d02fadf0fa60d6a",
+    "links": [
+      {
+        "sourceId": "loreal-liquid-base",
+        "sourceVersion": "95238200f04020aed92278e8dd86abfcfef4095c485cc8ac5cedd2e7aa717ecd",
+        "chunkId": "base-fingers:techniques:0",
+        "chunkHash": "3c95ee972f4c7581673f35be10d1bba6c987e204249bee5551e31af8405c8511",
+        "claimId": "claim:base-fingers:techniques:0",
+        "locator": "How To Apply Foundation with Your Fingers",
+        "scope": "商业教程 · 粉底液刷具、海绵与指腹"
+      }
+    ]
+  },
+  "base-sponge": {
+    "documentHash": "6ec75c43417a9ddfd2a291712604a6099728ae1fa656d051166c475cb0fda458",
+    "links": [
+      {
+        "sourceId": "loreal-liquid-base",
+        "sourceVersion": "95238200f04020aed92278e8dd86abfcfef4095c485cc8ac5cedd2e7aa717ecd",
+        "chunkId": "base-sponge:techniques:0",
+        "chunkHash": "7ded5d8318be7e23949a9f093598fafb3a01391b732d36b5adf1e380dc44b1c9",
+        "claimId": "claim:base-sponge:techniques:0",
+        "locator": "How To Apply Foundation with a Sponge",
+        "scope": "商业教程 · 粉底液刷具、海绵与指腹"
+      }
+    ]
+  },
+  "base-cushion": {
+    "documentHash": "3754d8c603cfbbbf6fb8d37606cb64406a2feaaba333328b83b82e9047ce1125",
+    "links": [
+      {
+        "sourceId": "loreal-cushion-puff",
+        "sourceVersion": "4562c511ae96d6344eb375506051642759ec369d43c93f36b24db90ea94bb3a2",
+        "chunkId": "base-cushion:techniques:0",
+        "chunkHash": "51385ad0e8311dd3eb37c3a92abc969cb3c585cc6b0669b6b7af91e185f5590c",
+        "claimId": "claim:base-cushion:techniques:0",
+        "locator": "Step-by-Step 1–3",
+        "scope": "商业教程 · 气垫粉扑取量与边缘"
+      }
+    ]
+  },
+  "base-edge": {
+    "documentHash": "1c720bab6dcea6e3ee589c472c7d972685fd72962b609d415dddbf134ce9dd83",
+    "links": [
+      {
+        "sourceId": "loreal-cushion-puff",
+        "sourceVersion": "4562c511ae96d6344eb375506051642759ec369d43c93f36b24db90ea94bb3a2",
+        "chunkId": "base-edge:techniques:0",
+        "chunkHash": "7e5967ebfb8f43f528dd92cdfe55ea45f3efc3a169fe4526a1edf036352ca491",
+        "claimId": "claim:base-edge:techniques:0",
+        "locator": "5. Seamlessly blend the edges",
+        "scope": "商业教程 · 气垫粉扑取量与边缘"
+      }
+    ]
+  },
+  "base-tint": {
+    "documentHash": "2c72a4e6a154501eb7044fc6c95fe35719d0d1055300f07028121cc6384a01c8",
+    "links": [
+      {
+        "sourceId": "loreal-tint",
+        "sourceVersion": "8c91ec75cf3fc41c6bb4cacf8d1daa06aff7a53280207324a74cd0051735ae82",
+        "chunkId": "base-tint:techniques:0",
+        "chunkHash": "b60a702fc5bb75885890bbdb81f6aa70369b9a4292e983b7da69cd37604e324f",
+        "claimId": "claim:base-tint:techniques:0",
+        "locator": "skin tints · sheer coverage",
+        "scope": "商业教程 · 轻透底妆覆盖取舍"
+      }
+    ]
+  },
+  "color-axes": {
+    "documentHash": "c84480f5e01cedac0f384e11c2a80daa1f5a842562b1e45a9c8612e7a321ad52",
+    "links": [
+      {
+        "sourceId": "gimp-hsv",
+        "sourceVersion": "8f5b0b38421d0f5909e3a618d6f4a4c71e661fc69da508155f449f154ee17684",
+        "chunkId": "color-axes:techniques:0",
+        "chunkHash": "c1f6659232b32d93f9f1972ef6aa267d57701624529d5b977228b662c890fb86",
+        "claimId": "claim:color-axes:techniques:0",
+        "locator": "HSV · Brief description of the HSV components",
+        "scope": "技术手册 · HSV颜色术语"
+      }
+    ]
+  },
+  "color-tone": {
+    "documentHash": "fa0242ae15fd7c536409c70884bd73e5e7ade053ee492209f5148e41e81f2b51",
+    "links": [
+      {
+        "sourceId": "loreal-tonal",
+        "sourceVersion": "d1e95ac437666080fbf75d844ce1396e88d6451f546fa21b4432b30bed6ff9f9",
+        "chunkId": "color-tone:techniques:0",
+        "chunkHash": "5c84f1deda260caee294ec806bf496d08a2f61608a5a7e47d32589d829da668b",
+        "claimId": "claim:color-tone:techniques:0",
+        "locator": "tonal look 段",
+        "scope": "商业教程 · 同色系眼颊唇"
+      }
+    ]
+  },
+  "shade-gap": {
+    "documentHash": "dfe09a3d569ea6748a4dc874aab2f341088da3753f6d5b8651bef7087163ea5c",
+    "links": [
+      {
+        "sourceId": "maybelline-foundation-shade",
+        "sourceVersion": "073716f0358a140c49b984ea43cc9f94f9acde7e21618a3c476aa4c80c11519c",
+        "chunkId": "shade-gap:techniques:0",
+        "chunkHash": "a08e905866d95c18e2def95e8c1ff3d628883baa13a3214c390ab8ca7e8eed98",
+        "claimId": "claim:shade-gap:techniques:0",
+        "locator": "Swatch test · jawline、natural light",
+        "scope": "粉底明度、冷暖倾向和试色初筛提示"
+      }
+    ]
+  },
+  "conceal-tool": {
+    "documentHash": "9c228a102906eb5ec72317e5b9626591c32d77da4e9ac56c860928ef63c674a6",
+    "links": [
+      {
+        "sourceId": "loreal-precision",
+        "sourceVersion": "9d427333401ba1d75f38c60a630566751f096705b545d3d9fe6dbee08fc0a87c",
+        "chunkId": "conceal-tool:techniques:0",
+        "chunkHash": "bae3dedb4356819b7869eb2700b48a27a271e0e821717cf32a2e590a8135ee9f",
+        "claimId": "claim:conceal-tool:techniques:0",
+        "locator": "small precision concealer brush",
+        "scope": "商业教程 · 小遮瑕刷点涂"
+      }
+    ]
+  },
+  "conceal-under": {
+    "documentHash": "f28c73ec618addf6e0ba1840814538e7b7c5ccc8a96450a12d940dc5ab183da6",
+    "links": [
+      {
+        "sourceId": "loreal-spot",
+        "sourceVersion": "53a9a391e841cef366b330a9f81187ee9b168b4c130ada3036dedd78f13a7838",
+        "chunkId": "conceal-under:techniques:0",
+        "chunkHash": "4594670fc18bcdc57eb9ff22710fd2bbc24d9774ab97ccf04f8938a520f1eb28",
+        "claimId": "claim:conceal-under:techniques:0",
+        "locator": "薄层与 creased texture 段",
+        "scope": "商业教程 · 局部薄遮与工具"
+      }
+    ]
+  },
+  "conceal-correct": {
+    "documentHash": "8a2f73cfb80c21f008a8fcfe018ce65525459b8489ab054db3b0a34d5c1399df",
+    "links": [
+      {
+        "sourceId": "loreal-wheel",
+        "sourceVersion": "dbe4599198851b41ee9180911fbd48bc6b9da7107246554ab305326fd5ad632b",
+        "chunkId": "conceal-correct:techniques:0",
+        "chunkHash": "dc3980077116907d4b6fc966ae5c17c13ea0822b0393f8b8b1d3fa1fdf53ed14",
+        "claimId": "claim:conceal-correct:techniques:0",
+        "locator": "face makeup · red、blue",
+        "scope": "商业教程 · 互补色及眼下桃色修饰"
+      }
+    ]
+  },
+  "conceal-powder": {
+    "documentHash": "c09c62efb277cd91a6e9a172d91f99dbb429cbe63852e11cf2c4a88658b833e0",
+    "links": [
+      {
+        "sourceId": "loreal-concealer-foundation-order",
+        "sourceVersion": "e7398d478a834865e75ee56e5895aba94f73fd3b702aa4e3afc65e3e7c1ace56",
+        "chunkId": "conceal-powder:techniques:0",
+        "chunkHash": "974824a1c5642c6775a72594192d172d62fdd8e0f33056991c77399216268300",
+        "claimId": "claim:conceal-powder:techniques:0",
+        "locator": "Powder foundation routines",
+        "scope": "遮瑕与底妆先后顺序、局部叠加和妆面取舍"
+      }
+    ]
+  },
+  "set-powder": {
+    "documentHash": "d4f144b7207729302a8a9a5a7d5d9eaa0723337b611477ec0b27bef948e47f50",
+    "links": [
+      {
+        "sourceId": "loreal-setting",
+        "sourceVersion": "355b98e23a9b8a19e2867468abb6342a7dda969626ae3c2b0a4589c7dfe6a6da",
+        "chunkId": "set-powder:techniques:0",
+        "chunkHash": "30fb669521e9e6b6e9622f7562b12709a65a17c068cad20dd4d4022fc4b7db03",
+        "claimId": "claim:set-powder:techniques:0",
+        "locator": "loose or pressed form",
+        "scope": "商业教程 · 粉类剂型、工具与分区定妆"
+      }
+    ]
+  },
+  "set-dry": {
+    "documentHash": "ed7666cfcf94abd10d45f86420489a8122e18aee7f3fb286be9b5824be346214",
+    "links": [
+      {
+        "sourceId": "loreal-setting",
+        "sourceVersion": "355b98e23a9b8a19e2867468abb6342a7dda969626ae3c2b0a4589c7dfe6a6da",
+        "chunkId": "set-dry:techniques:0",
+        "chunkHash": "1fab76b2f6ea208a4f55e589d5642be729db83ad50ab29490a1efb360205c836",
+        "claimId": "claim:set-dry:techniques:0",
+        "locator": "Desired finish、T-zone",
+        "scope": "商业教程 · 粉类剂型、工具与分区定妆"
+      }
+    ]
+  },
+  "set-mist": {
+    "documentHash": "c5b7ac4ea9d0c7dfe1bb73ea58b03836362fee1f61a1a8cc5d991fb0a138ec36",
+    "links": [
+      {
+        "sourceId": "loreal-mist",
+        "sourceVersion": "56da1eb44d42d4ae0d3ff9b258ac5928751bf9b47b5be3d987707c9eb82cadc5",
+        "chunkId": "set-mist:techniques:0",
+        "chunkHash": "722537499d32ef98ce899a6bb1f2922bd688096a4f7f7d1fce0a29d9837e8d8c",
+        "claimId": "claim:set-mist:techniques:0",
+        "locator": "powder first、air dry 段",
+        "scope": "商业教程 · 定妆喷雾与粉类叠加"
+      }
+    ]
+  },
+  "brow-map": {
+    "documentHash": "03dc63cfc3ecf5962383054f2c1b3a92272b72de7243e18e033d053979554e9a",
+    "links": [
+      {
+        "sourceId": "vogue-eyebrow-shapes-2026",
+        "sourceVersion": "5d7f9cab3f421bd3585c5dcadd810153fec7a92dbb8875329990c3fc934d64b6",
+        "chunkId": "brow-map:techniques:0",
+        "chunkHash": "aee8363f131aa1355f0d2522ece500c22b153873dc6d6a07c73b7c57113c2a03",
+        "claimId": "claim:brow-map:techniques:0",
+        "locator": "What is brow mapping",
+        "scope": "2026-03-23眉形编辑指南，采访专业眉艺师/彩妆师；讨论自然毛流、眉骨、稀疏处、用户目标和眉形风格。脸型搭配是专业人士的编辑建议，需个体化，不作为科学普遍定律。"
+      }
+    ]
+  },
+  "brow-tools": {
+    "documentHash": "6d43ac3b5074f3895c27df229fefea426b82c1bab8646bd5b2d16a5f625098b9",
+    "links": [
+      {
+        "sourceId": "loreal-brow",
+        "sourceVersion": "6babe680df1efb912e7f29050311b6aeaede76af6037dfe4ff7f7904e8f2beac",
+        "chunkId": "brow-tools:techniques:0",
+        "chunkHash": "e2a3fb5ed7d15df5d6fc20100409c579f0963a0db6ca0b1388614744e98243ec",
+        "claimId": "claim:brow-tools:techniques:0",
+        "locator": "Eyebrow pencil vs. eyebrow powder",
+        "scope": "商业教程 · 眉部工具、轻笔与梳理"
+      }
+    ]
+  },
+  "brow-flow": {
+    "documentHash": "26680e33366eda12fa035e74ac92d76931b23fe75aeefdc8905d558c674dedc1",
+    "links": [
+      {
+        "sourceId": "loreal-brow",
+        "sourceVersion": "6babe680df1efb912e7f29050311b6aeaede76af6037dfe4ff7f7904e8f2beac",
+        "chunkId": "brow-flow:techniques:0",
+        "chunkHash": "d1d7ede49aec553bb3d1217da4ac967a136e7255fe970ef7bc2790f35e3a0abf",
+        "claimId": "claim:brow-flow:techniques:0",
+        "locator": "Eyebrow gel",
+        "scope": "商业教程 · 眉部工具、轻笔与梳理"
+      }
+    ]
+  },
+  "brow-heavy": {
+    "documentHash": "01533c2ad1a8bf74fa88d58e1471667879bb9d8ec3dee0890e4f6f336be156da",
+    "links": [
+      {
+        "sourceId": "loreal-brow",
+        "sourceVersion": "6babe680df1efb912e7f29050311b6aeaede76af6037dfe4ff7f7904e8f2beac",
+        "chunkId": "brow-heavy:techniques:0",
+        "chunkHash": "993a0d8c8c91c5cb801a2804dde40d518185f7c3e13f649b224bdfba8566aba1",
+        "claimId": "claim:brow-heavy:techniques:0",
+        "locator": "轻笔填色、spoolie 段",
+        "scope": "商业教程 · 眉部工具、轻笔与梳理"
+      }
+    ]
+  },
+  "brow-balance": {
+    "documentHash": "5aad157367e26510b2372c432b7c4afbc5175e37e2b391aca650ef91b0574616",
+    "links": [
+      {
+        "sourceId": "loreal-brow",
+        "sourceVersion": "6babe680df1efb912e7f29050311b6aeaede76af6037dfe4ff7f7904e8f2beac",
+        "chunkId": "brow-balance:techniques:0",
+        "chunkHash": "c30cab59922fc0e1820090dc2a8540fdfd0c13be0ffe1d98e5dd9d436c0cd84d",
+        "claimId": "claim:brow-balance:techniques:0",
+        "locator": "center of your brows 段",
+        "scope": "商业教程 · 眉部工具、轻笔与梳理"
+      }
+    ]
+  },
+  "blush-start": {
+    "documentHash": "687f5f6f4682cf7809037b311ba8ed267c0f27adc05a7eb83f537c4362a8c30b",
+    "links": [
+      {
+        "sourceId": "loreal-flush",
+        "sourceVersion": "36e9720350cb7f6210afbd8c7f8d2f8a4bc4a490eeac68fcd9060a1b120fee74",
+        "chunkId": "blush-start:techniques:0",
+        "chunkHash": "7b341293bd08f4517613f81a7f6697f89ef79009223ea9434c48f1e5d5e94af2",
+        "claimId": "claim:blush-start:techniques:0",
+        "locator": "apples of your cheeks、upward and outward",
+        "scope": "商业教程 · 面颊位置与向外晕染"
+      }
+    ]
+  },
+  "blush-powder": {
+    "documentHash": "09f08e9e2eecc539b6d4a9ac7bf32bc62e2db45bd9404ac69a5c0decdaa0ef26",
+    "links": [
+      {
+        "sourceId": "loreal-dose",
+        "sourceVersion": "f127cd22d7e962bf326a66dcc392ac5c56f5a5ee91ebc7d8965bcc75901bd5f7",
+        "chunkId": "blush-powder:techniques:0",
+        "chunkHash": "5793085c14aca0a9406454d9d138e842688e891d449b6735922fda6e95ee5c80",
+        "claimId": "claim:blush-powder:techniques:0",
+        "locator": "Powder Blush",
+        "scope": "商业教程 · 粉、液、膏腮红取量"
+      }
+    ]
+  },
+  "blush-liquid": {
+    "documentHash": "c4cbef227f61dd0bd731e538cc4ad2a2a9ac6d7d09ec9f349980e389abb92801",
+    "links": [
+      {
+        "sourceId": "loreal-liquid-cheek",
+        "sourceVersion": "ca08867097ef5148b86ebacdeca657f55165ecaf953a2d5fe474c0bf44a91103",
+        "chunkId": "blush-liquid:techniques:0",
+        "chunkHash": "9d40610fc3e485a8b738bf50dfaa973924626c092b29e55f86c46759e108be0f",
+        "claimId": "claim:blush-liquid:techniques:0",
+        "locator": "Your fingertips、bouncing patting motion",
+        "scope": "商业教程 · 液体腮红指腹或海绵拍开"
+      }
+    ]
+  },
+  "blush-cream": {
+    "documentHash": "8df0f89177227e68aefc674b2484052a01cc0dfddd06633f400f27babb694275",
+    "links": [
+      {
+        "sourceId": "loreal-dose",
+        "sourceVersion": "f127cd22d7e962bf326a66dcc392ac5c56f5a5ee91ebc7d8965bcc75901bd5f7",
+        "chunkId": "blush-cream:techniques:0",
+        "chunkHash": "aacd2697b21fdc393e344d5a875984b520dad34da462a32dfd5083674a2c5d91",
+        "claimId": "claim:blush-cream:techniques:0",
+        "locator": "液体或膏体后加定妆粉段",
+        "scope": "商业教程 · 粉、液、膏腮红取量"
+      }
+    ]
+  },
+  "blush-rescue": {
+    "documentHash": "d0b7261deb49bcbc78577c5570e27bd672c93ccaf8c17733b2a1fd3f620e8ef3",
+    "links": [
+      {
+        "sourceId": "loreal-even",
+        "sourceVersion": "964d82e096e20605fc72ea86ee599f3c99790d423f77756058674c1d53f27f07",
+        "chunkId": "blush-rescue:techniques:0",
+        "chunkHash": "c0f1216fcd4847d449dfbed913a3a8537e3dc74a813c6e0a79325dc487bb398e",
+        "claimId": "claim:blush-rescue:techniques:0",
+        "locator": "too much blush 段",
+        "scope": "商业教程 · 两侧腮红定位与减淡"
+      }
+    ]
+  },
+  "blush-balance": {
+    "documentHash": "d5f5bfc74baa5d41d84124a23090e2456368d793a34cff2251fb59ff419a6515",
+    "links": [
+      {
+        "sourceId": "loreal-even",
+        "sourceVersion": "964d82e096e20605fc72ea86ee599f3c99790d423f77756058674c1d53f27f07",
+        "chunkId": "blush-balance:techniques:0",
+        "chunkHash": "0b051fb332ef4bb6867f5ec9ca30f38ec43ecdf1881b249c869c8d4ab221021f",
+        "claimId": "claim:blush-balance:techniques:0",
+        "locator": "How to Apply Blush Symmetrically · placement",
+        "scope": "商业教程 · 两侧腮红定位与减淡"
+      }
+    ]
+  },
+  "contour-layout": {
+    "documentHash": "48c5216a9e6b83f78393652b8eadcf7384c5c3d59401c1efdfbbd4b7d4d74818",
+    "links": [
+      {
+        "sourceId": "loreal-face-contour-shapes",
+        "sourceVersion": "ae61093d8bc7f0d595724307d9ae752089d1a5ea7aeb83371987ffd2beeac140",
+        "chunkId": "contour-layout:techniques:0",
+        "chunkHash": "999dc46c878e252f65317fea9b54e5da0b30a3b10327c85b4d939bb3c4712ab3",
+        "claimId": "claim:contour-layout:techniques:0",
+        "locator": "forehead、temples、below cheekbones、jawline 段",
+        "scope": "脸型修容编辑教程，按不同脸部外观展示阴影/高光布局方向；仅作为可尝试的化妆风格参考，不证明脸型标签对应唯一最佳位置或改变实际结构。"
+      }
+    ]
+  },
+  "contour-mud": {
+    "documentHash": "7ee828f0264c1c863c648772b7e63298202ecaef30f17d5175af8cfafffa5fad",
+    "links": [
+      {
+        "sourceId": "loreal-sculpt",
+        "sourceVersion": "aca62efb9f5afe8266d3affff1d3672621c299e22c226958d203df03671ef04c",
+        "chunkId": "contour-mud:techniques:0",
+        "chunkHash": "3e6d6712600d9824103ba29e3c6f5470b9cf380bc223d011a4b530ee8beb3cbf",
+        "claimId": "claim:contour-mud:techniques:0",
+        "locator": "angled brush、damp sponge 段",
+        "scope": "商业教程 · 修容质地与边界"
+      }
+    ]
+  },
+  "highlight": {
+    "documentHash": "3a1c8826200b3ddf0acd84fc18f0c29cabe00a313f515253201464af0c077449",
+    "links": [
+      {
+        "sourceId": "loreal-light",
+        "sourceVersion": "7e2c571e948542d1120413afcd45dc6e285b51d6d3c80d8f70d0401279333fdf",
+        "chunkId": "highlight:techniques:0",
+        "chunkHash": "ec154e248b09ac6cb4c77ae178acc0dc6f6e2132dc4ca867bbee11a80ea8d4cd",
+        "claimId": "claim:highlight:techniques:0",
+        "locator": "The Cheeks、Lighting",
+        "scope": "商业教程 · 颧骨上方提亮与光线"
+      }
+    ]
+  },
+  "lip-even": {
+    "documentHash": "2c4efd806666365345f280aa2636bbf75acbcc5a694c0c40117a1a9f0d46bcc9",
+    "links": [
+      {
+        "sourceId": "loreal-lipstick",
+        "sourceVersion": "1f60a7a8c7b1aa32793da64bbe74d91dbea7c83ccea0cab4c250bdabb04b14cb",
+        "chunkId": "lip-even:techniques:0",
+        "chunkHash": "eda7c466f93f742b2e46663d438c66aa7b233783d3b013d3f0814ff106092b5d",
+        "claimId": "claim:lip-even:techniques:0",
+        "locator": "从唇中央向外上色段",
+        "scope": "商业教程 · 唇峰、轮廓与中心向外上色"
+      }
+    ]
+  },
+  "lip-edge": {
+    "documentHash": "ab13b3d6b67df87c3cb9208901bce50da1bc78fb1c22bc89d7524c0da8c27202",
+    "links": [
+      {
+        "sourceId": "loreal-lipstick",
+        "sourceVersion": "1f60a7a8c7b1aa32793da64bbe74d91dbea7c83ccea0cab4c250bdabb04b14cb",
+        "chunkId": "lip-edge:techniques:0",
+        "chunkHash": "8a2c0a448cbf92b792111003dcdb3203dedb36d8abd77573fced7bc5fbaf23c8",
+        "claimId": "claim:lip-edge:techniques:0",
+        "locator": "唇峰短线、natural border 段",
+        "scope": "商业教程 · 唇峰、轮廓与中心向外上色"
+      },
+      {
+        "sourceId": "loreal-lipstick",
+        "sourceVersion": "1f60a7a8c7b1aa32793da64bbe74d91dbea7c83ccea0cab4c250bdabb04b14cb",
+        "chunkId": "lip-edge:techniques:1",
+        "chunkHash": "7e4ea44f5f24a6518eb70cfb68017ccab37364502808fdaee37d7ee6bd62d15b",
+        "claimId": null,
+        "locator": "cotton swab 与 lip liner",
+        "scope": "仅限棉签清理与相近唇线色，未核实修补方向"
+      }
+    ]
+  },
+  "lip-soft": {
+    "documentHash": "e3977eaedd18503cd63020198564fb0b545dc5e8971634a26f2b6c39f7928605",
+    "links": [
+      {
+        "sourceId": "loreal-blurred",
+        "sourceVersion": "c6a765f8dc0b899f8ba592a307b771920348562adc69c0567c659953b88f8e99",
+        "chunkId": "lip-soft:techniques:0",
+        "chunkHash": "19881ba4805c70f31e5f341300d1df4f7db796edd1ad65d7fb0cb433ebd484af",
+        "claimId": "claim:lip-soft:techniques:0",
+        "locator": "center、clean lip brush 段",
+        "scope": "商业教程 · 唇刷柔化唇缘"
+      }
+    ]
+  },
+  "lip-dry": {
+    "documentHash": "d461dc136bf66d7643aa3e4685250e6913ba5268965792eff0750f4aae5baed4",
+    "links": [
+      {
+        "sourceId": "loreal-liquid-lip",
+        "sourceVersion": "89df38c336f2329e9427cbf3637c19ac6be99776443f7113ae0d6686f6b07978",
+        "chunkId": "lip-dry:techniques:0",
+        "chunkHash": "cbe3bb03b267e8969cbe2600e5164cfe3095d0c0bb0279f1684f55983a200e1f",
+        "claimId": "claim:lip-dry:techniques:0",
+        "locator": "Mistakes #2、#3",
+        "scope": "商业教程 · 液体唇彩叠层过厚"
+      }
+    ]
+  },
+  "lip-finish": {
+    "documentHash": "d5405c916ab78506008c070b55703252f78dd9e53b9325527a771234ffcf4e49",
+    "links": [
+      {
+        "sourceId": "loreal-lip-types",
+        "sourceVersion": "c90912c5b4b3eb5beeb539e247448cd4a99e1862d27d34556f6c0e18ec185ac0",
+        "chunkId": "lip-finish:techniques:0",
+        "chunkHash": "8a0ab96497d0d6c52ed8a6789ea64879fc8da0e994392331dcbd850d40a11ad9",
+        "claimId": "claim:lip-finish:techniques:0",
+        "locator": "Lip stains 与 gloss 段",
+        "scope": "商业教程 · 唇彩质地及光泽"
+      }
+    ]
+  },
+  "lip-remove": {
+    "documentHash": "65bb7ba0d7f259190aeb52957fd0e3069bd0fb4b714c42204a8f1651beba6166",
+    "links": [
+      {
+        "sourceId": "loreal-lip-remove",
+        "sourceVersion": "9edc8e434b383671806975883710617c0088a0f0ed445d4484d92edda1590b90",
+        "chunkId": "lip-remove:techniques:0",
+        "chunkHash": "c217fadd9510d2cdc76d5447b217e563d88d132097b8f741035cf8dedc4ddf72",
+        "claimId": "claim:lip-remove:techniques:0",
+        "locator": "卸唇色的 cotton pad 段",
+        "scope": "商业教程 · 唇色卸除和分区上色"
+      }
+    ]
+  },
+  "touch-up": {
+    "documentHash": "a8c7b71a0d748d021288e942d838edd9d47c8b94baafc1a00af206ef2fad83c4",
+    "links": [
+      {
+        "sourceId": "loreal-refresh",
+        "sourceVersion": "a92e92c020ea954d26d70592f8ae99f5390150d1b4e6eb3548ef5335b1b839bd",
+        "chunkId": "touch-up:techniques:0",
+        "chunkHash": "eba281edbac3108040d70eaba13ef0d2f8125a255cec3d0b09cb735653a28326",
+        "claimId": "claim:touch-up:techniques:0",
+        "locator": "The Golden Rules、步骤1–2",
+        "scope": "商业教程 · 午间吸油及轻拍补底"
+      }
+    ]
+  },
+  "touch-oil": {
+    "documentHash": "2583beb83691e50b9dc0d5431b756c4d8359f79abd3d91836e5b08ac348f9b80",
+    "links": [
+      {
+        "sourceId": "aad-oily-skin",
+        "sourceVersion": "1df68154b4a52cf5236af040f57c6f2042b149ddae38c23b11c0e061c54004bd",
+        "chunkId": "touch-oil:techniques:0",
+        "chunkHash": "da653a6618d48b898b0b5b8bf7ae68955ecd145e4ca9112770f2a62163c853c9",
+        "claimId": "claim:touch-oil:techniques:0",
+        "locator": "DO use blotting papers",
+        "scope": "油脂表现的日常观察和温和护理边界"
+      }
+    ]
+  },
+  "touch-dry": {
+    "documentHash": "bd36dfbffd8c510cf372499ab053ec29dcd27781110fe942ec29840b26278724",
+    "links": [
+      {
+        "sourceId": "loreal-cakey",
+        "sourceVersion": "82bed92d478f683097ef4698d45c2d7280feb5ac5eac88ee2f8da9e622971252",
+        "chunkId": "touch-dry:techniques:0",
+        "chunkHash": "caa0074946ab556ba1f024f0b953e8a02cd9aeb0d3b643dd2292e5a49fca1f1c",
+        "claimId": "claim:touch-dry:techniques:0",
+        "locator": "Dry skin、Applying too much product",
+        "scope": "商业教程 · 厚粉、斑驳与轻拍调整"
+      }
+    ]
+  },
+  "touch-nose": {
+    "documentHash": "18416995fffe080af5fe53d63b93312c1cd22194bbed888ad7f512bfbd6e0768",
+    "links": [
+      {
+        "sourceId": "loreal-cushion-puff",
+        "sourceVersion": "4562c511ae96d6344eb375506051642759ec369d43c93f36b24db90ea94bb3a2",
+        "chunkId": "touch-nose:techniques:0",
+        "chunkHash": "55b06a2697e0010a1cdc3ea074463dcaa007adda00f9e05b61e0618e26096eee",
+        "claimId": "claim:touch-nose:techniques:0",
+        "locator": "Seamlessly blend the edges",
+        "scope": "商业教程 · 气垫粉扑取量与边缘"
+      }
+    ]
+  },
+  "touch-kit": {
+    "documentHash": "75a6f078cc244821c603e4c52acdd7d79733a6e575a74ddf0130e0167ff9b42c",
+    "links": [
+      {
+        "sourceId": "loreal-refresh",
+        "sourceVersion": "a92e92c020ea954d26d70592f8ae99f5390150d1b4e6eb3548ef5335b1b839bd",
+        "chunkId": "touch-kit:techniques:0",
+        "chunkHash": "de0a32c2719fd36580642522d7089d511a295fc6ad389d085c17fc09eb4877e2",
+        "claimId": "claim:touch-kit:techniques:0",
+        "locator": "Blot before building",
+        "scope": "商业教程 · 午间吸油及轻拍补底"
+      }
+    ]
+  },
+  "touch-spot": {
+    "documentHash": "35f1b4aa87d97c5e12eba6a192ad2ccd6b1855d53f74bb13539535dc27d0f2fb",
+    "links": [
+      {
+        "sourceId": "loreal-spot",
+        "sourceVersion": "53a9a391e841cef366b330a9f81187ee9b168b4c130ada3036dedd78f13a7838",
+        "chunkId": "touch-spot:techniques:0",
+        "chunkHash": "c0f48ab2770d0f1f64efe1fd44635a79be8e0f889c05838b7f6efca53061c9f7",
+        "claimId": "claim:touch-spot:techniques:0",
+        "locator": "Expert Tip · clean concealer brush",
+        "scope": "商业教程 · 局部薄遮与工具"
+      }
+    ]
+  },
+  "touch-lip": {
+    "documentHash": "432758eaf65d627c11836ffa0f0994b4fb0fe3d5afec4fc424686d7a8586f39f",
+    "links": [
+      {
+        "sourceId": "loreal-lip-remove",
+        "sourceVersion": "9edc8e434b383671806975883710617c0088a0f0ed445d4484d92edda1590b90",
+        "chunkId": "touch-lip:techniques:0",
+        "chunkHash": "795f35972299d854f615e946bb354a37a615928d74908c0be3e4c340721edf89",
+        "claimId": "claim:touch-lip:techniques:0",
+        "locator": "standard lipstick application 段",
+        "scope": "商业教程 · 唇色卸除和分区上色"
+      }
+    ]
+  },
+  "touch-glasses": {
+    "documentHash": "050605f5cb8c0d117f9f2b5b14430de8710d5ab4dd5e6e202d820a16ae732fce",
+    "links": [
+      {
+        "sourceId": "loreal-glasses",
+        "sourceVersion": "fc6f49f080e1ddb8d3a7c5bbe9d91c46129ea4c1f1b0ee81364011c2e6379fb1",
+        "chunkId": "touch-glasses:techniques:0",
+        "chunkHash": "60ecb8f37a77380a2dc36383477789c63b3f4742962ee305ac60acf992651cc6",
+        "claimId": "claim:touch-glasses:techniques:0",
+        "locator": "bridge of your nose、blot films 段",
+        "scope": "商业教程 · 鼻托接触处定妆与吸油"
+      }
+    ]
+  },
+  "base-mask": {
+    "documentHash": "e041613af843d52f58da4d4656fca67e85dd34240ef8e2c2c9aaaaf40c88cb06",
+    "links": [
+      {
+        "sourceId": "loreal-cakey",
+        "sourceVersion": "82bed92d478f683097ef4698d45c2d7280feb5ac5eac88ee2f8da9e622971252",
+        "chunkId": "base-mask:techniques:0",
+        "chunkHash": "db2477edf4bf634505bd9d3020dc866a4947076e55023633fbe9043086af827e",
+        "claimId": "claim:base-mask:techniques:0",
+        "locator": "Blend out patchy areas",
+        "scope": "商业教程 · 厚粉、斑驳与轻拍调整"
+      }
+    ]
+  },
+  "powder-heavy": {
+    "documentHash": "bb216a608d46912b0c0b5766b8bcfb69f6466b11f721f11203a92396ff8f3b72",
+    "links": [
+      {
+        "sourceId": "loreal-setting",
+        "sourceVersion": "355b98e23a9b8a19e2867468abb6342a7dda969626ae3c2b0a4589c7dfe6a6da",
+        "chunkId": "powder-heavy:techniques:0",
+        "chunkHash": "84cb34f6e073eb26ded29ef422841f7fcc28039ab85effeca66d5fe294098528",
+        "claimId": "claim:powder-heavy:techniques:0",
+        "locator": "too much powder 段",
+        "scope": "商业教程 · 粉类剂型、工具与分区定妆"
+      }
+    ]
+  },
+  "brush-wash": {
+    "documentHash": "bf7392026ab8718481e12c502c6456e8d008a2bab1ed1aa5dc2d571943434e19",
+    "links": [
+      {
+        "sourceId": "aad-brush-care",
+        "sourceVersion": "90188b6792e221a60885d741ded8c964b81e44f36bdcad6b8ba0fc2fe053983e",
+        "chunkId": "brush-wash:techniques:0",
+        "chunkHash": "fe435d6983125b7d6a6a3f44e291bbd6eca2af56906c2ae5997bff0b720b23d6",
+        "claimId": "claim:brush-wash:techniques:0",
+        "locator": "How to clean your makeup brushes 清洗与干燥步骤",
+        "scope": "美国机构公众指南 · 刷毛清洗频率、漂净与平放"
+      }
+    ]
+  },
+  "sponge-wash": {
+    "documentHash": "bb9e1317f31ad4bd38c4eeb27431c16cbcef8b51b8df5a68899fbdf7218387be",
+    "links": [
+      {
+        "sourceId": "loreal-sponge-care",
+        "sourceVersion": "d423504a5e70f5082549f8cbf4b37c6f9c528e6dfa48379480a2b3c69eb8ae44",
+        "chunkId": "sponge-wash:techniques:0",
+        "chunkHash": "5ce3147d8dd73d1d5749c815a4314542a9b6967613b4d263958e47432d7b46e8",
+        "claimId": "claim:sponge-wash:techniques:0",
+        "locator": "How To Clean Makeup Sponges 步骤1–3",
+        "scope": "商业教程 · 海绵清洗和干燥"
+      }
+    ]
+  },
+  "mascara-check": {
+    "documentHash": "1e3e5588c92a9488cbcad97c98cf16abbc0b0f1df49dff2cbc77b69406f0de9b",
+    "links": [
+      {
+        "sourceId": "loreal-clumps",
+        "sourceVersion": "e32c8439b263ac958f733bb39ee5379b8b0c7299eb705477ed16373cf1b108e7",
+        "chunkId": "mascara-check:techniques:0",
+        "chunkHash": "9ef74836abb8f12ffa242b815784b714c58c3844858a50c97619287274de223e",
+        "claimId": "claim:mascara-check:techniques:0",
+        "locator": "异常气味、颜色和黏度段",
+        "scope": "商业教程 · 结块、余膏与异常性状"
+      }
+    ]
+  },
+  "remove-base": {
+    "documentHash": "061010dbc4c4f097528a0600475995a808cac2ff7946d42ddcbf4935f5600310",
+    "links": [
+      {
+        "sourceId": "aad-makeup-acne",
+        "sourceVersion": "152533de7904b4affe042fb53d6f1e8378ae015029b20bee4d79e9accb886b03",
+        "chunkId": "remove-base:techniques:0",
+        "chunkHash": "b1caba6458c9dfe70465b1f7d9f4e5aabcbf4e169461a3838ebf0ce475993357",
+        "claimId": "claim:remove-base:techniques:0",
+        "locator": "Remove your makeup before going to bed",
+        "scope": "皮肤科协会公众指南：彩妆标签、卸妆、每周清洁化妆刷、不共用工具；不采纳药物治疗建议。"
+      }
+    ]
+  },
+  "eye-contrast": {
+    "documentHash": "02ff13a9c5a04db20cb605043e911e7cb0d0de9dd5dd3417f5c3d34d6151763b",
+    "links": [
+      {
+        "sourceId": "morikawa-eyebrow-eye-size-2015",
+        "sourceVersion": "4040a2d542fb57154fd6644a712d31c3003199387d7dc7da1462a1e3b5616873",
+        "chunkId": "eye-contrast:techniques:0",
+        "chunkHash": "1b23b2a52e0f23cc933917fd726ca2d2fa650a075d5b0a7b7e8ae18ae06e5c27",
+        "claimId": "claim:eye-contrast:techniques:0",
+        "locator": "Experiment 1 · Results",
+        "scope": "眉眼距离与眼睛大小观感；不推出普遍适用的眉峰位置",
+        "academic": true
+      }
+    ]
+  },
+  "look-fast": {
+    "documentHash": "fb33d08b02a7bb7e98805ce5419ec8c596ee1944ebbbc17fe52348abf9c7d6be",
+    "links": [
+      {
+        "sourceId": "loreal-fast",
+        "sourceVersion": "9a62db7f6aaea75c53956f65345b7f79af4ddf5af8aa123b90b60c49d94fe013",
+        "chunkId": "look-fast:techniques:0",
+        "chunkHash": "eaf4e4d3c736e6ac3c1f189472cbe107c857b9266f176cd1f4d9ba23a1a7e158",
+        "claimId": "claim:look-fast:techniques:0",
+        "locator": "Step #2",
+        "scope": "商业教程 · 快速妆海绵和分区准备"
+      }
+    ]
+  },
+  "look-school": {
+    "documentHash": "ae63dc3efdb12d3539deca357c65d8096f6699bf3e21db95f46c7e84fcb846be",
+    "links": [
+      {
+        "sourceId": "loreal-class",
+        "sourceVersion": "ca93473b12b0b7fea38d452f8d2d9cc314a111b18577babf31f23a96a3ccad17",
+        "chunkId": "look-school:techniques:0",
+        "chunkHash": "07a95f88f9f08fc28a557f2ddb4f3571096675df9e28e8ac2f66edd3bd0cd8d6",
+        "claimId": "claim:look-school:techniques:0",
+        "locator": "neutral color palette、sheer color 段",
+        "scope": "商业教程 · 课堂中性色与薄唇色"
+      }
+    ]
+  },
+  "look-interview": {
+    "documentHash": "8603f599cbe1b7def3bd7f7e00128e7e326ee89cd17c8fdcdcc342dc00e5d742",
+    "links": [
+      {
+        "sourceId": "loreal-interview",
+        "sourceVersion": "e2e4207e54f7824db60529011786a228232fc82aacde48d0a779ff6ece77600a",
+        "chunkId": "look-interview:techniques:0",
+        "chunkHash": "783f8c77e715a42059f8416c4122c0815d61d4dbe1440e1cf8d1f6c10a8e5e52",
+        "claimId": "claim:look-interview:techniques:0",
+        "locator": "Step #5 Define your crease",
+        "scope": "商业教程 · 视频面试哑光与眼窝色"
+      }
+    ]
+  },
+  "look-camera": {
+    "documentHash": "9a88bbdee5eb5b0698b6dc126d93aff9fb5648107182716eb8d858f7fed2dbdb",
+    "links": [
+      {
+        "sourceId": "loreal-camera",
+        "sourceVersion": "f9c4e0d1d6cc8bcb9edaa30c56dda7ae0b00ea60237af60aef91566ad6855356",
+        "chunkId": "look-camera:techniques:0",
+        "chunkHash": "3d007626931fb3c946b619f5d1c2c526f5e824b4a150d8eae830b68a331c2343",
+        "claimId": "claim:look-camera:techniques:0",
+        "locator": "唇色与哑光选择段",
+        "scope": "商业教程 · 拍照妆反光和唇色"
+      }
+    ]
+  },
+  "look-bare": {
+    "documentHash": "2454888992ca24f76a78204689e0702094559f1b76166d951ea7ab85a027bc04",
+    "links": [
+      {
+        "sourceId": "loreal-bare",
+        "sourceVersion": "de9c367a68de9c480c5287f9f0d767a71d41bc0754a8448d5c1093af19b56f67",
+        "chunkId": "look-bare:techniques:0",
+        "chunkHash": "7da318f33b806d074e75b1e6bc41f2e18944b375f25885961c4c7d1531234390",
+        "claimId": "claim:look-bare:techniques:0",
+        "locator": "轻透底妆步骤",
+        "scope": "商业教程 · 裸妆轻透底色"
+      }
+    ]
+  },
+  "look-matte": {
+    "documentHash": "335fb376041753a1761a12d22e655cc6f9793ad4ff9fea942170940f6538484f",
+    "links": [
+      {
+        "sourceId": "loreal-matte",
+        "sourceVersion": "d8473ef60d4abafc7b7cf2c0984dc7d97dc48a18f05d841bca138db6c3a8c657",
+        "chunkId": "look-matte:techniques:0",
+        "chunkHash": "4c9b00667d759b3666cce5f6f8c60e12098cde7a0316f4bc5972ff2740e212f7",
+        "claimId": "claim:look-matte:techniques:0",
+        "locator": "What is matte makeup",
+        "scope": "商业教程 · 哑光特征与用量"
+      }
+    ]
+  },
+  "look-retro": {
+    "documentHash": "ad5f49952db19e69c3c006c379e8aebb2706a5c09934a312196dfe3c7ae078fc",
+    "links": [
+      {
+        "sourceId": "loreal-retro",
+        "sourceVersion": "f88891f1f7492bb07085db0ade3ea108c3da8952101e70264d43ae77c3fcf7b2",
+        "chunkId": "look-retro:techniques:0",
+        "chunkHash": "89381cca6f02db2a3dd543c3f68e4f82ec8ef0c89b9647292e6017b7a2e7fb7d",
+        "claimId": "claim:look-retro:techniques:0",
+        "locator": "modern take · sheer red lip",
+        "scope": "商业教程 · 复古红唇的轻透变化"
+      }
+    ]
+  },
+  "look-tonal": {
+    "documentHash": "b271731c13ec5df7e692e4a2408ff81d286ab525faf567cc5b6386d9d1ce43a3",
+    "links": [
+      {
+        "sourceId": "loreal-pairing",
+        "sourceVersion": "fedf7548ffc745385cb394c9b28b5db415df12712b4e96559ec84bf2637d866b",
+        "chunkId": "look-tonal:techniques:0",
+        "chunkHash": "51575ec1f94a145765a0c53a174344146a60e294a87e67708fc16d99bdb9ec0c",
+        "claimId": "claim:look-tonal:techniques:0",
+        "locator": "Pair cool tones、neutral 段",
+        "scope": "商业教程 · 眼影冷暖、邻近深浅搭配"
+      }
+    ]
+  },
+  "makeup-hygiene": {
+    "documentHash": "8e2ea5b853e4b4f7e62647696bbab881df3ec48d04fff0a32cdbc9a412e07515",
+    "links": [
+      {
+        "sourceId": "aad-makeup-acne",
+        "sourceVersion": "152533de7904b4affe042fb53d6f1e8378ae015029b20bee4d79e9accb886b03",
+        "chunkId": "makeup-hygiene:techniques:1",
+        "chunkHash": "aa538fdc072502061e3d15f72197ce443035c98109352b05e604dc967c626519",
+        "claimId": "claim:makeup-hygiene:techniques:1",
+        "locator": "Remove your makeup / Apply makeup gently / Clean your makeup brushes every week",
+        "scope": "皮肤科协会公众指南：彩妆标签、卸妆、每周清洁化妆刷、不共用工具；不采纳药物治疗建议。"
+      }
+    ]
+  },
+  "skin-reaction-safety": {
+    "documentHash": "e849482d4e2fb6c9e944af10ccb97233eb74ce7130fe23a9539a1c4013cda97a",
+    "links": [
+      {
+        "sourceId": "aad-skin-care-testing",
+        "sourceVersion": "d964ba74176381ffd0e29b2ca2cdfd0f39d7228bd9719866dfe8df5cf69a9304",
+        "chunkId": "skin-reaction-safety:techniques:0",
+        "chunkHash": "e2be39b25d6c91ea3a7e45156890240ff36d02a68a22c7d9dd4e45e4c565df4f",
+        "claimId": "claim:skin-reaction-safety:techniques:0",
+        "locator": "How to test a skin care product at home · test spot",
+        "scope": "局部试用、出现反应时停止使用的基础安全提示"
+      }
+    ]
+  },
+  "shaving-and-makeup": {
+    "documentHash": "ad191c124d5ed09ddba7e0a05c68a90e7da97078ca9e6d793e45552de3cd8bca",
+    "links": [
+      {
+        "sourceId": "aad-men-skin",
+        "sourceVersion": "61df6325a328e778991a09196972d79f7e0157969611992a2addef132aa736b4",
+        "chunkId": "shaving-and-makeup:techniques:0",
+        "chunkHash": "14b21257d70d860d9f19e897b2c5b3d1bf22a3fab309193402d95e2482a5120b",
+        "claimId": null,
+        "locator": "Watch your shaving technique",
+        "scope": "仅润湿、顺毛及不拉紧，重复次数另见 DermNet"
+      },
+      {
+        "sourceId": "dermnet-shaving",
+        "sourceVersion": "4ff5e8944eb7ddda50fe5ec98b1463c3a1b35e0b3dc973fcc5601b040fd675e5",
+        "chunkId": "shaving-and-makeup:techniques:0",
+        "chunkHash": "14b21257d70d860d9f19e897b2c5b3d1bf22a3fab309193402d95e2482a5120b",
+        "claimId": null,
+        "locator": "General measures · follicle direction / short strokes",
+        "scope": "仅顺毛和避免重复刮同一区域"
+      }
+    ]
+  },
+  "mens-natural-base": {
+    "documentHash": "51c6220d434c6557bc6b16b7fe432ee97debb10a88c541b80548091fa666c897",
+    "links": [
+      {
+        "sourceId": "eldridge-men-makeup",
+        "sourceVersion": "e22f60588e68bfdbda7d01fd4775d88ee5a489bb3f7ef0095428353220e2f65a",
+        "chunkId": "mens-natural-base:techniques:1",
+        "chunkHash": "dbf918dc8702e6d8829c497234ce039c4fd6e2e22ae86961611afb085345e974",
+        "claimId": null,
+        "locator": "Concealer",
+        "scope": "只支持少量局部遮瑕和刷开，不外推全部手法"
+      },
+      {
+        "sourceId": "eldridge-men-makeup",
+        "sourceVersion": "e22f60588e68bfdbda7d01fd4775d88ee5a489bb3f7ef0095428353220e2f65a",
+        "chunkId": "mens-natural-base:techniques:2",
+        "chunkHash": "874b7a7d898ad6ea23a14ab541081cea27f2ea296f627fcafc7f1863725066a5",
+        "claimId": null,
+        "locator": "Tinted Moisturiser",
+        "scope": "仅下颌边缘及眉毛、胡须处的处理，不含定妆"
+      }
+    ]
+  },
+  "mens-natural-brows": {
+    "documentHash": "e2734c31cae0fd48a8843715d27a8abbf1db7cfbe53e3352bec7a5bcf917f0a3",
+    "links": [
+      {
+        "sourceId": "ct-men-brows",
+        "sourceVersion": "9e9916f068f25f07c4344173ee9af9c9830df39443dd54c430e565a35013d0b2",
+        "chunkId": "mens-natural-brows:techniques:1",
+        "chunkHash": "b49ad9bdfe0b858317062d6a99066ce6840006ec4b3140c48fa26c20d9988293",
+        "claimId": null,
+        "locator": "Step 1 · Fill With Pencil",
+        "scope": "只补稀疏位置，不强制额外步骤"
+      }
+    ]
+  },
+  "acne-prone-makeup-and-referral": {
+    "documentHash": "ac422f1ec2de037f3dfcfdb409427c30b0248849ff4199b7f054377536da3cd2",
+    "links": [
+      {
+        "sourceId": "nhs-acne",
+        "sourceVersion": "55d5657fc91bf48f21bc6763eb43525426340063e15975e4fc4b1cff55e81ba2",
+        "chunkId": "acne-prone-makeup-and-referral:techniques:3",
+        "chunkHash": "608c867b4b9c49f6ce9da956bc2d6510d54dbab2ec6c539b73784e9d6f13e9d2",
+        "claimId": null,
+        "locator": "Acne · do not pick or squeeze spots",
+        "scope": "只支持避免挤压及留疤风险，不延伸到治疗"
+      }
+    ]
+  },
+  "foundation-shade-and-undertone": {
+    "documentHash": "aab3abaad7d38e31c700165dba44de61c141095762d5e29188a4ceccbdeb5fa4",
+    "links": [
+      {
+        "sourceId": "maybelline-foundation-shade",
+        "sourceVersion": "073716f0358a140c49b984ea43cc9f94f9acde7e21618a3c476aa4c80c11519c",
+        "chunkId": "foundation-shade-and-undertone:techniques:0",
+        "chunkHash": "d102229f84e010348af8d5b51dde39315a01f5759df75472eb1cedefba2afc30",
+        "claimId": null,
+        "locator": "Foundation shade · jawline / natural light",
+        "scope": "下颌试色、自然光及冷暖初筛，不含颈部对比"
+      }
+    ]
+  },
+  "concealer-and-foundation-order": {
+    "documentHash": "37a0c0d78c1e43d528b0d6bd717534a54897d355948b8e37bd32f1ce1e2db468",
+    "links": [
+      {
+        "sourceId": "loreal-concealer-foundation-order",
+        "sourceVersion": "e7398d478a834865e75ee56e5895aba94f73fd3b702aa4e3afc65e3e7c1ace56",
+        "chunkId": "concealer-and-foundation-order:techniques:0",
+        "chunkHash": "36d6378bf12485e55480e05c884b79c63f5550f5d7a53ed42c05755cb3c646cf",
+        "claimId": null,
+        "locator": "When Concealer Should Go On First",
+        "scope": "先粉底后局部遮瑕，先校色只限特定色差"
+      }
+    ]
+  },
+  "brush-and-tool-selection": {
+    "documentHash": "e9143248f0a6e204c8c67c0284f2e0859d03550d4277e887ac8bc9592730d260",
+    "links": [
+      {
+        "sourceId": "bobbibrown-brush-essentials",
+        "sourceVersion": "a6576dbe77711e8a358bc3e9fc572fd4414cfc857ac863626a85599c354dacea",
+        "chunkId": "brush-and-tool-selection:techniques:0",
+        "chunkHash": "29dd444880533201334bbd84f651eb1fca5e2bc4558482fef8a08e46b388c39f",
+        "claimId": null,
+        "locator": "Cheek brushes / Eye shadow",
+        "scope": "仅腮红和眼影刷铺色、晕染用途"
+      }
+    ]
+  },
+  "oily-skin-base-and-setting": {
+    "documentHash": "a263555aeed55238f70f1f75a6b251a260d7fc847aeeabae20b47c239aef7d9e",
+    "links": [
+      {
+        "sourceId": "bobbibrown-foundation-oily-skin",
+        "sourceVersion": "ca294a058231fa5aa34d37efecad8279f4ac098519a0b8de62e9ac03b8acebe8",
+        "chunkId": "oily-skin-base-and-setting:techniques:0",
+        "chunkHash": "12df843c0630be3f33d6c556c038f0124a37998eb69994c5fd9da69f43e1cbae",
+        "claimId": null,
+        "locator": "shine-prone areas",
+        "scope": "只支持易出油处分区处理"
+      }
+    ]
+  },
+  "quick-everyday-makeup": {
+    "documentHash": "e53d353021d97d0d679e7e78a3102dd2408984767d8e0fbfd24fc64ea14341c1",
+    "links": [
+      {
+        "sourceId": "loreal-quick-makeup-looks",
+        "sourceVersion": "f9e1e752cad7f9a5c2bf5eed3605023eb9041750e56de637c46b06d0c56db904",
+        "chunkId": "quick-everyday-makeup:techniques:0",
+        "chunkHash": "de87a0256906ef1334a4fcd40d6476e8811bd355cc66632e9b177c6835f07cd5",
+        "claimId": null,
+        "locator": "Why 3-Product Makeup Routines Work",
+        "scope": "有限品类的快速妆，不保证完成时间"
+      }
+    ]
+  },
+  "soft-glam-style-language": {
+    "documentHash": "2df098dc2351f8d4fcd17e7a18fb12ba81b919f1780261a442ee1e2cb01f362f",
+    "links": [
+      {
+        "sourceId": "bobbibrown-soft-glam",
+        "sourceVersion": "2453eb5b24ea265efc1bd7c279e465c488da3624c169096efdc6cf3620b24edd",
+        "chunkId": "soft-glam-style-language:techniques:0",
+        "chunkHash": "dfd1a08b87f9d1e5a73f21c85a3a2bbe9a1c367b8fab957e1b4ccdcde4759d30",
+        "claimId": null,
+        "locator": "Bold eye / natural flush",
+        "scope": "仅突出眼妆与自然唇颊的搭配"
+      }
+    ]
+  },
+  "glowy-makeup-style-language": {
+    "documentHash": "c38a8aade726eda89cafd841831532aaff532c73596008f8ed973b0f3ffbdf99",
+    "links": [
+      {
+        "sourceId": "bobbibrown-glowy-makeup-oily-skin",
+        "sourceVersion": "4ac6b4737f194706964fe272813a4e0f497da918b3a17d7ad600b1423dba5187",
+        "chunkId": "glowy-makeup-style-language:techniques:0",
+        "chunkHash": "fa9ec781585f2d811c55375a1e77e258a79bfb5ec95f4021f9655c3fc3200b06",
+        "claimId": null,
+        "locator": "Pro Tip · cheek high points",
+        "scope": "只支持高点提亮和避开面中"
+      }
+    ]
+  },
+  "eyebrow-eye-face-perception": {
+    "documentHash": "399c71997202a263e4378e54470ea4ae2029687180186c771ccd74d4da51d546",
+    "links": [
+      {
+        "sourceId": "morikawa-eyebrow-eye-size-2015",
+        "sourceVersion": "4040a2d542fb57154fd6644a712d31c3003199387d7dc7da1462a1e3b5616873",
+        "chunkId": "eyebrow-eye-face-perception:techniques:0",
+        "chunkHash": "310066c91e22ce26ef7bb71b15f010b2721a81a1c05261099295d768346c4eb0",
+        "claimId": null,
+        "locator": "Experiment 1",
+        "scope": "仅实验中的眉毛高度与眼睛大小感知，不支持情绪判断",
+        "academic": true
+      }
+    ]
+  }
+}

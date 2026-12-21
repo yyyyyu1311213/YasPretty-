@@ -85,7 +85,7 @@ function suppressesProductSuggestions(text) {
 }
 
 function isProductDirective(text) {
-  return /^(?:(?:先|暂时)?(?:不(?:需要|想要|要|想|用)?|别|不用)(?:再)?(?:(?:向|给)我)?(?:推荐|展示|列出|提供)(?:任何|站内)?(?:商品|产品)|暂时不买(?:任何)?(?:商品|产品)?)(?:吧|了)?$/u.test(text)
+  return /^(?:我)?(?:(?:先|暂时)?(?:不(?:需要|想要|要|想|用)?|别|不用)(?:再)?(?:(?:向|给)我)?(?:推荐|展示|列出|提供)(?:任何|站内)?(?:商品|产品)|暂时不买(?:任何)?(?:商品|产品)?)(?:吧|了)?$/u.test(text)
 }
 
 function needsProductContext(text) {

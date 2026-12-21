@@ -10,7 +10,8 @@ function selectPlanKnowledge(profile, request, budget) {
   ] : [
     ['底妆怎么涂', ['base']],
     ['先遮瑕还是先粉底', ['conceal']],
-    [/油/.test(profile.skinType) ? '油皮怎么定妆' : '粉底色号怎么选', /油/.test(profile.skinType) ? ['set'] : ['base']],
+    [/油/.test(profile.skinType) ? '油皮怎么定妆' : /干/.test(profile.skinType) ? '干皮定妆' : '粉底色号怎么选',
+      /油|干/.test(profile.skinType) ? ['set'] : ['base']],
     [/水光|清透|光泽/.test(request.style) ? '清透水光妆' : /浓|氛围/.test(request.style) ? '柔和浓妆' : '快速日常妆', ['eyes-brows', 'cheeks', 'lips']],
   ]
   const selected = []

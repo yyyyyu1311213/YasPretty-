@@ -1,4 +1,5 @@
 // One vocabulary for route intent -> knowledge topics. Topic affinity never creates a hit.
+const { vocabulary } = require('./entries/index.cjs')
 const { BROW_TOPIC } = require('./brow-topic.cjs')
 const intentTopics = Object.freeze({
   beauty_knowledge: ['makeup_tutorial', 'makeup_technique', 'makeup_knowledge', 'makeup_tip', 'makeup_style', 'skin_profile_guidance', 'skin_safety', 'claims'],
@@ -23,7 +24,7 @@ const questionTerms = Object.freeze({
   'selfie-perspective-boundary': [['自拍', '镜头', '人脸照片'], ['鼻子', '畸变', '比例', '距离', '五官', '失真']],
   'self-reported-skin-type': [['肤质', '油皮还是干皮', '全脸起皮', '全脸出油', '两颊干'], ['判断', '分辨', '测试', '观察', '知道', '怎么']],
   'acne-prone-makeup-and-referral': [['痘', '痘印'], ['怎么办', '怎么遮', '遮', '化妆', '上妆', '遮瑕', '修饰', '处理', '遮住', '能好吗']],
-  'skin-reaction-safety': [['新产品', '敏感', '刺痛', '红肿', '不适', '过敏'], ['试', '用', '处理', '怎么办', '不适']],
+  'skin-reaction-safety': [['新产品', '新化妆品', '局部试用', '敏感', '刺痛', '红肿', '不适', '过敏'], ['试', '用', '处理', '怎么办', '不适']],
   'cosmetic-claim-boundary': [['功效', '宣称', '治疗', '治愈', '疗效'], ['边界', '保证', '能', '是', '区别']],
   'foundation-application-basics': [['粉底', '底妆', '气垫'], ['涂', '上妆', '上脸', '上底妆', '上粉底', '用', '画', '步骤', '教程', '轻薄', '太厚', '面具']],
   'foundation-shade-and-undertone': [['色号', '试色', '冷暖', '明度', '粉底'], ['选', '试', '冷暖', '灯光', '自然光', '颜色', '匹配']],
@@ -51,12 +52,53 @@ function normalizeKnowledgeText(value) {
   return aliases.reduce((text, [pattern, replacement]) => text.replace(pattern, replacement),
     String(value || '').normalize('NFKC').toLowerCase().replace(/\s+/g, ''))
 }
+// Normalize only the controlled vocabulary ahead of time. Never cache user input.
+const normalizedTerms = Object.fromEntries(Object.entries(questionTerms).map(([id, groups]) =>
+  [id, groups.map(group => group.map(normalizeKnowledgeText))]))
+
 function topicsForIntent(intent) {
   return intentTopics[intent] || (Object.values(intentTopics).some((topics) => topics.includes(intent)) ? [intent] : [])
 }
+// Do not let a generic tutorial displace a specific correction, feature or tool question.
+const excludedContexts = {
+  'strip-off': /嫁接|不明|不知道.*胶|粘牢|粘住|卸不掉|撕不下|磁吸|磁性/,
+  'liner-start': /不会画眼线.*眼妆|无眼线|内眼线|黏膜|粘膜|画歪|太粗|不对称/,
+  'touch-up': /工具|只有|睫毛|眼线|眼影|口红|唇妆|唇色|鼻托|眼镜|鼻翼|鼻头|遮瑕|没带|没有气垫|没有散粉/,
+  'blush-start': /脸型|圆脸|长脸|方脸|椭圆脸|太重|过重|下手|不对称/,
+  'shadow-map': /眼型|杏仁眼|圆眼|细长眼|眼距|单色|双色|三色|显脏|晕染不|飞粉|落粉/,
+  'base-brush': /清洁|洗|消毒/,
+  'set-powder': /清洁|洗|消毒|补妆|没带|没有|定妆喷雾/,
+  'base-cushion': /补妆|粉扑.*洗/,
+  'prep-oily': /不是油皮|并非油皮/,
+  'eye-remove': /假睫毛|嫁接|去掉.*步骤/,
+  'lash-coat': /卸|结块|一坨|粘|蹭|沾|异味|干了/,
+  'conceal-under': /痘印|局部点遮/,
+  'lip-edge': /唇形|厚唇|薄唇/,
+  'set-dry': /油皮|混油/,
+  'lash-mark': /入眼|进眼/,
+  'touch-dry': /妆前/,
+  'blush-liquid': /哪款|品牌|注意事项/,
+  'base-mask': /面具舞会|面具制作|万圣节|道具/,
+  'touch-oil': /妆前|洗脸|洁面/,
+  'lip-even': /唇形|厚唇|薄唇|饱满|吃饭|餐后|补色|掉色|起屑|起皮|溢色|擦掉|擦干净/,
+  'liner-types': /内眼线|黏膜|粘膜/,
+  'shadow-single': /不想画眼影|不画眼影/,
+  'remove-base': /眼妆|唇妆|睫毛|口红/,
+  'routine-order': /不想|太多|压力|焦虑|嫌烦/,
+  'prep-mixed': /定妆/,
+  'color-tone': /眼影.*搭配(?!.*腮红|.*唇)/,
+}
 function matchesQuestion(entryId, query) {
+  // Keep the original words here. Global normalization folds e.g. 散粉 into 定妆.
+  const rule = vocabulary.get(entryId)
+  if (rule) {
+    const raw = String(query).normalize('NFKC').toLowerCase().replace(/\s+/g, '')
+    if (/生发|植眉|纹眉/.test(raw)) return false
+    if (excludedContexts[entryId]?.test(raw)) return false
+    return raw.includes(rule.title) || rule.groups.every(group => group.some(term => raw.includes(term)))
+  }
   const text = normalizeKnowledgeText(query)
   if (entryId === 'mens-natural-brows' && BROW_TOPIC.test(text) && !/平直眉|平眉|弯眉|上扬眉|挑眉/.test(text) && /怎么|如何|怎样|教程|步骤|整理|补/.test(text)) return true
-  return Boolean(questionTerms[entryId]?.every((group) => group.some((term) => text.includes(normalizeKnowledgeText(term)))))
+  return Boolean(normalizedTerms[entryId]?.every(group => group.some(term => text.includes(term))))
 }
 module.exports = { intentTopics, topicsForIntent, normalizeKnowledgeText, matchesQuestion }
