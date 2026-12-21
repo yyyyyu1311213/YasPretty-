@@ -8,7 +8,7 @@
 
 ## 1. 当前执行状态
 
-独立 RAG 专项阶段 1（R.111，文档别名 YAS-2026-R111）已于 2026-12-21 通过负责人人工验收，当前为 done，并已获 `dev` 归档授权，详见[专项计划](xiaoy-rag-implementation-plan.md)。该专项不是 ARCH 阶段；本表中的 ARCH-14 done 与本专项状态互不覆盖。阶段 2–11 尚未授权，没有新的专项或 ARCH `current`。
+独立的[小Y RAG 专项](xiaoy-rag-implementation-plan.md)阶段 1（R.111）已于 2026-12-21 人工验收并归档至 dev 的 `91eb551`。阶段 2 已于同日通过人工验收并获 dev 归档授权。阶段 3～11 未实施。ARCH-14 保持 done，ARCH 无新的 current。
 
 | 项目 | 当前记录 |
 | --- | --- |
@@ -41,7 +41,7 @@
 
 ## 2. 文档分工
 
-- [小Y RAG 专项实施计划](xiaoy-rag-implementation-plan.md)：独立专项编号 YAS-2026-R111，阶段 1 已人工验收通过并获 `dev` 归档授权；阶段 0 沿用 YAS-2026-0078 人工验收基线，阶段 2–11 拟议、未实施且未获授权。不改变 ARCH 状态、阶段门禁或标签。
+- [小Y RAG 专项实施计划](xiaoy-rag-implementation-plan.md) 沿用 YAS-2026-0078 和 R.111 基线。阶段 2 仅适配服务端知识与商品证据，详见[验证报告](xiaoy-rag-stage-2-validation.md)。未设新 ARCH 阶段或标签。
 
 - `AGENTS.md`：强制项目规则，并要求架构任务先读取本文。
 - 本文：dev 统一维护公共约束、唯一 current、整阶段验收门禁和真实执行记录；保留原开发分支阶段历史。
@@ -2173,3 +2173,17 @@ ARCH-14保持done；本轮收尾，无新的实施阶段，没有既定的新标
 ### 2026-12-21 09:02（北京时间）R.111 阶段 1 人工验收与上传授权
 
 项目负责人明确回复“人工验收完毕，上传到github上去吧”，阶段 1 据此改为 **done / 人工验收通过**，并获得 `dev` 归档授权。原待验收记录保留为当时事实。验收未附逐项设备、真实 provider 或独立标签复审明细，不据此升级未测结论。阶段 2–11 仍为拟议、未实施、未获授权；ARCH-14 保持 done，无新专项或 ARCH `current`。本次只授权精确提交并正常推送现有 R.111 范围到 `dev`，不打标签、不发布、不删除分支、不启动阶段 2。提交与实际远端 SHA 以推送后回执为准。
+
+### 2026-12-21 09:58（北京时间）R.111 小Y RAG 阶段 2
+
+2026-12-21 北京时间 09:19:42 开始核对，09:56:54 再次 git fetch origin dev 和 ls-remote，dev、HEAD、origin/dev 和实际远端均为 `91eb551ef64a5d85450de9ed3b261b0158adaefd`，前后差异 0/0，15 个历史 ARCH 标签及其指向一致。阶段 0 沿用 YAS-2026-0078 的 5fd8854，阶段 1 已验收归档。阶段 2 仅本地实施，current / 待人工验收。未暂存、提交、推送、打标签、发布或删除分支，无本阶段新 SHA 或 tag。回退基线为 91eb551，未提交现场不构成版本回退点。
+
+本轮单独授权统一知识、证据和商品字段，涉及 R111-03、08、10、11 的数据语义。服务端兼容接入，前端和存储未改。ARCH-14 保持 done，无新 ARCH current 或标签。阶段 3～11 未实施。详见[专项计划](xiaoy-rag-implementation-plan.md)、[架构](xiaoy-rag-stage-2-architecture.md)、[迁移](xiaoy-rag-stage-2-migration.md)。
+
+[验证与验收清单](xiaoy-rag-stage-2-validation.md)记录隔离命令及失败证据。npm run knowledge:validate、knowledge:build、knowledge:audit 均通过，0 ERROR、16 WARNING、1 INFO。定向 506/506。npm test 默认并行 2177/2178，AI-R03 第 19 行超过 5 秒，4 workers 与串行均 2178/2178。npm run build 通过，保留分包警告。git diff --check 通过。node scripts/xiaoy-rag-evaluate.mjs 执行 250/250，符合 188/250，较原 187 仅 F025 改变。Chrome 桌面和 360px 正确性 24/24，审计执行 18 项、符合 8 项。旧检索套件第 91 行超时，保留 R111-12。
+
+### 2026-12-21 15:40（北京时间）R.111 小Y RAG 阶段 2 人工验收与上传授权
+
+项目负责人明确回复“人工验收完毕，上传到github上去”。R.111 阶段 2 从 current / 待人工验收转为 **done / 人工验收通过**，授权将已验收的 30 个路径提交并正常推送至 dev。此前待验收记录保留为当时事实。未收到逐项人工设备或操作明细，不据此提升资料核验等级。仅同步验收与复验记录，未再修改生产代码、正式资料或断言。阶段 3～11 未启动，无新 ARCH 阶段或标签，不发布。实际提交及远端 SHA 以推送后回执为准。
+
+初次 git fetch origin dev 因本机代理未响应而失败，直连也曾超时和断开。15:39:34 使用仅当前命令进程生效的直连配置重试成功，dev、HEAD、origin/dev 与实际远端均为 `91eb551ef64a5d85450de9ed3b261b0158adaefd`，差异 0/0。15 个历史 ARCH 标签及其指向一致，暂存区为空，工作树仅有本阶段 30 个路径。

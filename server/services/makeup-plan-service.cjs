@@ -4,7 +4,7 @@ const {
   userProfileSchema,
 } = require('../schemas.cjs')
 const { selectPlanKnowledge, applyPlanKnowledge } = require('../knowledge/plan-knowledge.cjs')
-const { formatKnowledgeContext } = require('../knowledge/beauty-knowledge.cjs')
+const { formatKnowledgeContext, isCurrentEntry } = require('../knowledge/beauty-knowledge.cjs')
 
 const { PLAN_STEPS, matchesHardConditions: productMatchesHardConditions, primaryIds,
   totalCents, fitsBudget, validatePlanBusiness, modelCandidateSnapshot } = require('./makeup-plan-rules.cjs')
@@ -354,13 +354,14 @@ function createMakeupPlanService({ zhipuProvider, products, clock = () => new Da
       try {
         const prompt = buildPlanPrompt(selection)
         let draft = validateModelDraft(extractJson(await provider.chat([{ role: 'system', content: prompt }])), selection, products)
-        if (!draft) {
+        const stillCurrent = () => selection.knowledge.every(({ entry }) => isCurrentEntry(entry))
+        if (!draft && stillCurrent()) {
           const repair = await provider.chat([
             { role: 'system', content: `${prompt}\n上一次输出无法通过 schema。请修复步骤唯一性、必需步骤、品类、主备选一致性、候选 product id、硬条件和整套预算，仍然只返回 JSON。` },
           ])
           draft = validateModelDraft(extractJson(repair), selection, products)
         }
-        if (draft) return createAssistantPlan(draft, selection, clock())
+        if (draft && stillCurrent()) return createAssistantPlan(draft, selection, clock())
       } catch {
         // Provider errors intentionally degrade to the deterministic local plan.
       }

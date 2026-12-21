@@ -1,7 +1,9 @@
 const { z } = require('zod')
 const { makeupPlanRequestSchema, makeupPlanSchema } = require('../../schemas.cjs')
 const { factFieldSchema, factRecordSchema, assistantProductSourceSchema } = require('../../knowledge/product-facts-schema.cjs')
-const { knowledgeSources, knowledgeEntries, knowledgeEvidence } = require('../../knowledge/beauty-knowledge.cjs')
+const knowledge = require('../../knowledge/beauty-knowledge.cjs')
+const { knowledgeSources, knowledgeEvidence } = knowledge
+const { retrieval } = require('../../knowledge/contracts.cjs')
 // Provenance identity, not a claim that a URL proves arbitrary prose. Fact fields
 // and extractive web claims still use their existing dedicated validators.
 function sourceKey(source) {
@@ -14,7 +16,7 @@ function sourceKey(source) {
 }
 function validKnowledgeEvidence(result) {
   return (result.knowledgeEvidence || []).every((item) => {
-    const entry = knowledgeEntries.find((entry) => entry.id === item.id && entry.version === item.version)
+    const entry = knowledge.knowledgeEntries.find((entry) => entry.id === item.id && entry.version === item.version)
     const { stepIds, ...evidence } = item
     return entry && require('node:util').isDeepStrictEqual(evidence, knowledgeEvidence([entry])[0])
   })
@@ -34,7 +36,9 @@ const definitions = {
     input: z.object({ conditions: z.object({ budget: z.number().finite().nonnegative().optional(), excludedBrands: z.array(text).optional() }).passthrough(), query: z.string() }),
     output: z.array(z.object({ product: z.object({ id: text }).passthrough(), evidence: z.array(text), score: z.number().finite() })) },
   facts: { purpose: '读取指定版本的受控产品事实', remote: false, retry: false,
-    input: z.object({ productId: text, fields: z.array(factFieldSchema).min(1), selector: z.object({ version: z.string().optional(), sku: z.string().nullable().optional() }).strict() }),
+    input: z.object({ productId: text, fields: z.array(factFieldSchema).min(1), selector: z.object({
+      version: z.string().optional(), sku: z.string().nullable().optional(), otherVariant: z.boolean().optional(),
+    }).strict() }),
     output: z.object({ productId: text, fields: z.array(factRecordSchema), sources: z.array(assistantProductSourceSchema), mismatch: z.boolean() }).passthrough() },
   search: { purpose: '取得当轮外部来源', remote: true, retry: 'provider_only', input: text, output: z.array(source.extend({ content: text })).max(10) },
   weather: { purpose: '适配已有天气查询', remote: true, retry: 'provider_only',
@@ -48,7 +52,8 @@ const definitions = {
 }
 
 definitions.knowledge.sources = (result) => knowledgeSources(result.entries)
-definitions.knowledge.validate = (result) => result.entries.every((item) => knowledgeEntries.some((entry) => require('node:util').isDeepStrictEqual(entry, item)))
+definitions.knowledge.validate = (result) => (!result.schemaVersion || retrieval.safeParse(result).success)
+  && result.entries.every((item) => knowledge.knowledgeEntries.some((entry) => require('node:util').isDeepStrictEqual(entry, item)))
 definitions.facts.sources = (result) => result.sources
 definitions.search.sources = (result) => result
 definitions.weather.sources = (result) => [{ url: result.source.url, accessedAt: result.source.retrievedAt }]

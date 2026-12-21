@@ -85,15 +85,16 @@ function validateClaims(raw, results, fields) {
 async function answerProductFacts({ products, index, query, messages, profile, provider, intent }) {
   const request = factQuery(query, products)
   const snapshots = products.map((product) => {
-    const snapshot = index.read(product.id, request.fields, { sku: request.sku })
+    const selector = { sku: request.sku, otherVariant: request.otherVariant && !request.version }
+    const snapshot = index.read(product.id, request.fields, selector)
     if (request.version && !normalize(snapshot.version).includes(normalize(request.version))) {
       return index.read(product.id, request.fields, { version: 'unmatched-requested-version' })
     }
-    const recordedQuantity = index.read(product.id, ['netContent'], { sku: request.sku }).fields[0]
+    const recordedQuantity = index.read(product.id, ['netContent'], selector).fields[0]
     if (products.length === 1 && request.quantity && recordedQuantity.value && normalize(request.quantity) !== normalize(recordedQuantity.value)) {
       return index.read(product.id, request.fields, { version: 'unmatched-requested-quantity' })
     }
-    return { ...snapshot, productLink: index.productLink(product.id, { version: snapshot.version, sku: snapshot.sku }) }
+    return { ...snapshot, productLink: snapshot.mismatch ? null : index.productLink(product.id, { version: snapshot.version, sku: snapshot.sku }) }
   })
   const sources = snapshots.flatMap((snapshot) => snapshot.sources).slice(0, 8)
   const fallback = renderLocalFacts(snapshots, sources, request) + '\n' + productMarkers(products)

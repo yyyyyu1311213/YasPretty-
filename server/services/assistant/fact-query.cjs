@@ -30,26 +30,32 @@ const fieldPatterns = {
   verificationDate: /核验日期|核验时间|什么时候核验|哪天核验/,
   skins: /适合|卡粉|脱妆|暗沉/,
 }
+function variantSelector(question) {
+  return {
+    otherVariant: /(?:其他|其它|另一个|另一|不同|别的)\s*(?:款|个|的)?\s*(?:SKU|货号|商品编号|版本|规格)/i.test(question),
+    sku: question.match(/(?:SKU|货号|商品编号)\s*[:：]?\s*([a-z0-9-]+)/i)?.[1] || null,
+    version: question.match(/20\d{2}年?版|第[一二三四五六七八九十\d]+代|\d+(?:\.\d+)+版/)?.[0] || null,
+  }
+}
 function factQuery(query, products) {
   let question = String(query).normalize('NFKC')
   for (const name of products.flatMap(productNameVariants).sort((a, b) => b.length - a.length)) {
     question = question.replaceAll(name.normalize('NFKC'), '')
   }
-  const fields = Object.entries(fieldPatterns).filter(([, pattern]) => pattern.test(question)).map(([field]) => field)
+  const fields = Object.entries(fieldPatterns).filter(([key, pattern]) => key !== 'versionChange' && pattern.test(question)).map(([field]) => field)
   if (isPurchaseLinkRequest(question) && !fields.includes('purchaseLink')) fields.push('purchaseLink')
   if (fields.includes('netContent') && !fields.includes('specification')) fields.unshift('specification')
   const overview = fields.length === 0
-  const timelyFields = fields.some((field) => ['price', 'ingredients', 'promotion', 'launch', 'reviews', 'versionChange'].includes(field))
+  const timelyFields = fieldPatterns.versionChange.test(question) || fields.some((field) => ['price', 'ingredients', 'promotion', 'launch', 'reviews'].includes(field))
   const archivalRecordQuestion = !timelyFields && (fields.includes('purchaseLink')
     || fields.some((field) => ['origin', 'businessEntity', 'officialStoreName', 'officialStoreFlag', 'verificationDate'].includes(field))
       && /核验|受控|记录|已记录|官方旗舰店/.test(String(query || '')))
   return { fields: overview ? ['category', 'skins', 'finish', 'coverage', 'cautions'] : fields,
     overview, online: !archivalRecordQuestion && (isProductResearchRequired({ query, intent: 'product_fact', productMatched: products.length > 0 })
-      || fields.some((field) => ['price', 'ingredients', 'promotion', 'launch', 'reviews', 'purchaseLink', 'versionChange'].includes(field)) || /最新|最近|目前|今年|20\d{2}/.test(question)),
-    sku: question.match(/(?:SKU|货号|商品编号)\s*[:：]?\s*([a-z0-9-]+)/i)?.[1] || null,
-    version: question.match(/20\d{2}年?版|第[一二三四五六七八九十\d]+代|\d+(?:\.\d+)+版/)?.[0] || null,
+      || timelyFields || fields.includes('purchaseLink') || /最新|最近|目前|今年|20\d{2}/.test(question)),
+    ...variantSelector(question),
     quantity: question.match(/\d+(?:\.\d+)?\s*(?:g|ml|克|毫升)/i)?.[0] || null,
     advice: /便携|方便携带|放包|补妆/.test(question) }
 }
 
-module.exports = { factQuery }
+module.exports = { factQuery, variantSelector }

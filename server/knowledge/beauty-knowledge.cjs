@@ -1,20 +1,26 @@
-const { referenceSites } = require('./reference-sites.cjs')
-const entries = require('./beauty-entries.cjs')
+const { knowledgeStore } = require('./knowledge-index.cjs')
+const { schemaVersion } = require('./contracts.cjs')
 const { topicsForIntent, normalizeKnowledgeText, matchesQuestion } = require('./knowledge-topics.cjs')
 const { aliasVersion, matchingAliases } = require('./knowledge-aliases.cjs')
 const { analyzeKnowledgeQuery, permitsEntry } = require('./knowledge-query.cjs')
-const referenceById = new Map(referenceSites.map((site) => [site.id, site]))
-const knowledgeEntries = Object.freeze(entries)
 
 function grams(value) {
   const text = normalizeKnowledgeText(value).replace(/[^\p{L}\p{N}]/gu, '')
   return new Set(Array.from({ length: Math.max(0, text.length - 1) }, (_, i) => text.slice(i, i + 2)))
 }
-const documents = new Map(entries.map((entry) => [entry.id, grams([entry.title, ...entry.keywords].join(' '))]))
-const frequency = new Map()
-for (const tokens of documents.values()) for (const token of tokens) frequency.set(token, (frequency.get(token) || 0) + 1)
+let cached
+function lexicalIndex(snapshot) {
+  if (cached?.snapshot === snapshot) return cached
+  const entries = snapshot.repository.knowledgeEntries
+  const documents = new Map(entries.map((entry) => [entry.id, grams([entry.title, ...entry.keywords].join(' '))]))
+  const frequency = new Map()
+  for (const tokens of documents.values()) for (const token of tokens) frequency.set(token, (frequency.get(token) || 0) + 1)
+  cached = { snapshot, entries, documents, frequency }
+  return cached
+}
+lexicalIndex(knowledgeStore.read())
 
-function lexicalScore(entry, query, intent) {
+function lexicalScore(entry, query, intent, { entries, documents, frequency }) {
   const text = normalizeKnowledgeText(query)
   const exact = entry.keywords.filter((word) => normalizeKnowledgeText(word).length >= 4 && text.includes(normalizeKnowledgeText(word))).length
   const title = text.includes(normalizeKnowledgeText(entry.title))
@@ -34,26 +40,58 @@ function lexicalScore(entry, query, intent) {
 }
 
 function scoreEntry(entry, query, intent) {
+  const index = lexicalIndex(knowledgeStore.read())
+  if (!index.documents.has(entry.id)) return 0
   const analysis = analyzeKnowledgeQuery(query)
   return Math.max(0, ...analysis.questions.filter((question) => permitsEntry(entry, question, analysis))
-    .map((question) => lexicalScore(entry, question.matchText, intent)))
+    .map((question) => lexicalScore(entry, question.matchText, intent, index)))
 }
 
 function entryContext(entry) {
+  if (!isCurrentEntry(entry)) return ''
   return `[${entry.id}] ${entry.title}\n适用条件：${entry.conditions.join('；')}\n一般手法：${entry.techniques.join('')}\n限制：${entry.limitations.join('')}\n必要安全边界：${entry.safetyBoundaries.join('')}\n版本：${entry.version}；内容复核：${entry.reviewedAt}\n来源支持范围：${entry.referenceIds.map((id) => {
-    const site = referenceById.get(id)
-    return `${site.publisher}｜${site.url}｜访问日期 ${site.reviewedAt}｜${site.scope}`
+    const site = knowledgeStore.read().repository.getSourceById(id)
+    return `${site.publisher}｜${site.url}｜访问日期 ${site.accessedAt}｜${site.scope}`
   }).join('；')}`
+}
+
+function isCurrentEntry(entry) {
+  const current = knowledgeStore.read().repository.knowledgeEntries.find(item => item.id === entry.id)
+  return current === entry || Boolean(current && require('node:util').isDeepStrictEqual(current, entry))
+}
+
+function retrievalResult(snapshot, started, status, ranked = [], entries = [], budgetSkippedIds = [], coverage = [], analysis) {
+  const { repository, manifest } = snapshot
+  const matchedIds = ranked.map(({ entry }) => entry.id)
+  const selectedDocumentIds = entries.map(e => e.id)
+  const selectedChunks = selectedDocumentIds.flatMap(repository.getChunksByDocumentId).filter(c => c.chunkType !== 'introduction')
+  const supportedClaimIds = selectedChunks.flatMap(c => c.claimIds.filter(repository.getSupportedClaim))
+  return { status, entries, matchedIds, budgetSkippedIds, coverage, aliasVersion, analysis,
+    matchedDocumentIds: matchedIds, selectedDocumentIds,
+    // Whole-document recall only. The prompt does not include the optional opening.
+    matchedChunkIds: matchedIds.flatMap(id => repository.getChunksByDocumentId(id).map(c => c.id)),
+    selectedChunkIds: selectedChunks.map(c => c.id),
+    evidenceIds: [...new Set([...entries.flatMap(e => e.referenceIds.map(id => 'ref:' + e.id + ':' + id)),
+      ...selectedChunks.flatMap(c => repository.getEvidenceByChunk(c.id).map(e => e.id)),
+      ...supportedClaimIds.flatMap(id => repository.getEvidenceByClaim(id).map(e => e.id))])],
+    supportedClaimIds,
+    ranking: ranked.map(({ entry, score }) => ({ documentId: entry.id, score })),
+    missing: coverage.filter(item => item.status !== 'covered').map(item => item.question),
+    schemaVersion, indexVersion: manifest.indexVersion, elapsedMs: performance.now() - started }
 }
 
 function searchKnowledge(query, intent = '', options = {}) {
   const started = performance.now()
+  const snapshot = knowledgeStore.read()
   try {
+    if (snapshot.manifest.result === 'failed') return retrievalResult(snapshot, started, 'failed')
+    const index = lexicalIndex(snapshot)
+    const { entries } = index
     const { maxChars = 3200, maxEntries = 6, taskState } = options
     if (!Number.isFinite(maxChars) || !Number.isFinite(maxEntries)) throw new TypeError('Invalid knowledge budget')
     const analysis = analyzeKnowledgeQuery(query, { taskState })
     const rankedQuestions = analysis.questions.map((question) => ({ question,
-      ranked: entries.map((entry) => ({ entry, score: permitsEntry(entry, question, analysis) ? lexicalScore(entry, question.matchText, intent) : 0 }))
+      ranked: entries.map((entry) => ({ entry, score: permitsEntry(entry, question, analysis) ? lexicalScore(entry, question.matchText, intent, index) : 0 }))
         .filter(({ score }) => score > 0).sort((a, b) => b.score - a.score || b.entry.priority - a.entry.priority),
     }))
     // Give each subquestion a first choice before spending the remaining budget on supplements.
@@ -78,11 +116,10 @@ function searchKnowledge(query, intent = '', options = {}) {
     })
     const status = !ranked.length ? 'no_match' : !selected.length ? 'budget_exceeded'
       : coverage.some((item) => item.status !== 'covered') ? 'partial' : 'usable'
-    return { status, entries: selected, matchedIds: ranked.map(({ entry }) => entry.id), budgetSkippedIds, coverage,
-      aliasVersion, analysis, elapsedMs: performance.now() - started }
+    return retrievalResult(snapshot, started, status, ranked, selected, budgetSkippedIds, coverage, analysis)
   } catch {
     // No error details or user text are logged. Processing failure is not absence of knowledge.
-    return { status: 'failed', entries: [], matchedIds: [], budgetSkippedIds: [], coverage: [], aliasVersion, elapsedMs: performance.now() - started }
+    return retrievalResult(snapshot, started, 'failed')
   }
 }
 
@@ -92,20 +129,19 @@ function retrieveKnowledge(query, intent = '', options = {}) {
 
 function knowledgeSources(selected) {
   const seen = new Set()
-  return selected.flatMap((entry) => entry.referenceIds.map((id) => {
-    const site = referenceById.get(id)
-    if (!site || seen.has(id)) return null
-    seen.add(id)
-    return { kind: 'knowledge', title: site.title, url: site.url, publisher: site.publisher, accessedAt: site.reviewedAt }
+  const { repository } = knowledgeStore.read()
+  return selected.flatMap((entry) => repository.getRelatedSources(entry.id).map((site) => {
+    if (seen.has(site.id)) return null
+    seen.add(site.id)
+    return { kind: 'knowledge', title: site.title, url: site.url, publisher: site.publisher, accessedAt: site.accessedAt }
   }).filter(Boolean))
 }
 
 function knowledgeEvidence(selected) {
-  return selected.map((entry) => ({ id: entry.id, title: entry.title, version: entry.version,
+  return selected.filter(isCurrentEntry).map((entry) => ({ id: entry.id, title: entry.title, version: entry.version,
     reviewedAt: entry.reviewedAt, conditions: entry.conditions, limitations: entry.limitations, safetyBoundaries: entry.safetyBoundaries,
-    sources: entry.referenceIds.map((id) => {
-      const site = referenceById.get(id)
-      return { title: site.title, url: site.url, publisher: site.publisher, accessedAt: site.reviewedAt, supports: [site.scope] }
+    sources: knowledgeStore.read().repository.getRelatedSources(entry.id).map((site) => {
+      return { title: site.title, url: site.url, publisher: site.publisher, accessedAt: site.accessedAt, supports: [site.scope] }
     }),
   }))
 }
@@ -125,4 +161,8 @@ function localKnowledgeAnswer(selected, techniqueSeparator = '') {
   }).join('\n\n')
 }
 
-module.exports = { formatKnowledgeContext, knowledgeEntries, knowledgeSources, knowledgeEvidence, localKnowledgeAnswer, retrieveKnowledge, searchKnowledge, referenceSites, scoreEntry, entryContext }
+module.exports = { formatKnowledgeContext, knowledgeSources, knowledgeEvidence, localKnowledgeAnswer, retrieveKnowledge, isCurrentEntry,
+  searchKnowledge, scoreEntry, entryContext,
+  get knowledgeEntries() { return knowledgeStore.read().repository.knowledgeEntries },
+  get referenceSites() { return knowledgeStore.read().repository.referenceSites },
+}

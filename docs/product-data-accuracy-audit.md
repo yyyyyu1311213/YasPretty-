@@ -1636,3 +1636,23 @@ ARCH-14保持done；本轮收尾，无新的实施阶段，没有既定的新标
 ### 2026-12-21 09:02（北京时间）R.111 阶段 1 人工验收与上传授权
 
 项目负责人已确认 R.111 阶段 1 人工验收并授权上传 `dev`。**本阶段无新增核验，继承上一条结论。** 人工验收与上传授权不构成新的商品在线核验，不提升产品、价格、版本、SKU、规格、色号、成分、来源、图片或授权状态；recorded、pending、unknown、conflict、空值及不适用口径保持不变。阶段 2 未获授权且未启动。提交与实际远端 SHA 以成功推送后的 Git 回执为准。
+
+### 2026-12-21 09:58（北京时间）R.111 小Y RAG 专项阶段 2 · 商品证据映射
+
+2026-12-21 北京时间 09:19:42 开始核对，09:56:54 再次 git fetch origin dev 和 ls-remote，dev、HEAD、origin/dev 和实际远端均为 `91eb551ef64a5d85450de9ed3b261b0158adaefd`，前后差异 0/0，15 个历史 ARCH 标签及其指向一致。阶段 0 沿用 YAS-2026-0078 的 5fd8854，阶段 1 已验收归档。阶段 2 仅本地实施，current / 待人工验收。未暂存、提交、推送、打标签、发布或删除分支，无本阶段新 SHA 或 tag。回退基线为 91eb551，未提交现场不构成版本回退点。
+
+**本阶段无新增核验，继承上一条结论。** 未修改商品、价格、图片、评分、来源、授权、核验日期或推荐权重。未查看外部商品页，未访问真实模型、检索或真实用户资料。所有核验、授权及删除联系责任仍按原台账执行。
+
+[实际变更文件与调用路径](xiaoy-rag-stage-2-architecture.md)及[迁移审计与回退](xiaoy-rag-stage-2-migration.md)列出完整清单。server/knowledge/ 新增 contracts、normalize、integrity、knowledge-index、product-evidence 五个 .cjs 模块和两个 .test.js，修改 beauty-knowledge、plan-knowledge、product-facts-adapter、product-facts-index。server/services/ 调整 assistant-service、makeup-plan-service 和 assistant/ 下的 beginner-guidance、fact-answer、fact-query、knowledge-answer、tool-registry。新增 scripts/knowledge-index.mjs，更新 package.json、scripts/xiaoy-rag-evaluate.mjs、tests/browser/xiaoy-rag-audit.mjs、README、两份计划、三份专项报告和两份累计报告。POST /api/assistant 与 POST /api/makeup-plans 外部结构不变。
+
+111 件商品 × 28 字段，对照旧索引完整默认 read 和 productLink 无差异。recorded 1025、pending 392、unknown 1663、conflict 28。440 个档案来源 ID 对应 1832 个关系，含字段级 1417、未确认 399、冲突 16。R111-03 现有 72 件受控购买入口，显式 SKU 0，F025 所问其他版本不借默认链接。R111-08 持妆缺 80、待核 30、冲突 1，页面仍存在 null 小时。R111-10 保留 35 篇知识原有 73 条文档关联，未提升 119 条候选断言。R111-11 图片授权 111 件 pending，fenty-pro-filtr 和 loreal-paris-single-eyeshadow 仍 blocked，后者仍可进入无条件推荐。来源披露不等于版权授权，保留公开展示与删除入口复核风险。
+
+[验证与验收清单](xiaoy-rag-stage-2-validation.md)记录隔离命令及失败证据。npm run knowledge:validate、knowledge:build、knowledge:audit 均通过，0 ERROR、16 WARNING、1 INFO。定向 506/506。npm test 默认并行 2177/2178，AI-R03 第 19 行超过 5 秒，4 workers 与串行均 2178/2178。npm run build 通过，保留分包警告。git diff --check 通过。node scripts/xiaoy-rag-evaluate.mjs 执行 250/250，符合 188/250，较原 187 仅 F025 改变。Chrome 桌面和 360px 正确性 24/24，审计执行 18 项、符合 8 项。旧检索套件第 91 行超时，保留 R111-12。
+
+缺少匹配档案不输出替代购买地址。知识失效停止使用，保留本地推荐。未处理推荐评分与展示门禁，未验证实时价格、库存、图片权利、语义支持及公网性能。未变更视频或比赛表述，阶段 3 未启动。
+
+### 2026-12-21 15:40（北京时间）R.111 小Y RAG 阶段 2 人工验收与上传授权
+
+项目负责人明确回复“人工验收完毕，上传到github上去”。R.111 阶段 2 从 current / 待人工验收转为 **done / 人工验收通过**，授权将已验收的 30 个路径提交并正常推送至 dev。此前待验收记录保留为当时事实。未收到逐项人工设备或操作明细，不据此提升资料核验等级。仅同步验收与复验记录，未再修改生产代码、正式资料或断言。阶段 3～11 未启动，无新 ARCH 阶段或标签，不发布。实际提交及远端 SHA 以推送后回执为准。
+
+**本阶段无新增核验，继承上一条结论。** 以 dev 的 `91eb551` 为基线。验收不改变 111 件商品、3108 个字段、72 个既有购买入口、111 件图片授权 pending、两件 blocked 和 119 条知识断言待复核的结论。未重新访问商品、图片或外部资料来源。

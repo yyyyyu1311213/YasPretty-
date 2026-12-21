@@ -1,6 +1,7 @@
 const { assistantResponseSchema } = require('../schemas.cjs')
 const { AppError } = require('../errors.cjs')
-const { knowledgeSources, knowledgeEvidence, knowledgeEntries, searchKnowledge } = require('../knowledge/beauty-knowledge.cjs')
+const knowledge = require('../knowledge/beauty-knowledge.cjs')
+const { knowledgeSources, knowledgeEvidence, searchKnowledge } = knowledge
 const { intentRouter, intentDecision, needsOnlineResearch, needsWebSearch, hasSkinDiscomfort, hasEyeExposure, hasAppearanceInference, isWeatherText, isWeatherMakeupRequest, isCatalogSizeQuestion, isUnverifiableGuarantee } = require('./assistant/intent-router.cjs')
 const { resolveProducts, questionForSelection } = require('./assistant/product-resolver.cjs')
 const { extractParameters, extractGuidedParameters, planInput } = require('./assistant/parameters.cjs')
@@ -12,6 +13,7 @@ const { buildSystemPrompt, searchFallbackAnswer, recommendationAnswer, tintedMoi
 const { createProductFactsIndex } = require('../knowledge/product-facts-index.cjs')
 const { catalogSize } = require('../knowledge/product-facts-adapter.cjs')
 const { answerProductFacts } = require('./assistant/fact-answer.cjs')
+const { variantSelector } = require('./assistant/fact-query.cjs')
 const { answerKnowledge } = require('./assistant/knowledge-answer.cjs')
 const { advanceGuidedIntake, beginGuidedIntake } = require('./assistant/guided-intake.cjs')
 const { isBeginnerRequest, goalFromText, wantsDirectAnswer, beginnerNext, beginnerAnswer, continueBeginner, beginnerFollowupAnswer } = require('./assistant/beginner-guidance.cjs')
@@ -849,13 +851,14 @@ function createAssistantService({ zhipuProvider: provider, weatherProvider: prov
         : null
       const researchDomains = researchProduct ? officialResearchDomains(researchProduct, products) : []
       const researchTopic = classifyProductResearchTopic(question)
+      const variant = variantSelector(question)
       const normalizedResearchQuery = researchProduct && (intent === 'external_research' || intent === 'product_fact')
         ? researchTopic === 'formula_change'
           ? `${researchProduct.brand || ''} ${researchProduct.name || ''} 最近 改版 配方 成分`.replace(/\s+/g, ' ').trim()
           : `${researchProduct.brand || ''} ${researchProduct.name || ''} ${searchRequest.query}`.replace(/\s+/g, ' ').trim()
         : searchRequest.query
       const researchKey = useWebSearch
-        ? JSON.stringify({ productId: researchProduct?.id || null, brand: researchProduct?.brand || '', name: researchProduct?.name || '', topic: researchTopic || 'general', recency: searchRequest.options.recency || 'noLimit', query: researchProduct && researchTopic === 'formula_change' ? null : normalizedResearchQuery })
+        ? JSON.stringify({ variant, productId: researchProduct?.id || null, brand: researchProduct?.brand || '', name: researchProduct?.name || '', topic: researchTopic || 'general', recency: searchRequest.options.recency || 'noLimit', query: researchProduct && researchTopic === 'formula_change' ? null : normalizedResearchQuery })
         : null
       let webResults = []
       let searchFailure = null
@@ -872,7 +875,10 @@ function createAssistantService({ zhipuProvider: provider, weatherProvider: prov
               acceptResults: (results) => {
                 const currentResults = filterResearchResults(results, searchRequest)
                 const topicalResults = filterTopicalResearchResults(currentResults, question)
-                return filterProductResearchResults(topicalResults, researchProduct, question, [facts.productLink(researchProduct?.id || researchProduct?.productId)].filter(Boolean))
+                const link = facts.productLink(researchProduct?.id || researchProduct?.productId, {
+                  ...variant, sku: variant.sku ?? undefined, version: variant.version ?? undefined,
+                })
+                return filterProductResearchResults(topicalResults, researchProduct, question, [link].filter(Boolean))
               },
             })
             context.researchCache?.set(researchKey, webResults)
@@ -1086,7 +1092,7 @@ function createAssistantService({ zhipuProvider: provider, weatherProvider: prov
   }
   return {
     async answer(input, requestContext = {}) {
-      const execution = createExecution({ ...executionOptions, products, knowledge: knowledgeEntries, sink: traceSink, ...requestContext })
+      const execution = createExecution({ ...executionOptions, products, knowledge: knowledge.knowledgeEntries, sink: traceSink, ...requestContext })
       let failure
       try {
         const result = await execute(input, execution)

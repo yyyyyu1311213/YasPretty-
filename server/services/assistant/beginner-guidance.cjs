@@ -1,4 +1,11 @@
-const { knowledgeEntries, knowledgeSources, knowledgeEvidence } = require('../../knowledge/beauty-knowledge.cjs')
+const knowledge = require('../../knowledge/beauty-knowledge.cjs')
+const { knowledgeSources, knowledgeEvidence } = knowledge
+
+function missingLesson() {
+  const answer = '这一步的资料暂时不可用，稍后再试一次吧。'
+  return { answer, answerMode: 'clarification', status: 'unavailable', missing: [answer],
+    sources: [], knowledgeEvidence: [], knowledgeIds: [] }
+}
 
 // Request goals, not identity or saved profile attributes. Reuses the intake question contract.
 const goalOptions = [
@@ -72,7 +79,8 @@ function beginnerAnswer(guidance, conditions = {}) {
       : goal === 'goal-eye-lip' ? ['quick-everyday-makeup', 'soft-glam-style-language']
         : ['quick-everyday-makeup', 'foundation-application-basics', 'mens-natural-brows',
           ...(time === 'time-five' ? [] : ['concealer-and-foundation-order']), ...(route === 'men' ? ['mens-natural-base'] : [])]
-  const entries = ids.map((id) => knowledgeEntries.find((entry) => entry.id === id)).filter(Boolean)
+  const entries = ids.map((id) => knowledge.knowledgeEntries.find((entry) => entry.id === id)).filter(Boolean)
+  if (entries.length !== ids.length) return missingLesson()
   const technique = (id, index = 0) => entries.find((entry) => entry.id === id)?.techniques[index]
   let lead
   let steps
@@ -134,7 +142,8 @@ function beginnerFollowupAnswer(guidance, conditions) {
   const ids = guidance.step === 'brow' ? ['mens-natural-brows']
     : guidance.step === 'color' ? ['quick-everyday-makeup', 'soft-glam-style-language']
       : guidance.step === 'finish' ? ['mens-natural-base', 'quick-everyday-makeup'] : ['quick-everyday-makeup']
-  const entries = ids.map((id) => knowledgeEntries.find((entry) => entry.id === id)).filter(Boolean)
+  const entries = ids.map((id) => knowledge.knowledgeEntries.find((entry) => entry.id === id)).filter(Boolean)
+  if (entries.length !== ids.length) return missingLesson()
   const technique = (id, index = 0) => entries.find((entry) => entry.id === id)?.techniques[index]
   const content = guidance.step === 'brow' ? ['接下来整理眉毛。底妆之后先做这一步：', ...entries[0].techniques]
     : guidance.step === 'color' ? ['接下来可以选一个唇颊或眼部重点；这些是可选项，不必全部加上。',

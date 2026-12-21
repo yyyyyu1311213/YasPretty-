@@ -4508,3 +4508,25 @@ Chrome 159、dist 与本机 Fastify，1440×900 和 360×900。node tests/browse
 上传授权仅覆盖 R.111 已验收交付。本次不创建或移动标签、不发布、不删除分支、不强推、不启动阶段 2；ARCH-14 继续 done，无新 `current`。生产行为、依赖、正式知识、商品事实和推荐权重仍未改变。提交及实际远端 SHA 以成功推送后的回执为准。
 
 **09:06～09:08 提交前复验。** 在 `NODE_OPTIONS=--require ./scripts/xiaoy-rag-isolate.cjs` 隔离环境中，默认评测退出 0，250/250 执行、187/250 符合全部适用临时断言；定向 Vitest 8 文件 182/182、全量 `npm test` 133 文件 2113/2113 全部通过；`npm run build` 成功转换 1891 模块并保留既有 >500 kB 分包警告。Chrome 159、真实 dist 与本机 Fastify 的 `assistant-correctness.mjs` 为 24/24；`xiaoy-rag-audit.mjs` 两视口 18/18 执行完成，6/18 业务符合，12 个不符合仍是已记录的 6 类风险在桌面和 360px 各复现一次。`git diff --check`、16 路径白名单及 10 份相关 Markdown 的本地相对链接检查通过，索引仍为空。模拟 provider 与页面结果不代表真实 GLM、联网质量、实体手机、语义支持率或公网性能。
+
+### 2026-12-21 09:58（北京时间）R.111 小Y RAG 专项阶段 2 · 统一知识库与证据数据架构
+
+2026-12-21 北京时间 09:19:42 开始核对，09:56:54 再次 git fetch origin dev 和 ls-remote，dev、HEAD、origin/dev 和实际远端均为 `91eb551ef64a5d85450de9ed3b261b0158adaefd`，前后差异 0/0，15 个历史 ARCH 标签及其指向一致。阶段 0 沿用 YAS-2026-0078 的 5fd8854，阶段 1 已验收归档。阶段 2 仅本地实施，current / 待人工验收。未暂存、提交、推送、打标签、发布或删除分支，无本阶段新 SHA 或 tag。回退基线为 91eb551，未提交现场不构成版本回退点。
+
+[实际变更文件与调用路径](xiaoy-rag-stage-2-architecture.md)及[迁移审计与回退](xiaoy-rag-stage-2-migration.md)列出完整清单。server/knowledge/ 新增 contracts、normalize、integrity、knowledge-index、product-evidence 五个 .cjs 模块和两个 .test.js，修改 beauty-knowledge、plan-knowledge、product-facts-adapter、product-facts-index。server/services/ 调整 assistant-service、makeup-plan-service 和 assistant/ 下的 beginner-guidance、fact-answer、fact-query、knowledge-answer、tool-registry。新增 scripts/knowledge-index.mjs，更新 package.json、scripts/xiaoy-rag-evaluate.mjs、tests/browser/xiaoy-rag-audit.mjs、README、两份计划、三份专项报告和两份累计报告。POST /api/assistant 与 POST /api/makeup-plans 外部结构不变。
+
+小Y智能选妆、入门教程和妆容条件从同一有效知识视图取资料。35 篇、215 片段、45 来源、73 文档登记、119 待复核断言，逐句支持为 0。R111-03 未指明其他 SKU 不借默认链接，R111-08 保留时长缺失和冲突，R111-10 分离召回、入选、文档登记及断言支持，R111-11 分开公开、图片、推荐、色号、购买开关。本阶段无新增核验，继承上一条结论。
+
+[验证与验收清单](xiaoy-rag-stage-2-validation.md)记录隔离命令及失败证据。npm run knowledge:validate、knowledge:build、knowledge:audit 均通过，0 ERROR、16 WARNING、1 INFO。定向 506/506。npm test 默认并行 2177/2178，AI-R03 第 19 行超过 5 秒，4 workers 与串行均 2178/2178。npm run build 通过，保留分包警告。git diff --check 通过。node scripts/xiaoy-rag-evaluate.mjs 执行 250/250，符合 188/250，较原 187 仅 F025 改变。Chrome 桌面和 360px 正确性 24/24，审计执行 18 项、符合 8 项。旧检索套件第 91 行超时，保留 R111-12。
+
+npm run knowledge:benchmark 热构建 30 次中位数 37.151 ms。过期、撤回或构建失败不回用旧知识快照，源文件变化需各进程重启。保留本地商品浏览、推荐、无 Key 和结构失败降级。仅模拟依赖，未读取真实密钥，未用真实用户数据、照片或记忆，不涉及图片授权变更。W014、W015、W012、P019、T023、K022、空持妆时长和 blocked 展示风险未消除。未启动阶段 3、真实模型验证或公网部署。项目约束与产品目标未改变，AGENTS 和 FINAL-PROMPT 无需修改。本轮文档按实际行为更新，未制作或修改视频、赛事材料，未验证旧视频一致性。
+
+### 2026-12-21 15:40（北京时间）R.111 小Y RAG 阶段 2 人工验收与上传授权
+
+项目负责人明确回复“人工验收完毕，上传到github上去”。R.111 阶段 2 从 current / 待人工验收转为 **done / 人工验收通过**，授权将已验收的 30 个路径提交并正常推送至 dev。此前待验收记录保留为当时事实。未收到逐项人工设备或操作明细，不据此提升资料核验等级。仅同步验收与复验记录，未再修改生产代码、正式资料或断言。阶段 3～11 未启动，无新 ARCH 阶段或标签，不发布。实际提交及远端 SHA 以推送后回执为准。
+
+初次 git fetch origin dev 因本机代理未响应而失败，直连也曾超时和断开。15:39:34 使用仅当前命令进程生效的直连配置重试成功，dev、HEAD、origin/dev 与实际远端均为 `91eb551ef64a5d85450de9ed3b261b0158adaefd`，差异 0/0。15 个历史 ARCH 标签及其指向一致，暂存区为空，工作树仅有本阶段 30 个路径。
+
+15:38～15:39 隔离复验中，三项知识检查通过，定向 506/506。默认 npm test 为 2177/2178，AI-R03 第 19 行耗时 5086 ms，超过原 5000 ms 限制。npm test -- --maxWorkers=4 为 2178/2178。评测 250/250 执行，188/250 符合全部适用断言，剔除耗时后与验收前逐行一致。npm run build 通过，保留大包警告。浏览器正确性 24/24，审计执行 18 项、符合 8 项。未重跑历史 R111-12 套件，原失败记录保留。
+
+本阶段无新增核验，继承上一条结论。

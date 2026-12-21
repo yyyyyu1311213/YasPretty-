@@ -14,12 +14,14 @@ const fullSizePolicy = { id: 'full-size-policy', title: 'YasPretty 产品收录�
 function productFactRecords(product, verification = {}) {
   const reviewed = verification.reviewedFacts || {}
   const commerce = verification.commerce || {}
+  const version = product.officialProductName || product.name
   const identityMatches = (!verification.productId || verification.productId === product.id)
     && (!reviewed.productId || reviewed.productId === product.id)
     && (!reviewed.productName || reviewed.productName === product.name)
+    && [reviewed.version, reviewed.officialProductName, commerce.version].every(value => !value || value === version)
+    && (!commerce.sku || commerce.sku === reviewed.sku)
   const identityConflict = !identityMatches || (verification.issues || []).some((issue) => /品牌.*(?:拼写|不一致|归属)|店铺.*拼写/.test(issue))
   const recorded = identityMatches && reviewed.reviewStatus === 'verified' && reviewed.productMatch !== false
-  const version = product.officialProductName || product.name
   const sku = reviewed.sku || null
   const verifiedAt = date(reviewed.verifiedAt)
   const row = reviewed.source?.row ? '第' + reviewed.source.row + '行' : reviewed.source?.rowSequence ? '序号' + reviewed.source.rowSequence : ''

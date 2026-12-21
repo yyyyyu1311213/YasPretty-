@@ -1,5 +1,5 @@
 const { z } = require('zod')
-const { searchKnowledge, knowledgeSources, knowledgeEvidence, localKnowledgeAnswer, formatKnowledgeContext, entryContext } = require('../../knowledge/beauty-knowledge.cjs')
+const { searchKnowledge, knowledgeSources, knowledgeEvidence, localKnowledgeAnswer, formatKnowledgeContext, entryContext, isCurrentEntry } = require('../../knowledge/beauty-knowledge.cjs')
 const { guidedBeautyPrompt, humanVoicePrompt } = require('./guided-beauty-prompt.cjs')
 
 const organizationSchema = z.object({ sections: z.array(z.object({
@@ -50,6 +50,9 @@ function focusFaceTechniques(query, entry) {
 async function answerKnowledge({ query, presentationQuery = query, intent, provider, budget, products = [], taskState, retrieval }) {
   const result = retrieval || searchKnowledge(query, intent, { maxChars: Math.min(3200, budget?.knowledgeChars ?? 3200), maxEntries: budget?.knowledgeEntries ?? 6, taskState })
   const entries = result.entries
+  const stale = () => ({ answer: '资料状态已更新，请重新提问。', answerMode: 'clarification', sources: [],
+    knowledgeEvidence: [], knowledgeIds: [], status: 'unavailable', missing: ['资料状态已更新。'], retrievalStatus: 'failed' })
+  if (!entries.every(isCurrentEntry)) return stale()
   if (budget) {
     budget.knowledgeChars -= entries.reduce((sum, entry) => sum + entryContext(entry).length + 2, 0)
     budget.knowledgeEntries -= entries.length
@@ -86,6 +89,7 @@ async function answerKnowledge({ query, presentationQuery = query, intent, provi
       answerMode = 'model'
     } catch { ordered = answerEntries }
   }
+  if (!entries.every(isCurrentEntry)) return stale()
   const relatedProducts = [...new Set(entries.flatMap((entry) => entry.suggestedProductIds || []))]
     .map((id) => products.find((product) => product.id === id))
     .filter(Boolean)

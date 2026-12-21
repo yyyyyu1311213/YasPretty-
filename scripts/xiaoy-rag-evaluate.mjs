@@ -327,7 +327,7 @@ function report(r) {
 
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
   const r = await runEvaluation()
-  const out = resolve(root, '.qa/xiaoy-rag-stage-1')
+  const out = resolve(root, process.env.YAS_RAG_OUTPUT_DIR || '.qa/xiaoy-rag-stage-1')
   await mkdir(out, { recursive: true })
   await writeFile(resolve(out, 'results.json'), JSON.stringify(r, null, 2) + '\n')
   const folder = process.argv.includes('--snapshot') ? resolve(root, 'docs') : out

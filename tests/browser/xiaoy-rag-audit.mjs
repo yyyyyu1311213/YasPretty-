@@ -7,7 +7,7 @@ const { buildApp } = require('../../server/app.cjs')
 const { loadConfig } = require('../../server/config.cjs')
 const { cases } = require('../baseline/xiaoy-rag-eval-v1.json')
 const { chromium } = await import(process.env.YAS_QA_PLAYWRIGHT_MODULE || 'playwright')
-const output = '.qa/xiaoy-rag-stage-1/browser'
+const output = (process.env.YAS_RAG_OUTPUT_DIR || '.qa/xiaoy-rag-stage-1') + '/browser'
 await mkdir(output, { recursive: true })
 const calls = []
 const fail = name => async () => { calls.push(name); throw Error('synthetic failure') }

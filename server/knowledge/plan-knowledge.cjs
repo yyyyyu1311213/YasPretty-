@@ -1,4 +1,4 @@
-const { retrieveKnowledge, knowledgeEvidence, entryContext } = require('./beauty-knowledge.cjs')
+const { retrieveKnowledge, knowledgeEvidence, entryContext, isCurrentEntry } = require('./beauty-knowledge.cjs')
 
 function selectPlanKnowledge(profile, request, budget) {
   const naturalMensRoute = /男生|男士|男性/.test(request.style) && !/浓|氛围/.test(request.style)
@@ -31,6 +31,7 @@ function selectPlanKnowledge(profile, request, budget) {
 }
 
 function applyPlanKnowledge(plan, selected) {
+  selected = selected.filter(({ entry }) => isCurrentEntry(entry))
   const overflowCautions = new Set()
   const contour = selected.find(({ entry, stepIds }) => entry.id === 'mens-subtle-contour' && stepIds.includes('contour'))
   const sourceSteps = [...plan.steps]
