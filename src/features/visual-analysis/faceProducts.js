@@ -41,7 +41,7 @@ export function buildFaceProductOverview(features, products, limit = 6) {
   for (const step of buildFaceMakeupReport(features)) {
     const feature = features.find((entry) => entry.id === step.featureId)
     const stepMatches = matchFaceProducts(step, feature, products)
-    const reason = step.style ? `对应${step.style}` : `用于${step.title}步骤`
+    const reason = `用于${step.title}步骤，具体位置与浓淡按当前手法调整`
     groups.push(stepMatches.map(({ product }) => ({ product, reason })))
     for (const { product } of stepMatches) {
       const existing = matched.get(product.id)

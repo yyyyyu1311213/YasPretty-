@@ -1,13 +1,51 @@
+import { useState } from 'react'
 import { FaceProductMatches } from './FaceProductMatches'
 import { FEATURE_OPTIONS } from './faceFeatures'
-import { buildFaceMakeupReport } from './faceMakeupReport'
+import { buildFaceMakeupReport, buildOverallMakeupPlan, FACE_LOOK_OPTIONS, resolveFaceMakeupMethods } from './faceMakeupReport'
 import { getCatalogProducts } from '../catalog/catalogService'
 import { buildFaceProductOverview } from './faceProducts'
 
-export default function FaceFeatureReport({ features, overrides, onCorrect, onOpenProduct }) {
+export default function FaceFeatureReport({ features = [], overrides = {}, onCorrect, onOpenProduct }) {
   const report = buildFaceMakeupReport(features)
+  const [selectedMethods, setSelectedMethods] = useState({})
+  const [lookId, setLookId] = useState('natural')
+  const resolvedReport = resolveFaceMakeupMethods(report, selectedMethods)
+  const overall = buildOverallMakeupPlan(features, report, selectedMethods, lookId)
   const productOverview = buildFaceProductOverview(features, getCatalogProducts())
   return <section className="face-feature-report" aria-labelledby="face-features-title">
+    <section className="face-overall-plan" aria-labelledby="face-overall-plan-title">
+      <div className="face-overall-plan__heading">
+        <div>
+          <span className="face-overall-plan__eyebrow">LOOK COORDINATION · 整体妆容</span>
+          <h2 id="face-overall-plan-title">{overall.title}</h2>
+          <p>{overall.subtitle}</p>
+        </div>
+        <span className="face-overall-plan__palette">{overall.palette}</span>
+      </div>
+      <div className="face-look-picker" role="group" aria-label="整体妆容方向">
+        {FACE_LOOK_OPTIONS.map((look) => <button key={look.id} type="button" aria-pressed={lookId === look.id} onClick={() => setLookId(look.id)}><strong>{look.label}</strong><span>{look.description}</span></button>)}
+      </div>
+      <div className="face-look-colours" aria-label="可选配色示意">{overall.colours.map((colour, index) => <span key={colour}><i style={{ backgroundColor: colour }} aria-hidden="true" />{overall.colourNames[index]}</span>)}<small>风格示意，实际颜色请试色</small></div>
+      <p className="face-plan-update" role="status">当前组合 · {overall.balance.join(' / ')}</p>
+      <details className="face-plan-basis"><summary>查看本次方案依据</summary><p>{overall.basis.length ? overall.basis.map((item) => `${item.label}（${item.source}）`).join(' · ') : '尚无可用形态结论，使用通用建议。'}</p></details>
+      <div className="face-overall-plan__balance" aria-label="整体协调重点">
+        <div><span>视觉重心</span><strong>{overall.emphasis}</strong></div>
+        {overall.pairings.map((item) => <div key={item.title}><span>{item.title}</span><p>{item.detail}</p></div>)}
+      </div>
+      <div className="face-overall-plan__columns">
+        <div>
+          <h3>按当前手法整理的完整步骤</h3>
+          <ol className="face-overall-plan__sequence">
+            {overall.sequence.map((step, index) => <li key={step.title}><span>{String(index + 1).padStart(2, '0')}</span><div><strong>{step.title}</strong><p>{step.detail}</p></div></li>)}
+          </ol>
+        </div>
+        <div className="face-overall-plan__checks">
+          <h3>完成后看这三处</h3>
+          {overall.checks.map((item) => <p key={item}>{item}</p>)}
+        </div>
+      </div>
+      <p className="face-overall-limitation">{overall.limitation}</p>
+    </section>
     <section className="face-product-overview" aria-labelledby="face-product-overview-title">
       <header><h2 id="face-product-overview-title">根据分析结果，为您推荐产品</h2></header>
       {productOverview.length ? <div className="face-overview-list">{productOverview.map(({ product, reason }) => <button className="face-overview-product" key={product.id} type="button" onClick={() => onOpenProduct(product)}>
@@ -30,12 +68,17 @@ export default function FaceFeatureReport({ features, overrides, onCorrect, onOp
           </select></label>
         </div>
         <div className="face-feature-plan" aria-label={`${entry.title}的妆容方案`}>
-          {report.filter((step) => step.featureId === entry.id).map((step) => {
+          {resolvedReport.filter((step) => step.featureId === entry.id).map((step) => {
+            const selected = step.selectedMethod
             return <section key={step.id} data-report-step={step.id}>
-              <div className="face-makeup-step-title"><h3>{step.title}</h3><span>{step.source}</span></div>
-              {step.style && <p className="face-look"><strong>推荐妆造</strong> {step.style}</p>}
-              <p className="face-technique">{step.technique}</p>
-              {(step.reason || step.finish) && <details className="face-plan-detail"><summary>查看补充说明</summary>{step.reason && <p>{step.reason}</p>}{step.finish && <p><strong>镜前检查</strong> {step.finish}</p>}</details>}
+              <div className="face-makeup-step-title"><h3>{step.title}</h3><span>{step.source}</span><span className="face-step-basis">{step.basis}</span></div>
+              <p className="face-look"><strong>当前手法</strong> {selected.label}</p>
+              <div className="face-method-picker" role="group" aria-label={`${step.title}的上妆手法`}>
+                <span>选择上妆手法</span>
+                <div>{step.methods.map((method) => <button key={method.id} type="button" className="face-method-button" aria-pressed={method.id === selected.id} onClick={() => setSelectedMethods((previous) => ({ ...previous, [step.id]: method.id }))}>{method.label}</button>)}</div>
+              </div>
+              <p className="face-technique">{selected.technique}</p>
+              {(selected.reason || step.finish) && <details className="face-plan-detail"><summary>查看补充说明</summary>{selected.reason && <p>{selected.reason}</p>}{step.finish && <p><strong>镜前检查</strong> {step.finish}</p>}</details>}
               <FaceProductMatches step={step} entry={entry} onOpenProduct={onOpenProduct} />
             </section>
           })}

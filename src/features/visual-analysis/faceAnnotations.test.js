@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { analyzeFaceFeatures, describeFaceFeatures, describeFaceContour } from './faceFeatures'
-import { buildFaceMakeupReport } from './faceMakeupReport'
+import { buildFaceMakeupReport, buildOverallMakeupPlan } from './faceMakeupReport'
 import { __test__ as mediaPipeAdapterTest } from './mediaPipeReconstruction'
 
 // Explicit geometric fixtures, not accuracy claims about real faces.
@@ -133,5 +133,21 @@ describe('local makeup report', () => {
       basis:'偏宽眼距', source:'依据照片估算', style:'内侧柔和聚焦的眼妆',
     })
     expect(narrow.find((step)=>step.id==='eyeSpacing').technique).not.toBe(wide.find((step)=>step.id==='eyeSpacing').technique)
+  })
+  it('provides selectable technique variants and a coordinated overall look', () => {
+    const features = [...describeFaceFeatures(face()), describeFaceContour('long')]
+    const report = buildFaceMakeupReport(features)
+    expect(report).toHaveLength(7)
+    expect(report.every((step) => step.methods)).toBe(true)
+    expect(report.find((step) => step.id === 'eyes').methods).toHaveLength(3)
+    expect(report.find((step) => step.id === 'eyes').methods.map((method) => method.technique)).toEqual(expect.arrayContaining([
+      expect.stringContaining('睫毛根部'), expect.stringContaining('瞳孔上方'),
+    ]))
+    const overall = buildOverallMakeupPlan(features, report)
+    expect(overall.sequence).toHaveLength(9)
+    expect(overall.balance).toEqual(expect.arrayContaining([expect.stringContaining('脸部修容 · 横向修容')]))
+    const round = buildFaceMakeupReport([...describeFaceFeatures(face({ aperture: 0.38 })), describeFaceContour('round')])
+    expect(round.find((step) => step.id === 'eyes').methods.map((method) => method.label)).not.toEqual(report.find((step) => step.id === 'eyes').methods.map((method) => method.label))
+    expect(buildOverallMakeupPlan(features, report).title).not.toBe(buildOverallMakeupPlan([...describeFaceFeatures(face({ aperture: 0.38 })), describeFaceContour('round')], round).title)
   })
 })

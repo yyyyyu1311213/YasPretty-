@@ -49,6 +49,7 @@ describe('face technique product matching', () => {
     expect(overview).toHaveLength(6)
     expect(new Set(overview.map(({ product }) => product.id)).size).toBe(overview.length)
     expect(overview.every(({ product, reason }) => getCatalogProducts().includes(product) && reason.length > 0)).toBe(true)
+    expect(overview.every(({ reason }) => reason.startsWith('用于') && !reason.includes('对应'))).toBe(true)
     expect(overview.some(({ product }) => product.category === '唇妆')).toBe(true)
     expect(buildFaceProductOverview(features, [], 6)).toEqual([])
   })
