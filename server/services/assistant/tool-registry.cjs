@@ -53,7 +53,10 @@ const definitions = {
 
 definitions.knowledge.sources = (result) => knowledgeSources(result.entries)
 definitions.knowledge.validate = (result) => (!result.schemaVersion || retrieval.safeParse(result).success)
-  && result.entries.every((item) => knowledge.knowledgeEntries.some((entry) => require('node:util').isDeepStrictEqual(entry, item)))
+  && result.entries.every(knowledge.isCurrentEntry)
+  && (!result.schemaVersion || (result.contextChars === knowledge.formatKnowledgeContext(result.entries).length
+    && require('node:util').isDeepStrictEqual(result.selectedChunkIds,
+      result.entries.flatMap(require('../../knowledge/retrieval/context.cjs').chunksFor).map(c => c.id))))
 definitions.facts.sources = (result) => result.sources
 definitions.search.sources = (result) => result
 definitions.weather.sources = (result) => [{ url: result.source.url, accessedAt: result.source.retrievedAt }]

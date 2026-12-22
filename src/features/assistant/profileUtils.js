@@ -12,8 +12,11 @@ const otherSubject = /朋友|妈妈|姐姐|妹妹|同事|别人|她|他|这款|�
 // A monetary ceiling is not a specification, a quoted selling price or a lower bound.
 export function extractSpendingLimit(text) {
   // Normalize spoken amounts only next to an explicit money/budget boundary.
-  text = String(text).replace(/([一二两三四五六七八九])百(?=(?:元|块钱|块)?(?:以内|以下|内|左右|上下))/g,
-    (_, digit) => String(({ 一: 1, 二: 2, 两: 2, 三: 3, 四: 4, 五: 5, 六: 6, 七: 7, 八: 8, 九: 9 })[digit] * 100))
+  text = String(text).replace(/([一二两三四五六七八九])百(?:零([一二三四五六七八九])|([一二三四五六七八九])(?:十([一二三四五六七八九])?)?)?(?=(?:元|块钱|块)?(?:以内|以下|内|左右|上下))/g,
+    (_, digit, units, tens, ones) => {
+      const value = n => '零一二三四五六七八九'.indexOf(n || '零')
+      return String(value(digit === '两' ? '二' : digit) * 100 + value(tens) * 10 + value(units || ones))
+    })
   if (/售价|价格|定价|标价|原价|参考价/.test(text)) return undefined
   const amount = '(\\d{1,5}(?:\\.\\d{1,2})?)'
   const range = `(?:\\s*(?:-|到|至|~|～)\\s*[¥￥]?\\s*${amount})?`

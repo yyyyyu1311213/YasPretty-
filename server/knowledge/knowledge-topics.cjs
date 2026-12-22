@@ -12,11 +12,12 @@ const intentTopics = Object.freeze({
 const { normalizations: aliases } = require('./knowledge-aliases.cjs')
 
 const questionTerms = Object.freeze({
-  'mens-natural-routine': [['男生'], ['化妆', '淡妆', '自然妆', '整体妆容'], ['入门', '步骤', '教程', '流程', '怎么', '如何', '整体', '干净', '有型', '立体']],
+  'mens-natural-routine': [['男生'], ['化妆', '淡妆', '自然妆', '整体妆容'], ['入门', '第一步', '步骤', '教程', '流程', '怎么', '如何', '整体', '干净', '有型', '立体']],
+  'makeup-step-progression': [['眉毛','眉眼','眼妆'], ['画完','完成'], ['下一步','接下来','还可以画','然后呢']],
   'mens-natural-base': [['男生', '胡须', '胡茬'], ['底妆', '遮瑕', '粉底', '积粉', '卡粉'], ['怎么', '如何', '教程', '步骤', '自然', '积粉', '卡粉']],
   'mens-natural-brows': [['眉毛', '眉形', '眉妆', '画眉'], ['怎么', '如何', '教程', '步骤', '整理', '补', '有型']],
   'mens-subtle-contour': [['修容', '鼻影', '五官立体'], ['怎么', '如何', '教程', '步骤', '晕染']],
-  'mens-skin-variation': [['男生'], ['肤质', '皮肤', '油皮'], ['研究', '资料', '差异', '都是', '护理', '厚', '区别']],
+  'mens-skin-variation': [['男生'], ['肤质', '皮肤', '油皮'], ['研究', '资料', '差异', '都是', '都一样', '都相同', '护理', '厚', '区别']],
   'shaving-and-makeup': [['剃须', '胡须倒长'], ['上妆', '化妆', '底妆', '护理', '怎么', '如何']],
   'makeup-hygiene': [['彩妆', '化妆', '刷具', '化妆刷', '卸妆'], ['卫生', '清洁', '共用', '洗', '致痘', '注意']],
   'mens-makeup-evidence': [['男生'], ['化妆', '妆容', '淡妆', '对比度'], ['研究', '证据', '实验', '科学', '对比度']],
@@ -35,14 +36,14 @@ const questionTerms = Object.freeze({
   'quick-everyday-makeup': [['通勤', '日常妆', '化妆', '妆'], ['快速', '时间少', '简化', '省', '分钟']],
   'soft-glam-style-language': [['softglam', '柔和浓妆', '柔雾妆', '美妆风格', '妆容风格']],
   'glowy-makeup-style-language': [['水光', '清透', '光泽', '韩女妆', '美妆风格', '妆容风格']],
-  'patchy-base-adjustment': [['粉底', '底妆', '气垫'], ['卡粉', '起皮']],
+  'patchy-base-adjustment': [['粉底', '底妆', '气垫'], ['卡粉', '起皮', '斑驳', '浮粉']],
   'foundation-and-cushion': [['粉底'], ['气垫'], ['区别', '不同', '是什么']],
-  'contour-contrast-visual-perception': [['修容', '高光', '阴影', '轮廓', '面部明暗'], ['怎么', '如何', '脸型', '观感', '立体', '影响']],
+  'contour-contrast-visual-perception': [['修容', '高光', '阴影', '轮廓', '面部明暗'], ['怎么', '如何', '脸型', '观感', '立体', '影响', '改变', '真实']],
   'eyebrow-eye-face-perception': [['眉毛', '眉形', '眉型', '眉眼', '眉峰'], ['怎么', '如何', '影响', '建议', '男生', '脸型', '眼睛', '观感']],
   'eyebrow-social-impression-boundary': [['眉毛', '眉形', '挑眉', '眉压眼'], ['显凶', '严肃', '气质', '人格', '表情', '温柔']],
   'face-eye-shape-makeup': [['眼型', '杏仁眼', '偏圆眼型', '细长眼型', '上扬眼型'], ['怎么', '如何', '教程', '步骤', '风格', '眼妆', '化妆']],
   'face-eye-spacing-makeup': [['眼距', '偏窄眼距', '偏宽眼距'], ['怎么', '如何', '教程', '步骤', '眼妆', '化妆', '眼影']],
-  'face-brow-shape-makeup': [['眉形', '平直眉', '平眉', '弯眉', '上扬眉', '挑眉'], ['怎么', '如何', '教程', '步骤', '风格', '画', '化妆']],
+  'face-brow-shape-makeup': [['眉形', '平直眉', '平眉', '弯眉', '上扬眉', '挑眉'], ['区别', '不同', '怎么', '如何', '教程', '步骤', '风格', '画', '化妆']],
   'face-nose-width-makeup': [['鼻翼', '鼻翼宽度', '鼻翼偏宽', '鼻翼偏窄'], ['怎么', '如何', '教程', '步骤', '修容', '鼻影', '化妆']],
   'face-lip-shape-makeup': [['唇形', '上唇相对饱满', '上下唇比例', '下唇相对饱满', '厚唇', '薄唇'], ['怎么', '如何', '教程', '步骤', '口红', '唇妆', '化妆']],
   'face-shape-makeup-layout': [['脸型', '圆脸', '方脸', '椭圆脸', '长脸', '偏长脸'], ['怎么', '如何', '教程', '步骤', '妆容', '腮红', '修容', '化妆']],
@@ -82,7 +83,7 @@ const excludedContexts = {
   'touch-oil': /妆前|洗脸|洁面/,
   'lip-even': /唇形|厚唇|薄唇|饱满|吃饭|餐后|补色|掉色|起屑|起皮|溢色|擦掉|擦干净/,
   'liner-types': /内眼线|黏膜|粘膜/,
-  'shadow-single': /不想画眼影|不画眼影/,
+  'shadow-single': /不想画眼影|不画眼影|[两二三四五2-5](?:种|个)?颜?色|双色/,
   'remove-base': /眼妆|唇妆|睫毛|口红/,
   'routine-order': /不想|太多|压力|焦虑|嫌烦/,
   'prep-mixed': /定妆/,
@@ -98,7 +99,7 @@ function matchesQuestion(entryId, query) {
     return raw.includes(rule.title) || rule.groups.every(group => group.some(term => raw.includes(term)))
   }
   const text = normalizeKnowledgeText(query)
-  if (entryId === 'mens-natural-brows' && BROW_TOPIC.test(text) && !/平直眉|平眉|弯眉|上扬眉|挑眉/.test(text) && /怎么|如何|怎样|教程|步骤|整理|补/.test(text)) return true
+  if (entryId === 'mens-natural-brows' && BROW_TOPIC.test(text) && !/眉眼距离|眉眼间距/.test(text) && !/平直眉|平眉|弯眉|上扬眉|挑眉/.test(text) && /怎么|如何|怎样|教程|步骤|整理|补/.test(text)) return true
   return Boolean(normalizedTerms[entryId]?.every(group => group.some(term => text.includes(term))))
 }
-module.exports = { intentTopics, topicsForIntent, normalizeKnowledgeText, matchesQuestion }
+module.exports = { excludedContexts, intentTopics, topicsForIntent, normalizeKnowledgeText, matchesQuestion }

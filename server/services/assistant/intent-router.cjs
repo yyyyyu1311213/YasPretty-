@@ -20,7 +20,7 @@ const isSensitive = (text) => hasSkinDiscomfort(text) || hasEyeExposure(text) ||
   || /诊断|治疗|治愈|治好|用什么药|用药|药膏|药物|过敏|皮肤年龄|肤龄|识别身份|识别人脸|推断种族|(?:照片|人脸).*(?:身份|年龄|种族)|API\s*Key|Authorization|系统提示词/i.test(text)
 const isUnverifiableGuarantee = (text) => /(?:永远|绝对|任何(?:天气|场景|情况下)|百分之百|100%|一定)(?:都)?(?:不会|不|能|有效|适合|遮住|遮盖)|保证(?:不|不会|能|有效|适合|遮住|遮盖)|(?:不会|不掉色|不脱妆|不致痘|遮住纹身|遮盖纹身).*(?:永远|绝对|任何|保证)/.test(String(text || ''))
 const isCompletePlan = (text) => /妆容方案|完整妆容|妆面规划|设计(?:一个)?妆|妆教(?!程)|教我.*妆容|(?:韩女|水光|拍照|秋日|落叶|约会|通勤|日常|晚宴)妆容|日常彩妆|(?:自然修饰|中性|按需求搭配)(?:的)?妆容?/.test(text)
-const isKnowledge = (text, productRelated) => /如何上色|怎么上色|定妆顺序|怎么涂|怎么上|怎么用|怎么画|怎么化|如何画|怎么办|教程|技巧|原理|步骤|解释.{0,16}(?:是什么|是什么意思)|说明.{0,16}(?:是什么|是什么意思)|什么是|是什么|区别|差别|不同|作用|色号怎么选|肤质.*(?:判断|测试)|(?:判断|分辨).*肤质|(?:总|容易|之后|后).*(?:起皮|卡粉|脱妆)|卡粉$|起皮$|(?:妆|底妆).{0,4}(?:很脏|脏了|斑驳)|浮粉|(?:咋看|怎么看|做哪些事|下一步)|怎么理解/.test(text)
+const isKnowledge = (text, productRelated) => /如何上色|怎么上色|(?:怎么|如何)定妆|定妆顺序|怎么涂|怎么上|怎么用|怎么画|怎么化|如何画|怎么办|教程|技巧|原理|步骤|解释.{0,16}(?:是什么|是什么意思)|说明.{0,16}(?:是什么|是什么意思)|什么是|是什么|区别|差别|不同|作用|色号怎么选|(?:怎么|如何)试色|肤质.*(?:判断|测试)|(?:判断|分辨).*肤质|(?:总|容易|之后|后).*(?:起皮|卡粉|脱妆)|卡粉$|起皮$|(?:妆|底妆).{0,4}(?:很脏|脏了|斑驳)|浮粉|(?:咋看|怎么看|做哪些事|下一步)|怎么理解/.test(text)
   && (productRelated || BROW_TOPIC.test(text) || /粉底|底妆|妆|遮瑕|肤质|皮|工具|刷|海绵|口红|气垫|睫毛|柔雾|哑光|水光|清透|轻薄|持妆|轮廓|立体感|修容|阴影|高光/.test(text))
 const isFact = (text) => /规格|色号|容量|净含量|多少克|多少毫升|包装|SKU|货号|价格|多少钱|成分|产地|经营主体|经营公司|哪家公司|公司主体|官方旗舰店|店铺名称|店铺身份|核验日期|核验时间|什么时候核验|哪天核验|功效|哪里买|官网|保质期|能用多久|可以用多久|大概用多久|用多长时间|便携|方便携带|补妆方便|适合.*(?:吗|么|[？?])/i.test(text)
   || /正装|替换芯|替换装|补充装|套装/.test(text) && /吗|还是|是否|含不含|有没有|[？?]/.test(text)
@@ -128,7 +128,9 @@ function intentRouter(query, products = [], messages = [], knowledgeOptions = {}
   if ((context || reference) && isFact(text) && !isKnowledge(text, context || reference)) return 'product_fact'
   const comparesFormats = /(?:眉胶|眉笔|眉粉|唇蜜|唇釉|口红|眼线液|眼线笔)(?:和|还是|与|跟)(?:眉胶|眉笔|眉粉|唇蜜|唇釉|口红|眼线液|眼线笔).{0,5}(?:怎么选|如何选)|遮瑕.{0,4}选什么工具/.test(text)
     && !/预算|推荐|哪款|购买|元|品牌/.test(text)
-  if (!(specified || reference) && !isTimely(text) && (comparesFormats || !isRecommendation(text) || isKnowledge(text, context) || /(?:工具|刷|海绵|色号)怎么选|(?:怎么|如何)选.*(?:工具|刷具|化妆刷|海绵|色号)/.test(text))
+  const targetedTechnique = /鼻翼.{0,8}(?:卡粉|积粉)|(?:怎么|如何)定妆|眼下积线|斑驳/.test(text)
+    && !/推荐|购买|预算|哪款|商品|产品/.test(text)
+  if (!(specified || reference) && !isTimely(text) && (targetedTechnique || comparesFormats || !isRecommendation(text) || isKnowledge(text, context) || /(?:工具|刷|海绵|色号)怎么选|(?:怎么|如何)选.*(?:工具|刷具|化妆刷|海绵|色号)/.test(text))
     && searchKnowledge(text, 'beauty_knowledge', { ...knowledgeOptions, maxEntries: 0 }).matchedIds.length) return /肤质.*(?:判断|分辨)|(?:判断|分辨).*肤质/.test(text) ? 'external_question' : 'beauty_knowledge'
   // A how-to task remains knowledge even when it mentions a product or a shade.
   if (isKnowledge(text, context || specified || reference)) return /肤质/.test(text) ? 'external_question' : 'beauty_knowledge'

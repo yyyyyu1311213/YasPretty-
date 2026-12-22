@@ -81,7 +81,27 @@ const productFact = z.strictObject({
     : f.status === f.fieldState && f.value !== null &&
       (f.status !== 'recorded' || Boolean(f.verifiedAt && f.evidenceIds.length)))
 
+const retrievalQuery = z.object({
+  original: z.string(), normalized: z.string(), intent: z.string(), mode: z.enum(['joint','knowledge']),
+  maxChars: z.int().min(0).max(7200), maxEntries: z.int().min(0).max(8),
+  excludedSubjects: list, rejectedOperations: list, productTasks: list, productIds:list, category:z.string(), contextUsed: z.boolean(),
+  constraints: z.object({ budget: z.number().optional(), excludeProducts: z.boolean(), excludedBrands: list }),
+  questions: z.array(z.object({ id: text, text, matchText: text, subjects:list, purpose:text, blocked:z.boolean() })),
+})
+const retrievalCandidate = z.object({
+  candidateId:text, documentId:text, chunkId:text, contentType:text, retrievalChannels:required,
+  matchedTerms:list, matchedFields:list, originalScores:z.record(text,z.object({body:z.number(),metadata:z.number(),fused:z.number()})),
+  relevanceScore:z.number(), rankingReasons:z.array(z.object({qid:text,reasons:z.array(z.object({reason:text,value:z.number()}))})),
+  matchedSubqueries:required, evidenceIds:list, sourceIds:required, eligibility:z.boolean(), exclusionReasons:list, indexVersion:hash,
+})
+const retrievalTrace = z.object({
+  analysis:retrievalQuery, candidates:z.array(retrievalCandidate), skippedChunks:list,
+  packed:z.record(text,text), received:z.array(z.object({consumer:text,chunkIds:list})), citations:list,
+  timings:z.record(text,z.number().nonnegative()),
+})
 const retrieval = z.object({
+  retrievalVersion: hash.optional(), analysis: retrievalQuery.optional(), trace: retrievalTrace.optional(),
+  contextChars: z.int().min(0).max(7200), relatedChunkIds: list, directEvidenceIds: list,
   status: z.enum(['usable', 'partial', 'no_match', 'budget_exceeded', 'failed']),
   matchedDocumentIds: list, matchedChunkIds: list, selectedDocumentIds: list, selectedChunkIds: list,
   evidenceIds: list, supportedClaimIds: list, missing: list, budgetSkippedIds: list,
@@ -118,4 +138,4 @@ const manifest = z.strictObject({
 /** @typedef {z.infer<typeof retrieval>} RetrievalResult */
 /** @typedef {z.infer<typeof groundedAnswer>} GroundedAnswer */
 /** @typedef {z.infer<typeof manifest>} IndexManifest */
-module.exports = { schemaVersion, document, chunk, source, claim, evidence, productFact, retrieval, groundedAnswer, mapAnswer, manifest }
+module.exports = { retrievalQuery, retrievalCandidate, retrievalTrace, schemaVersion, document, chunk, source, claim, evidence, productFact, retrieval, groundedAnswer, mapAnswer, manifest }

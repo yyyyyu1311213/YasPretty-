@@ -27,7 +27,7 @@ async function directParameters(query, profile = {}, products = [], messages = [
   const excludedBrands = mentionedBrands.filter((brand) => {
     const mention = findBrandMention(text, brand)
     const prefix = text.slice(0, mention.index)
-    return /(?:不要|排除|不考虑)\s*$/.test(prefix) && !/(?:不用排除|不再排除|取消排除)\s*$/.test(prefix)
+    return /(?:不要(?:推荐)?|排除|不考虑)\s*$/.test(prefix) && !/(?:不用排除|不再排除|取消排除)\s*$/.test(prefix)
   })
   const removedExcludedBrands = mentionedBrands.filter((brand) => {
     const mention = findBrandMention(text, brand)

@@ -49,6 +49,14 @@ function stripAnswerStyleModifiers(text, splitConnectors = false) {
 
 function inheritKnowledgeFollowup(query, messages = [], products = [], taskState = null) {
   const text = String(query || '').trim()
+  // Only substitute a self-correction on an active base tutorial. Never
+  // concatenate the previous (now contradicted) skin or a product request.
+  const correction = text.match(/^(?:我)?(?:刚刚|刚才)?(?:说错了?|更正一下|改成)[，,：: ]*(?:我)?(?:是|属于)?(干皮|油皮|混油皮|混干皮)[。！! ]*$/)
+  if (correction && taskState?.status === 'active' && taskState.subject !== 'other'
+    && taskState.goal?.intent === 'beauty_knowledge' && taskState.goal.category === '底妆'
+    && !taskState.pending && !taskState.continuation && messages.at(-1)?.role === 'assistant') {
+    return { query: correction[1] + '怎么上底妆', correctedSkin: true }
+  }
   if (!isContextualRequest(text)) return null
   // A pending guided question or tutorial owns short continuations such as
   // "继续". Do not let a knowledge aside steal that task's next turn.
@@ -119,9 +127,27 @@ function inheritWeatherContext(parent, question) {
   return weatherQuestion ? `${weatherQuestion}；${question}` : question
 }
 
+// A generic product clause can inherit a category from the same tutorial only.
+// Never rewrite a named item, a field request or a stand-alone recommendation.
+function jointTutorial(text, products) {
+  if (!/(?:推荐|有没有).{0,14}(?:产品|商品)/.test(text)
+    || /不要推荐|不推荐|成分|配方|规格|价格|活动|促销|最新|天气|现在|链接|是否|这款/.test(text)
+    || namedProducts(text,products).length) return text
+  const parts = text.split(/[，,；;。？！?!]/).map(p=>p.trim()).filter(Boolean)
+  const at = parts.findIndex(p=>/^(?:再|还|请|然后)?(?:推荐|有没有).{0,14}(?:产品|商品)$/.test(p))
+  if (at < 1) return text
+  const tutorial = parts.slice(0,at).join('，')
+  const category = tutorial.match(/定妆|遮瑕|黑眼圈|底妆|粉底液?|气垫|腮红|眉毛|眼影|眼线|口红/g)?.at(-1)
+  if (!category || !/怎么|如何|想学|教我|卡粉|浮粉|斑驳/.test(tutorial)) return text
+  const target = ({ 定妆:'散粉',黑眼圈:'遮瑕',底妆:'粉底液',眉毛:'眉笔' })[category] || category
+  const follow = parts.slice(at+1)
+  const use = /^(?:应该)?怎么用$/.test(follow[0]) ? '，'+category+follow.shift() : ''
+  return [tutorial+use,parts[at].replace('有没有','推荐').replace(/产品$|商品$/,target),...follow].join('；')
+}
+
 function decomposeQuestions(query, products = [], messages = []) {
   const suppressProducts = suppressesProductSuggestions(query)
-  const fullQuery = String(query).trim()
+  const fullQuery = suppressProducts ? String(query).trim() : jointTutorial(String(query).trim(),products)
   const weatherMakeupTask = isWeatherText(fullQuery)
     && ['makeup_plan', 'catalog_recommendation', 'beauty_knowledge'].includes(intentRouter(fullQuery, products, messages))
   const chunks = (weatherMakeupTask ? [fullQuery] : fullQuery
@@ -141,7 +167,7 @@ function decomposeQuestions(query, products = [], messages = []) {
     for (const piece of pieces) {
       if (isProductDirective(piece)) continue
       const directDirective = /^(?:直接|先按这些条件|不用再问|你先说结论)(?:推荐|选|回答|给我建议|吧|了)/u.test(piece)
-      if (pending && isAnswerStyleModifier(piece)) {
+      if (pending && (isAnswerStyleModifier(piece) || /^(?:应该|要|该)?怎么(?:化|画|办|练|处理|改善|补救)$/.test(piece))) {
         pending = `${pending}，${piece}`
         continue
       }

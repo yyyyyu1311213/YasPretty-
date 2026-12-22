@@ -1,4 +1,4 @@
-const { retrieveKnowledge, knowledgeEvidence, entryContext, isCurrentEntry } = require('./beauty-knowledge.cjs')
+const { retrieveKnowledge, knowledgeEvidence, formatKnowledgeContext, isCurrentEntry } = require('./beauty-knowledge.cjs')
 
 function selectPlanKnowledge(profile, request, budget) {
   const naturalMensRoute = /男生|男士|男性/.test(request.style) && !/浓|氛围/.test(request.style)
@@ -15,17 +15,17 @@ function selectPlanKnowledge(profile, request, budget) {
     [/水光|清透|光泽/.test(request.style) ? '清透水光妆' : /浓|氛围/.test(request.style) ? '柔和浓妆' : '快速日常妆', ['eyes-brows', 'cheeks', 'lips']],
   ]
   const selected = []
-  let remaining = Math.min(4200, budget?.knowledgeChars ?? 4200)
+  const limit = Math.min(4200, budget?.knowledgeChars ?? 4200)
   const maxEntries = Math.min(4, budget?.knowledgeEntries ?? 4)
   for (const [query, stepIds] of queries) {
     if (selected.length >= maxEntries) break
+    const remaining = limit - formatKnowledgeContext(selected.map(item=>item.entry)).length
     const [entry] = retrieveKnowledge(query, 'makeup_plan', { maxChars: remaining, maxEntries: 1 })
     if (!entry || selected.some((item) => item.entry.id === entry.id)) continue
     selected.push({ entry, stepIds })
-    remaining -= entryContext(entry).length + 2
   }
   if (budget) {
-    budget.knowledgeChars -= selected.reduce((sum, { entry }) => sum + entryContext(entry).length + 2, 0)
+    budget.knowledgeChars -= formatKnowledgeContext(selected.map(item=>item.entry)).length
     budget.knowledgeEntries -= selected.length
   }
   return selected

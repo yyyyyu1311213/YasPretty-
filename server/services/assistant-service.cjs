@@ -508,7 +508,14 @@ function createAssistantService({ zhipuProvider: provider, weatherProvider: prov
       let allowedProducts = []
       const lookup = (text, kind = 'beauty_knowledge', options = {}) => scope.sync('knowledge', definitions.knowledge,
         { query: text, intent: kind, maxChars: options.maxChars ?? 3200, maxEntries: options.maxEntries ?? 6 },
-        () => searchKnowledge(text, kind, options))
+        () => {
+          const result = searchKnowledge(text, kind, { ...options,
+            entities: { productIds: parameters.recommendation.productIds, category: parameters.recommendation.category,
+              excludedBrands: parameters.recommendation.excludedBrands },
+            detailed: /详细|步骤|教程|展开|继续/.test(context.originalQuery) })
+          for (const entry of result.entries) context.techniqueEntries?.set(entry.id, entry)
+          return result
+        })
       const createPlan = async (input) => {
         const result = await scope.run('plan', definitions.plan, input,
           () => plans.create(input, { provider: zhipuProvider, knowledgeBudget: context.budget }), { timeoutMs: 44000 })
@@ -705,11 +712,14 @@ function createAssistantService({ zhipuProvider: provider, weatherProvider: prov
         if (require('../../src/data/product-policy.js').declinesRecommendation(query)) {
           return reply('已跳过这项推荐。')
         }
-        if (context.techniqueIds?.length) {
-          const whole=await extractParameters(context.originalQuery,{},products)
-          const conditions=parameters.recommendation
-          conditions.budget ??= whole.recommendation.budget
-          conditions.excludedBrands=[...new Set([...(conditions.excludedBrands || []),...whole.recommendation.excludedBrands])]
+        if (context.techniqueIds?.length || context.originalQuery !== query && /不要|排除|不考虑/.test(context.originalQuery)) {
+          const { recommendation: whole } = await extractParameters(context.originalQuery, {}, products)
+          const conditions = parameters.recommendation
+          if (context.techniqueIds?.length) {
+            conditions.budget ??= whole.budget
+            conditions.skin ??= whole.skin
+          }
+          conditions.excludedBrands = [...new Set([...(conditions.excludedBrands || []), ...whole.excludedBrands])]
         }
         if (require('../../src/data/product-policy.js').hardAttributeGap(query)) return reply('缺少能证明该硬性要求的同版本资料，暂不推荐具体商品。')
         const baseCategories = ['粉底液', '气垫', '遮瑕', '散粉', '隔离', '有色面霜']
@@ -729,7 +739,7 @@ function createAssistantService({ zhipuProvider: provider, weatherProvider: prov
           return fallback
         })
         if (context.techniqueIds?.length && selection.length) {
-          const entries = knowledge.knowledgeEntries.filter(e=>context.techniqueIds.includes(e.id))
+          const entries = context.techniqueIds.map(id=>context.techniqueEntries.get(id)).filter(e=>e && knowledge.isCurrentEntry(e))
           const { matches } = require('./assistant/knowledge-products.cjs').matchTechnique(entries,context.originalQuery || query,selection.map(x=>x.product))
           for (const item of selection) {
             const match=matches.find(m=>m.product.id===item.product.id)
@@ -836,6 +846,9 @@ function createAssistantService({ zhipuProvider: provider, weatherProvider: prov
       if (intent === 'beauty_knowledge' && /(?:成分|功效|抗氧化).{0,16}(?:宣传|宣称|文案|指什么|指啥|是什么意思|到底指)|(?:阅读|看|判断|理解).{0,20}(?:成分|功效).{0,12}(?:宣传|宣称|文案)|(?:区分|分清).{0,12}(?:成分|功效|宣传|证据|体验)/.test(query)) {
         const answer = answerClaimLiteracy(query)
         return reply(answer, 'knowledge', [], false, null, { status: 'answered', retrievalStatus: 'not_requested', missing: [], knowledgeEvidence: [], knowledgeIds: [] })
+      }
+      if (retrieval?.reason === 'ambiguous') {
+        return reply('这次想先学哪一个部位的手法？也可以说“分别教我”，我会分开整理。', 'clarification')
       }
       if (retrieval && (intent === 'beauty_knowledge' || retrieval.status !== 'no_match')) {
         const isSpecificKnowledgeRequest = /第一步|先想清楚|后面还要|做哪些事|怎么理解|原理|步骤/.test(query)
@@ -990,10 +1003,11 @@ function createAssistantService({ zhipuProvider: provider, weatherProvider: prov
       const budget = requestBudget(hasSkinDiscomfort(input.query))
       const acceptedConditions = {}
       const researchCache = new Map()
+      const techniqueEntries = new Map()
       const decomposition = decomposeQuestions(input.query, products, input.messages || [])
       const runOne = async (value, context = {}) => {
         const result = await answerOne({ ...value, visualAnalysis: input.visualAnalysis }, { execution, budget, acceptedConditions, originalQuery, subject: prepared.subject, researchCache,
-          taskQuery, selectionQuestion, suppressProducts: decomposition.suppressProducts, ...context })
+          taskQuery, selectionQuestion, techniqueEntries, suppressProducts: decomposition.suppressProducts, ...context })
         if (contextualFollowup || bareMakeupProgression) result.coverage = result.coverage.map((item) => ({ ...item, question: originalQuery }))
         return result
       }
@@ -1103,8 +1117,12 @@ function createAssistantService({ zhipuProvider: provider, weatherProvider: prov
       // turn was a skin or route question. Let the normal router answer it.
       const currentIntent = intentRouter(input.query, products, input.messages || [], { taskState: input.taskState })
       // Specific technique questions do not require a skin profile. Preserve active guided flows.
+      if (contextualFollowup?.correctedSkin && currentIntent === 'beauty_knowledge') {
+        return runOne(requestInput, { skipSkinGuidance: true, suppressProducts: true })
+      }
       if (!hasPendingQuestion && currentIntent === 'beauty_knowledge'
-        && /遮瑕工具|遮瑕刷|点遮瑕|补妆|唇釉.*卸|口红.*边缘|妆前|上妆|眼影|眼线/.test(input.query)
+        && (/遮瑕工具|遮瑕刷|点遮瑕|补妆|唇釉.*卸|口红.*边缘|妆前|上妆|眼影|眼线/.test(input.query)
+          || searchKnowledge(input.query,currentIntent,{ maxEntries:0 }).matchedIds.some(id => /^(?:touch-|prep-mixed|base-mask)/.test(id)))
         && !/推荐|购买|预算|怎么选粉底|哪款|判断肤质|什么肤质/.test(input.query)) {
         return runOne(requestInput, { skipSkinGuidance: true, suppressProducts: decomposition.suppressProducts })
       }
