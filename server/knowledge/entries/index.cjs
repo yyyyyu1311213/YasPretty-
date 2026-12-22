@@ -1,5 +1,9 @@
 // Curated instructions and vocabulary share one stable ID. No product IDs or live data.
-const { PLAN_STEPS } = require('../../services/makeup-plan-rules.cjs')
+// Do not expand reviewed tutorial scope when the planner admits new products.
+const reviewedCategories = {
+  prep: [], base: ['粉底液', '气垫'], conceal: ['遮瑕'], set: ['散粉'],
+  'eyes-brows': ['眼影', '眼线', '睫毛膏', '眉妆'], cheeks: ['腮红'], lips: ['唇妆'], contour: [],
+}
 const units = [
   ...require('./base.cjs'), ...require('./eyes.cjs'), ...require('./detail.cjs'),
   ...require('./repair.cjs'), ...require('./looks.cjs'),
@@ -30,7 +34,7 @@ const entries = units.map(unit => {
           : ['工具', '卫生', '安全', '卸妆'].includes(topic) ? '使用与清洁' : '原理与选择'
   const categories = eyeCategories[topic] ? [eyeCategories[topic]]
     : eye && !['conceal-under', 'mascara-check'].includes(id) ? []
-      : id === 'mascara-check' ? ['睫毛膏'] : relatedStepIds.flatMap(step => PLAN_STEPS[step].products)
+      : id === 'mascara-check' ? ['睫毛膏'] : relatedStepIds.flatMap(step => reviewedCategories[step])
   return {
     id, title: unit.title, topics: [types[topic] || 'makeup_tutorial', area, topic],
     keywords: unit.keywords.split(' '), relatedStepIds, categories,
@@ -41,4 +45,4 @@ const entries = units.map(unit => {
     reviewNote: 'R.111 阶段3公开资料对照。只有逐条固定的支持关系经过核对，编辑建议待独立人工复核。',
   }
 })
-module.exports = { entries, vocabulary }
+module.exports = { entries, vocabulary, reviewedCategories }

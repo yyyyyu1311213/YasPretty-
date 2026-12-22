@@ -1,4 +1,5 @@
 import { directItem } from './product-policy.js'
+import offers from './manual-offers.json' with {type:'json'}
 import { evidenceSync, generatedProductEvidence } from './product-verification.generated.js'
 import { expansionEvidenceSync, expansionVerificationRecords } from './product-expansion.js'
 import { reviewedProductShades } from './product-shade-verification.js'
@@ -34,10 +35,22 @@ const legacyProductVerificationRecords = Object.fromEntries(
   }]),
 )
 
-export const productVerificationRecords = {
+const originalRecords = {
   ...legacyProductVerificationRecords,
   ...expansionVerificationRecords,
 }
+
+// The workbook supersedes only the two selected fields. Keep the original price,
+// store evidence, identity status and version-specific issues for the audit.
+export const productVerificationRecords = Object.fromEntries(Object.entries(originalRecords).map(([id,record])=>{
+  const offer=offers[id]
+  if (!offer) return [id,record]
+  return [id,{...record,
+    commerce:{...record.commerce,productUrl:offer.url,verifiedAt:offer.date,status:'verified',
+      note:'购买地址按淘宝人工核验表记录，店铺标识沿用原始资料。'},
+    reviewedFacts:{...record.reviewedFacts,specification:offer.specification,productUrl:offer.url},
+  }]
+}))
 
 export function getProductVerification(productId) {
   return productVerificationRecords[productId] || null

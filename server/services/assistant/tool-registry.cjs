@@ -8,7 +8,7 @@ const { retrieval } = require('../../knowledge/contracts.cjs')
 // and extractive web claims still use their existing dedicated validators.
 function sourceKey(source) {
   let url = source.url
-  if (source.kind !== 'weather') {
+  if (source.kind !== 'weather' && source.kind !== 'product') {
     const { officialItemUrl } = require('../../knowledge/product-facts-schema.cjs')
     url = officialItemUrl(url) || url
   }

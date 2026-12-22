@@ -2614,9 +2614,8 @@ const existingExpansionRecords = [
 const expansionRecordCorrections = {
   'catalog-037': {
     officialProductName: '薇诺娜水光裸肌素颜霜',
-    marketplaceTitle: null, listPrice: null, specification: null, productUrl: null, priceNote: null,
-    reviewStatus: 'identity_conflict',
-    dataIssues: ['只收录薇诺娜水光裸肌素颜霜。焕亮修颜防晒乳的截图、价格、规格及购买入口不能用于素颜霜。'],
+    marketplaceTitle: '薇诺娜水光裸肌素颜霜',
+    dataIssues: ['按人工核验表收录水光裸肌素颜霜，其他版本的防晒参数不适用于本条记录。'],
     image: { note: '包装文字可见“薇诺娜 水光裸肌素颜霜 Tone-Up Cream”；图片与产品名称映射来自图片来源清单。参数截图对应焕亮修颜防晒乳，截图版本差异保留说明。' },
   },
   'catalog-041': {
@@ -3613,7 +3612,7 @@ export const expansionVerificationRecords = Object.fromEntries(productExpansionR
       productUrl: verifiedCommerce ? record.productUrl : null,
       status: tableVerified && !hasIdentityIssue ? 'verified' : 'pending',
       verifiedAt: record.verifiedAt,
-      note: hasIdentityIssue ? '商品页对应防晒乳，不能用于目标素颜霜。' : commerceNote,
+      note: hasIdentityIssue ? '未确认对应商品版本。' : commerceNote,
     },
     reviewedFacts: {
       sequence: record.sequence,

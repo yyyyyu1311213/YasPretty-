@@ -219,7 +219,7 @@ export default function FlexCarousel({
           aria-label={`${item.title}，${item.subtitle || ''}`}
           onClick={() => index === active ? onSelect?.(index, item) : move(index)}
         >
-          <span className="flex-carousel__image">{broken.has(item.id) ? <span className="flex-carousel__image-fallback">图片暂不可用</span> : <img src={item.src} alt={item.alt || `${item.title} 产品图`} onError={() => { setBroken((currentSet) => new Set(currentSet).add(item.id)); setImageFailed(true) }} loading={index === active || index === (active + 1) % list.length ? 'eager' : 'lazy'} />}</span>
+          <span className="flex-carousel__image">{broken.has(item.id) ? <span className="flex-carousel__image-fallback">图片加载失败，请重试</span> : <img src={item.src} alt={item.alt || `${item.title} 产品图`} onError={() => { setBroken((currentSet) => new Set(currentSet).add(item.id)); setImageFailed(true) }} loading={index === active || index === (active + 1) % list.length ? 'eager' : 'lazy'} />}</span>
           {captions && <span className="flex-carousel__card-caption"><strong>{item.title}</strong><small>{item.subtitle}</small></span>}
         </button>)}
       </div>

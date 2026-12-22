@@ -64,7 +64,7 @@ describe('catalog product card', () => {
     expect(state.set).toHaveBeenCalledExactlyOnceWith(true)
     state.imageFailed = true
     const failed = ProductCard({ product, collection: {}, ...props })
-    expect(renderToStaticMarkup(failed)).toContain('图片暂不可用')
+    expect(renderToStaticMarkup(failed)).toContain('图片加载失败，请重试')
     expect([...nodes(failed)].some((n) => n.type === 'img')).toBe(false)
   })
 
@@ -125,7 +125,7 @@ describe('catalog filters and results', () => {
     expect(props.onClear).toHaveBeenCalledOnce()
     const markup = renderToStaticMarkup(empty)
     expect(markup).toContain('没有找到对应档案')
-    expect(markup).toContain('109 条资料')
+    expect(markup).toContain('111 条资料')
   })
 
   it('shows the makeup table return action only for makeup table entries', () => {
@@ -153,12 +153,14 @@ describe('catalog profile and drawer', () => {
         expect(markup).toContain('版权归原权利人所有')
         expect(markup).not.toContain('编辑示例')
         expect(markup).not.toContain('适合 适配方向待核验')
+        expect(markup).not.toContain('待核验')
         expect(markup).not.toContain('href="null"')
       }
+      expect(card).not.toContain('待核验')
       expect(drawer).not.toContain('class="metric-grid"')
       expect(profile).not.toContain('class="assessment-grid"')
       const commerce = verification.getProductVerification(item.id)
-      expect(profile.includes('打开官方商品链接')).toBe(Boolean(purchase(item,commerce)))
+      expect(profile.includes('打开淘宝购买链接')).toBe(Boolean(purchase(item,commerce)))
     }
   })
 

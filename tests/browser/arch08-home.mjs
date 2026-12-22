@@ -234,11 +234,11 @@ for (const viewport of [{ width: 1440, height: 900 }, { width: 360, height: 800 
     await fallback.first().waitFor()
     await fallback.first().scrollIntoViewIfNeeded()
     await shot(page, label)
-    assert.equal(await fallback.first().innerText(), '图片暂不可用')
+    assert.equal(await fallback.first().innerText(), '图片加载失败，请重试')
     await page.locator('.featured-grid .product-name').first().click()
     assert.equal(await page.evaluate(() => history.state.drawerProductId), featured[0].id)
     await close(page)
-    return { fallback: '图片暂不可用', ordered: await ids(page, '.featured-grid .product-name') }
+    return { fallback: '图片加载失败，请重试', ordered: await ids(page, '.featured-grid .product-name') }
   }, 'image')
 
   await run(viewport, 'empty-data', async (page, label) => {

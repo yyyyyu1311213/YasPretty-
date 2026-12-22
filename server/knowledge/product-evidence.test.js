@@ -62,8 +62,9 @@ describe('R111-03/08/11 product projection', () => {
   })
   it('keeps conflicts distinct from ordinary absence, and never interprets null as zero hours', () => {
     expect(index.resolveProductVariant('fenty-pro-filtr').status).toBe('matched')
-    expect(index.productLink('fenty-pro-filtr')).toBeNull()
-    expect(index.getProductEvidence('catalog-037', ['price']).facts[0]).toMatchObject({ fieldState: 'conflict', value: null })
+    expect(index.productLink('fenty-pro-filtr').url).toMatch(/^https:\/\/e\.tb\.cn\/h\.j6eBOirPoqo7MK7\?tk=/)
+    expect(index.getProductEvidence('catalog-037', ['price']).facts[0]).toMatchObject({ fieldState: 'recorded', value: '89元' })
+    expect(productEvidence.fieldState({value:null,status:'conflict'})).toBe('conflict')
     expect(index.getProductEvidence('fenty-pro-filtr', ['wear']).facts[0]).toMatchObject({ fieldState: 'missing', value: null })
     expect(graph.facts.find(f => f.field === 'wear')).toMatchObject({ fieldState: 'not_applicable', value: null })
     expect(graph.facts.find(f => f.field === 'refill').fieldState).toBe('not_applicable')

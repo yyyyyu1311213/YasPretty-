@@ -3,7 +3,7 @@ const { eligible, applicable, sensitiveConflict } = require('../../src/data/prod
 const { brandMatches } = require('./assistant/brand-matching.cjs')
 const PLAN_STEPS = Object.freeze({
   prep: { category: '妆前', products: [] },
-  base: { category: '底妆', products: ['粉底液', '气垫'] },
+  base: { category: '底妆', products: ['粉底液', '气垫', '素颜霜'] },
   conceal: { category: '局部遮瑕', products: ['遮瑕'] },
   set: { category: '定妆', products: ['散粉'] },
   'eyes-brows': { category: '眉眼', products: ['眼影', '眼线', '睫毛膏', '眉妆'] },

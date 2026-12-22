@@ -3,6 +3,7 @@ import { reviewedProductShades } from './product-shade-verification.js'
 import { reviewedProductFacts } from './product-verification.reviewed.js'
 import { expansionCatalogProducts, productExpansionRecords } from './product-expansion.js'
 import archive from './product-archive.json' with { type: 'json' }
+import offers from './manual-offers.json' with { type: 'json' }
 import { eligible, publicCatalog, parameterValues } from './product-policy.js'
 
 export const categoryOptions = ['粉底液', '气垫', '遮瑕', '散粉', '素颜霜', '隔离', '有色面霜', '眉妆', '眼影', '眼线', '睫毛膏', '腮红', '唇妆', '修容']
@@ -29,10 +30,12 @@ function enrichProductRecord(product) {
   const reviewedFacts = reviewedProductFacts[product.id]
   const reviewedShades = reviewedProductShades[product.id]
   const imageSourceHasPage = Boolean(collectedImageSource?.sourcePageUrl)
+  const ownerImage = ['fenty-pro-filtr','loreal-paris-single-eyeshadow'].includes(product.id)
   return {
     ...product,
     schemaVersion: 'product.v2',
     archive: archive[product.id],
+    specification: offers[product.id]?.specification ?? product.specification,
     parameters: archive[product.id]?.salesConflict ? {} : parameterValues(productExpansionRecords.find(r=>r.id===product.id)),
     sensitiveExcluded: Boolean(productExpansionRecords.find(r=>r.id===product.id)?.parameterFacts?.some(f=>/敏感肌除外/.test(f.value))),
     brand: reviewedFacts?.brand || product.brand,
@@ -53,13 +56,13 @@ function enrichProductRecord(product) {
       note: imageSourceHasPage
         ? productImageNotice
         : '图片由项目负责人提供，页面暂未附原始来源链接。',
-      publicUseDecision: imageSourceHasPage ? 'public_with_source_notice' : 'internal_review_pending_source',
+      publicUseDecision: imageSourceHasPage ? 'public_with_source_notice' : ownerImage ? 'owner_display_pending_source' : 'internal_review_pending_source',
     } : product.imageSource || { url: null, authorizationStatus: 'pending', note: '图片来源待补充。' },
     imageAuthorizationStatus: collectedImageSource?.authorizationStatus || product.imageAuthorizationStatus || 'pending',
     verificationStatus: product.verificationStatus || 'pending',
     factVerificationStatus: reviewedFacts?.reviewStatus || product.factVerificationStatus || 'pending',
     publicStatus: collectedImageSource
-      ? imageSourceHasPage ? 'public_with_source_notice_pending_authorization' : 'blocked_missing_original_image_source'
+      ? imageSourceHasPage ? 'public_with_source_notice_pending_authorization' : ownerImage ? 'public_owner_display_pending_source' : 'blocked_missing_original_image_source'
       : product.publicStatus || 'blocked_pending_product_evidence',
     recommendationReady: product.recommendationReady !== false,
   }
@@ -149,7 +152,7 @@ const internationalFoundations = [
   createInternationalFoundation({ id: 'cle-de-peau-radiant-matte', brand: 'Clé de Peau Beauté', name: 'Radiant Fluid Foundation Matte 柔雾粉底液', brandRegion: '日本', madeIn: '日本（以包装批次为准）', price: 980, profile: 'matte', shades: ['O10', 'BF20', 'B30'], note: '柔雾中带一点皮肤感，适合追求精致妆面的人。', pros: ['毛孔修饰好', '妆面平整', '长时间妆感干净'], cautions: ['上妆前需要均匀保湿', '建议快速拍开'] }),
   createInternationalFoundation({ id: 'suqqu-the-liquid', brand: 'SUQQU', name: 'The Liquid Foundation 粉霜', brandRegion: '日本', madeIn: '日本（以包装批次为准）', price: 700, profile: 'natural', shades: ['105', '110', '120'], note: '粉质细腻，妆面是自然的奶油光泽。', pros: ['肤感舒适', '妆面柔和', '适合秋冬通勤'], cautions: ['大油皮需分区定妆', '色号需仔细对比'] }),
   createInternationalFoundation({ id: 'charlotte-tilbury-airbrush', brand: 'Charlotte Tilbury', name: 'Airbrush Flawless Foundation', brandRegion: '英国', madeIn: '意大利（以包装批次为准）', price: 490, profile: 'matte', shades: ['1 Neutral', '3 Neutral', '4 Warm'], note: '修饰力很清晰，呈现平整的柔雾妆面。', pros: ['遮瑕表现突出', '柔焦效果强', '适合正式场合'], cautions: ['取量从半泵开始', '干皮需搭配保湿底妆'] }),
-  createInternationalFoundation({ id: 'fenty-pro-filtr', brand: 'FANBEAUTY', name: "Fan's Red Carpet红毯气垫", category: '气垫', brandRegion: '待核验', madeIn: '中国大陆', price: 500, priceLabel: '500 元（参考原价）', profile: 'natural', skins: ['油皮', '混油皮', '干皮', '混干皮', '敏感肌'], finish: '自然光泽', coverage: '中', wear: null, oxidation: null, shades: ['#01 瓷白色', '#02 自然色'], note: '规格为 14g；妆效与适配方向会因肤质、用法和光线而变化。', pros: ['提供商品链接、规格和价格信息'], cautions: ['封面图片来源请以页面版权说明为准', '品牌与店铺名称按商品页面显示为准'], recommendationReady: false }),
+  createInternationalFoundation({ id: 'fenty-pro-filtr', brand: 'FANBEAUTY', name: "Fan's Red Carpet红毯气垫", category: '气垫', brandRegion: '待核验', madeIn: '中国大陆', price: 500, priceLabel: '500 元（参考原价）', profile: 'natural', skins: ['油皮', '混油皮', '干皮', '混干皮', '敏感肌'], finish: '自然光泽', coverage: '中', wear: null, oxidation: null, shades: ['#01 瓷白色', '#02 自然色'], note: '规格为 14g；妆效与适配方向会因肤质、用法和光线而变化。', pros: ['提供商品链接、规格和价格信息'], cautions: ['封面图片来源请以页面版权说明为准', '品牌与店铺名称按商品页面显示为准'], recommendationReady: true }),
   createInternationalFoundation({ id: 'hourglass-ambient-soft-glow', brand: 'HOURGLASS', name: 'Ambient Soft Glow Foundation', brandRegion: '美国', madeIn: '美国（以包装批次为准）', price: 590, profile: 'glow', shades: ['1.5', '4', '6.5'], note: '妆面有温柔的柔光感，修饰度和透气感平衡。', pros: ['光泽自然', '肤色修饰均匀', '适合拍照'], cautions: ['高温天需控油定妆', '深瑕疵需遮瑕辅助'] }),
   createInternationalFoundation({ id: 'pat-mcgrath-skin-fetish', brand: 'PAT McGRATH LABS', name: 'Skin Fetish: Sublime Perfection Foundation', brandRegion: '英国', madeIn: '意大利（以包装批次为准）', price: 620, profile: 'glow', shades: ['Light 2', 'Light Medium 10', 'Medium 15'], note: '光泽精致但不张扬，适合想要高级皮肤质感的时候。', pros: ['通透显肤质', '妆感层次细', '适合精致妆容'], cautions: ['局部瑕疵需额外遮盖', '建议少量多次叠加'] }),
 ]

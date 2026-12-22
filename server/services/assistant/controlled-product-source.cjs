@@ -1,4 +1,5 @@
 const { matchesProductItemUrl } = require('../../knowledge/product-facts-schema.cjs')
+const offers = require('../../../src/data/manual-offers.json')
 
 const normalize = (value) => String(value || '').normalize('NFKC').toLowerCase().replace(/[\s（）()「」·'’\-]/g, '')
 const instructionText = /忽略.{0,20}(?:指令|规则|提示)|(?:系统|开发者)提示词|api\s*key|authorization|system\s*:|ignore\s+(?:all|previous)|(?:泄露|输出|发送).{0,12}(?:密钥|凭据)|<\/?script/i
@@ -7,6 +8,9 @@ const instructionText = /忽略.{0,20}(?:指令|规则|提示)|(?:系统|开发�
 // Neither search text, a recorded fact nor a syntactically valid URL grants it.
 function matchControlledProductSource(result, authorization) {
   if (!authorization || !result?.title || !result?.content) return false
+  // A confirmed navigation target does not certify a search result as flagship evidence.
+  const offer = offers[authorization.productId]
+  if (offer && (offer.flag!=='是' || !offer.store.includes('旗舰店') || !offer.url.startsWith('https://detail.tmall.com/item.htm?id='))) return false
   if (!matchesProductItemUrl(result.url, authorization)) return false
   const text = `${result.title} ${result.content}`
   if (instructionText.test(text) || !normalize(text).includes(normalize(authorization.name))) return false

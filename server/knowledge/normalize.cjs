@@ -1,7 +1,6 @@
 const { createHash } = require('node:crypto')
 const { schemaVersion } = require('./contracts.cjs')
 const { knowledgeAliases } = require('./knowledge-aliases.cjs')
-const { PLAN_STEPS } = require('../services/makeup-plan-rules.cjs')
 
 function digest(value) {
   return createHash('sha256').update(JSON.stringify(value)).digest('hex')
@@ -16,6 +15,7 @@ function freeze(value) {
 }
 
 // Step associations are editorial navigation metadata, never product endorsements.
+const { reviewedCategories } = require('./entries/index.cjs')
 const stepGroups = {
   prep: ['shaving-and-makeup', 'mens-skin-variation', 'self-reported-skin-type'],
   base: ['mens-natural-routine', 'mens-natural-base', 'foundation-application-basics', 'foundation-shade-and-undertone',
@@ -40,7 +40,7 @@ function normalizeDocument(entry) {
     id: entry.id, title: entry.title, summary: entry.summary ?? null, opening: entry.opening ?? null,
     documentType: entry.documentType ?? documentType(entry), topics: entry.topics, keywords: entry.keywords,
     aliases: entry.aliases ?? knowledgeAliases.filter(a => a.knowledgeId === entry.id).map(a => a.id),
-    relatedStepIds: steps, categories: entry.categories ?? [...new Set(steps.flatMap(step => PLAN_STEPS[step].products))],
+    relatedStepIds: steps, categories: entry.categories ?? [...new Set(steps.flatMap(step => reviewedCategories[step]))],
     applicableConditions: entry.conditions, excludedConditions: entry.excludedConditions ?? [],
     techniques: entry.techniques, safetyBoundaries: entry.safetyBoundaries, limitations: entry.limitations,
     version: entry.version, schemaVersion, referenceIds: entry.referenceIds, priority: entry.priority,

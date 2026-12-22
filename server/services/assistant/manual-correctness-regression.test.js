@@ -40,7 +40,7 @@ describe('M15-M17 manual acceptance regressions', () => {
     const p = provider(), result = await create(p).answer({ query: `${namedProduct.name}现价多少，有已核验的官方旗舰店链接吗？` })
     expect(result.coverage).toHaveLength(1)
     expect(result.answer).toContain('历史参考价')
-    expect(result.answer).toMatch(/官方旗舰店商品链接.*未知/)
+    expect(result.answer).toMatch(/淘宝购买链接.*未知/)
     expect(p.search).toHaveBeenCalledOnce()
     expect(p.chat).not.toHaveBeenCalled()
   })

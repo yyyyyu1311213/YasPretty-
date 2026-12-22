@@ -1,6 +1,6 @@
 const { factRecordSchema, officialItemUrl, matchesProductItemUrl } = require('./product-facts-schema.cjs')
 const { archiveLabels } = require('./product-facts-schema.cjs')
-const { listedShades, archiveValues, commercial, purchase, applicability, unresolvedOrigin } = require('../../src/data/product-policy.js')
+const { listedShades, archiveValues, commercial, purchase, manualOffer, applicability, unresolvedOrigin } = require('../../src/data/product-policy.js')
 
 const text = (value) => value === null || value === undefined ? null : Array.isArray(value) ? value.filter(Boolean).join('、') || null : String(value).trim() || null
 const date = (value) => /^\d{4}-\d{2}-\d{2}$/.test(value || '') ? value : null
@@ -28,6 +28,7 @@ function productFactRecords(product, verification = {}) {
   const verifiedAt = date(reviewed.verifiedAt)
   const row = reviewed.source?.row ? '第' + reviewed.source.row + '行' : reviewed.source?.rowSequence ? '序号' + reviewed.source.rowSequence : ''
   const directUrl = controlledProductLink(product, verification)?.url || null
+  const offer = directUrl && manualOffer(product)
   const manualSource = {
     id: product.id + ':manual', title: product.name + ' · 既有人工核验记录', publisher: commerce.officialStoreName || reviewed.officialStoreName || 'YasPretty 资料档案',
     accessedAt: verifiedAt, status: recorded ? 'recorded' : 'pending', url: directUrl,
@@ -43,22 +44,29 @@ function productFactRecords(product, verification = {}) {
     evidence: evidence ? [evidence] : [], limitations: identityConflict ? ['商品身份或版本记录存在冲突，不能合并事实。'] : limitations,
   })
   const records = []
+  const offerSource = offer ? { ...manualSource, status:'recorded', accessedAt:offer.date,
+    title:product.name+' · 淘宝人工核验表', location:'产品核验信息/YasPretty-111款产品淘宝人工核验表.xlsx#淘宝人工核验#'+(offer.n+5),
+    label:'淘宝人工核验表 · 第'+(offer.n+5)+'行', limitations:['仅对应表内规格和购买地址，当前在售情况以店铺为准。'] } : manualSource
+  if (offer) {
+    manualSource.id=product.id+':historical'
+    manualSource.url=null
+  }
   const archivedSource = { ...manualSource, id: product.id + ':audit', title: product.name + ' · 人工核验记录' }
   records.push(make('fullSize', catalogSize, 'recorded', { ...fullSizePolicy, id: product.id + ':' + fullSizePolicy.id }, fullSizePolicy.limitations))
   const sale = commercial(product, reviewed)
   const catalogSpec = text(product.specification)
-  const reviewedSpec = recorded ? text(reviewed.specification) : null
+  const reviewedSpec = offer ? offer.specification : recorded ? text(reviewed.specification) : null
   const specConflict = product.archive?.specConflict || catalogSpec && reviewedSpec && catalogSpec !== reviewedSpec
   const spec = product.archive ? sale.spec : reviewedSpec || catalogSpec
-  const specSource = reviewedSpec ? manualSource : catalogSource
+  const specSource = reviewedSpec ? offerSource : catalogSource
   records.push(make('specification', spec, specConflict ? 'conflict' : reviewedSpec ? 'recorded' : 'pending', specSource,
     specConflict ? ['产品库规格与核验记录冲突，不能选择其中一个当作确定事实。'] : ['规格原文不证明正装、替换芯或套装内容。']))
-  // Only an explicit single quantity can be read as net content; do not sum sets.
-  const netContent = /^\d+(?:\.\d+)?\s*(?:mg|kg|g|ml|L|克|毫升)$/i.test(spec || '') ? spec : null
+  // Preserve the workbook expression for kits; never add quantities or infer a unit.
+  const netContent = offer ? spec : /^\d+(?:\.\d+)?\s*(?:mg|kg|g|ml|L|克|毫升)$/i.test(spec || '') ? spec : null
   records.push(make('netContent', netContent, specConflict ? 'conflict' : reviewedSpec ? 'recorded' : 'pending', netContent ? specSource : null, ['仅是净含量记录，不说明包装内件数或是否含替换芯。']))
   for (const field of ['packagingContents', 'saleUnit', 'refill', 'setContents', 'usageDuration', 'ingredients', 'promotion', 'launch', 'reviews', 'shelfLife', 'efficacy']) records.push(make(field, null, 'unknown', null,
     [field === 'usageDuration' ? '缺少每次用量与使用频率证据，无法估算可用天数。' : '现有记录没有支持该字段及对应 SKU 的明确证据。']))
-  records.push(make('purchaseLink', directUrl, recorded ? 'recorded' : 'pending', directUrl ? manualSource : null, ['仅展示已有官方旗舰店直接链接；未确认当前在售状态。']))
+  records.push(make('purchaseLink', directUrl, offer || recorded ? 'recorded' : 'pending', directUrl ? offerSource : null, ['购买地址仅对应所列商品，未确认当前在售状态。']))
   const priceConflict = product.archive?.salesConflict || recorded && Number.isFinite(reviewed.listPrice) && Number.isFinite(product.price) && reviewed.listPrice !== product.price
   records.push(make('price', product.price === null || product.price === undefined ? null : product.price + '元', priceConflict ? 'conflict' : recorded ? 'recorded' : 'pending', recorded ? manualSource : catalogSource, [priceConflict ? '产品库与核验记录的价格冲突，无法确认。' : '历史参考价不能冒充实时价格；价格问题需要先检索。']))
   const origin = recorded ? reviewed.origin : product.madeIn
@@ -88,13 +96,16 @@ function productFactRecords(product, verification = {}) {
       accessedAt:a.collected, status:'pending', url:null, location:'R.111/'+a.n, label:'代表样品 '+scope,
       limitations:['仅限该摘要所列样品。未核原件、销售 SKU 和当前备案状态，不能推及其他色号。'] }
     for (const record of records) {
-      if (screenshot && !identityConflict && recorded && ['saleUnit','shelfLife','specification','netContent','origin','price'].includes(record.field)) {
+      if (screenshot && !identityConflict && recorded && ['saleUnit','shelfLife','origin','price'].includes(record.field)) {
         const value = values[record.field] || record.value
         const limits = record.field==='price' && reviewed.priceNote ? [reviewed.priceNote,...source.limitations] : source.limitations
         if (value && record.status!=='conflict') Object.assign(record,make(record.field,value,'recorded',source,limits))
       }
       if (a.shadeDependentSpec && ['specification','netContent'].includes(record.field)) {
         record.limitations=['净含量随色号变化，需按所选色号核对包装。']
+      }
+      if (a.flags?.includes('规格缺单位') && ['specification','netContent'].includes(record.field)) {
+        record.limitations=['原表未注明单位。']
       }
       if (!identityConflict && ((a.salesConflict && record.field==='price') || a.specConflict && ['specification','netContent'].includes(record.field))) {
         record.status='conflict'
@@ -132,7 +143,11 @@ function productFactRecords(product, verification = {}) {
 }
 
 function controlledProductLink(product, verification = {}) {
-  if (product.archive && !purchase(product,verification)) return null
+  const approved = product.archive && purchase(product,verification)
+  if (product.archive && !approved) return null
+  if (approved && manualOffer(product)) return { productId:product.id, name:product.name, brand:product.brand,
+    version:product.officialProductName || product.name, sku:null, url:approved,
+    publisher:verification.commerce.officialStoreName, verifiedAt:verification.commerce.verifiedAt }
   const reviewed = verification.reviewedFacts || {}
   const commerce = verification.commerce || {}
   const version = product.officialProductName || product.name

@@ -795,7 +795,7 @@ function createAssistantService({ zhipuProvider: provider, weatherProvider: prov
         }
         allowedProducts = resolution.products
         const linkOnly = isPurchaseLinkRequest(question) && classifyProductResearchTopic(question) === 'purchase_link'
-        const policyNote = linkOnly ? '购买入口只使用受控记录中已核验的淘宝或天猫对应品牌官方旗舰店直接商品链接。缺少合规记录时保留待核验，不以品牌官网商品页或其他店铺替代。' : ''
+        const policyNote = linkOnly ? '购买入口以人工核验表中的淘宝或天猫商品链接为准，不以品牌官网商品页或其他店铺替代。下单前请核对版本和规格。' : ''
         if (resolution.ambiguous || !resolution.products.length || intent === 'product_comparison' && (resolution.products.length < 2 || resolution.products.length > 3)
           || (intent === 'product_fact' || linkOnly) && resolution.products.length !== 1) {
           const prompt = linkOnly && !resolution.products.length ? '请告诉我具体商品名称和版本，我才能确认是否有对应的已核验链接。' : clarificationAnswer(resolution)

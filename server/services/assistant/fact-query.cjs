@@ -9,7 +9,7 @@ const fieldPatterns = {
   registrant: /备案人|注册人/,
   responsible_entity: /境内责任人/,
   dosage_form: /剂型/,
-  application_site: /使用部位|用在哪/,
+  application_site: /使用部位|用在哪|(?:用|涂)(?:于|在)?(?:脸上|面部)|上脸|(?:面部|脸上)(?:可以|能)?用/,
   usage_method: /使用方式|使用方法|使用类型/,
   versions: /备案变体|版本记录|备案版本|备案色号/,
   ingredientScope: /成分资料|成分记录/,

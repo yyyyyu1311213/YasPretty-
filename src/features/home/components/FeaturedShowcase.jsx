@@ -1,5 +1,6 @@
 import { useEffect, useRef } from 'react'
 import { ArrowDown, Heart } from 'lucide-react'
+import { publicProductText } from '../../../data/product-public-text'
 import './FeaturedShowcase.css'
 
 const clamp = (value, min, max) => Math.min(max, Math.max(min, value))
@@ -121,7 +122,7 @@ export default function FeaturedShowcase({ products, collection, onOpenProduct, 
                   <img src={product.image} alt={`${product.brand} ${product.name} 产品图`} loading={index < 3 ? 'eager' : 'lazy'} />
                 </button>
                 <div className="featured-piece__footer">
-                  <p className="featured-piece__detail">{product.priceLabel}</p>
+                  <p className="featured-piece__detail">{publicProductText(product.priceLabel, '价格未单独列示')}</p>
                   <div className="featured-piece__actions">
                     <button className={`featured-piece__favorite${collection[product.id] ? ' is-saved' : ''}`} type="button" aria-label={collection[product.id] ? '取消收藏' : '收藏'} title={collection[product.id] ? '取消收藏' : '收藏'} onClick={() => collection[product.id] ? onRemoveFavorite(product.id) : onFavorite(product.id, '想买')}><Heart size={17} fill={collection[product.id] ? 'currentColor' : 'none'} /></button>
                   </div>

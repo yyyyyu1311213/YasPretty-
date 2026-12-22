@@ -22,7 +22,7 @@
  * @property {'pending' | 'verified' | 'rejected'} authorizationStatus
  * @property {string} acquiredAt YYYY-MM-DD 日期。
  * @property {'brand_official' | 'retailer' | 'media' | 'project_owner_provided'} sourcePriority
- * @property {'public_with_source_notice' | 'internal_review_pending_source'} publicUseDecision
+ * @property {'public_with_source_notice' | 'owner_display_pending_source' | 'internal_review_pending_source'} publicUseDecision
  * @property {string} note
  */
 

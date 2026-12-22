@@ -135,11 +135,11 @@ function buildSteps(selection) {
       category: '底妆',
       goal: '均匀肤色并保留适度真实肌理',
       technique: base ? '从面中向外少量点涂，再用海绵或刷具薄薄铺开；需要遮盖处分次叠加。' : '先在面中少量试用，确认色号与妆效后再扩大范围。',
-      texture: base?.finish || '轻薄液体或气垫质地',
+      texture: base?.category==='素颜霜' ? '素颜霜薄涂' : base?.finish || '轻薄液体或气垫质地',
       colorDirection: profile.undertone === 'unknown' ? '先在自然光下比较明度和冷暖，不把文字建议当作最终试色。' : `${profile.undertone}方向，先试最接近肤色的一枚代表色号。`,
       primaryProductId: base?.id || null,
       alternativeProductIds: candidates.filter(({ product }) => BASE_CATEGORIES.has(product.category) && product.id !== base?.id).slice(0, 2).map(({ product }) => product.id),
-      reasons: base ? unique(['已检查预算和排除品牌，肤质方向参考站内编辑记录', ...baseReasons]).slice(0, 5) : [noProduct],
+      reasons: base ? unique([base.category==='素颜霜' ? '按预算和品牌筛选，作为面部轻妆打底候选，具体肤质适配需试用' : '已检查预算和排除品牌，肤质方向参考站内编辑记录', ...baseReasons]).slice(0, 5) : [noProduct],
       cautions: base?.cautions?.slice(0, 2) || ['目前没有能对应上的底妆选择，先在自然光下少量试用，确认颜色和妆效后再扩大范围。'],
     },
     {

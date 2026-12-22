@@ -1239,15 +1239,16 @@
     "n": 37,
     "identity": "exact_match",
     "flags": [
-      "仅收录水光裸肌素颜霜，防晒乳的价格、规格及链接不适用"
+      "水光裸肌素颜霜按人工表收录 30g，历史参考价 89 元"
     ],
-    "salesConflict": true,
-    "specConflict": true,
+    "salesConflict": false,
+    "specConflict": false,
     "alias": null,
     "version": "薇诺娜水光裸肌素颜霜",
     "collected": "2026-11-19",
     "targetImage": true,
-    "itemId": null,
+    "originUnconfirmed": true,
+    "itemId": "1042651484723",
     "fields": {
       "filingName": "薇诺娜水光裸肌素颜霜",
       "filingNumber": "云G妆网备字2017000880",
@@ -2691,10 +2692,15 @@
       "注销记录"
     ],
     "salesConflict": false,
-    "specConflict": true,
+    "specConflict": false,
     "alias": null,
     "version": "双翼精华款01 黑色",
     "collected": "2026-11-18",
+    "manualRecommendation": {
+      "itemId": "653519512729",
+      "specification": "3g",
+      "confirmedAt": "2026-12-22"
+    },
     "itemId": "653519512729",
     "fields": {},
     "variants": [],
@@ -2904,7 +2910,7 @@
     "n": 80,
     "identity": "exact_match",
     "flags": [
-      "单色腮红为粉状。代表备案仅对应裸米色，封面为裸粉色。不同色号包装有 5g、5.5g、5.3g，未指定色号不确定净含量"
+      "单色腮红为粉状。代表备案仅对应裸米色，封面为裸粉色。人工表记载 5.5g，其他色号净含量可能不同"
     ],
     "salesConflict": false,
     "specConflict": false,
@@ -2988,7 +2994,7 @@
       "采集净含量不同"
     ],
     "salesConflict": false,
-    "specConflict": true,
+    "specConflict": false,
     "alias": null,
     "version": "06 杏子色",
     "collected": "2026-11-19",
@@ -3305,7 +3311,7 @@
       "出口资料"
     ],
     "salesConflict": false,
-    "specConflict": true,
+    "specConflict": false,
     "alias": null,
     "version": "#LAYDOWN 乌龙奶茶(乌龙奶茶色LAYDOWN)",
     "collected": "2026-11-19",
@@ -3956,7 +3962,7 @@
       "采集净含量不同"
     ],
     "salesConflict": false,
-    "specConflict": true,
+    "specConflict": false,
     "alias": null,
     "version": "#02 暖黄皮/自然肤色",
     "collected": "2026-11-19",

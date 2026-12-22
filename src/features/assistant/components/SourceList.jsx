@@ -13,7 +13,7 @@ function sourceUrl(source) {
       if (!p || source.version!==(p.officialProductName || p.name) || source.sku) return null
       return purchase(p,getProductVerification(p.id))===source.url ? source.url : null
     }
-    if (/(^|\.)(?:taobao|tmall)\.com$|tb\.cn$/i.test(url.hostname)) return null
+    if (/(^|\.)(?:taobao\.com|tmall\.(?:com|hk))$|tb\.cn$/i.test(url.hostname)) return null
     return url.href
   } catch { return null }
 }
@@ -26,7 +26,7 @@ export default function SourceList({ sources }) {
       <span>参考来源</span>
       {visibleSources.map(({ source, index }) => {
         const url = sourceUrl(source)
-        const label = toPlainAssistantText(source.title) + (source.kind==='product' ? ' · '+source.supports.join('、')+' · '+(source.accessedAt || '日期未知')+(source.status==='pending'?' · 待核验':'') : '')
+        const label = toPlainAssistantText(source.title) + (source.kind==='product' ? ' · '+source.supports.join('、')+' · '+(source.accessedAt || '日期未知') : '')
         const title = url ? <a key={`${source.url}-${index}`} href={url} target="_blank" rel="noreferrer">
           <b>[{index + 1}]</b>{label}<ChevronRight size={14} />
         </a> : <span><b>[{index + 1}]</b> {label}（内部记录，无公开链接）</span>

@@ -7,6 +7,7 @@ import api from '../server/knowledge/product-facts-index.cjs'
 import schema from '../server/knowledge/product-facts-schema.cjs'
 import { uniqueIndex, hash } from './product-import/normalize.mjs'
 import { unspecifiedOrigin } from '../src/data/product-policy.js'
+import offers from '../src/data/manual-offers.json' with {type:'json'}
 
 const mode=process.argv[2]
 const dir=process.env.YAS_RAG_OUTPUT_DIR || '.qa/xiaoy-rag-stage-4'
@@ -29,6 +30,13 @@ const rows=products.toSorted((a,b)=>a.archive.n-b.archive.n).map(p=>{
   const visible=catalog.read(p.id,keys)
   assert.equal(Boolean(visible),uses.display)
   const record=index.read(p.id,keys)
+  assert.equal(link,offers[p.id].url)
+  for (const field of ['specification','netContent']) {
+    const fact=record.fields.find(f=>f.field===field)
+    assert.equal(fact.value,offers[p.id].specification,p.id)
+    assert.equal(fact.status,'recorded')
+    assert.equal(fact.evidence[0].id,p.id+':manual')
+  }
   if (visible) assert.deepEqual(visible.fields.map(f=>f.value),record.fields.map(f=>f.value))
   if (uses.image) assert(fs.existsSync('public'+p.image) && !restrictedImage(p.image))
   else assert(restrictedImage(p.image))
@@ -88,9 +96,10 @@ const table=(title,headers,data)=>{
   for (const row of data) line('| '+row.map(x=>String(x??'—').replaceAll('|','／').replace(/\s+/g,' ')).join(' | ')+' |')
 }
 line('# R.111 · 专项阶段 4 商品清洗与字段审计\n')
-line('北京时间 2026-12-22，基线 3394a805febb1dd36d50688e87490e1a2dd542a9。仅本地待人工验收。R111-03、08、11、13。运行 npm run products:audit -- report 从本机隔离审计生成本表。字段覆盖不表示事实准确率。')
+line('北京时间 2026-12-22，阶段 4 已归档。本次 YAS-2026-0082 以 712bed37cd5dac604f1092dddc798eee4c567c30 为基线，负责人已通过人工验收。R111-03、08、11、13。运行 npm run products:audit -- report 从本机隔离审计生成本表。字段覆盖不表示事实准确率。')
 line('\n正式归档 SHA256 为 '+totals.sha256+'。以 111 个稳定 ID 为母集，品牌按站内原名计 '+totals.brands+'，14 类。主档读取、解析、映射、执行清洗及接入状态各 111，身份匹配分布 '+JSON.stringify(totals.identity)+'，未匹配 '+(totals.identity.unmatched||0)+'，销售资料冲突 '+count(products,p=>p.archive.salesConflict)+'。采集表标记匹配 '+count(audit,r=>r.matched==='已匹配')+'，未匹配 5。主档原始备案变体 '+audit.flatMap(r=>r.variants).length+'，正式代表编号 '+totals.representative+' 件（淘宝参数截图 '+(totals.identity.selected_version||0)+' 件，其余为采集摘要），变体 '+totals.variants+' 条，其中有明确编号 '+totals.codes+' 条，多变体商品 '+totals.multiple+'。选定截图版本 '+(totals.identity.selected_version||0)+'，未核当前在售，商家 SKU 编号 '+totals.sku+'，未新增在售色号绑定。')
-line('\n使用资格以 111 为分母。'+Object.entries(totals.uses).map(([k,v])=>k+' '+v).join('，')+'。图片沿用已披露的历史资料，授权仍待核验。新采集图 '+count(audit,r=>r.image)+' 张，原件摘要匹配 '+count(audit,r=>r.image?.imageHash)+'，85 与 96 相同，全部不发布。')
+line('\n使用资格以 111 为分母。'+Object.entries(totals.uses).map(([k,v])=>k+' '+v).join('，')+'。负责人确认现有目录图片均可用于前端展示；内部来源和授权状态继续留档，这项展示确认不等于取得明确再利用许可。新采集图 '+count(audit,r=>r.image)+' 张，原件摘要匹配 '+count(audit,r=>r.image?.imageHash)+'，85 与 96 相同，全部不发布。')
+line('\n净含量原文和默认购买地址逐条对齐人工表。10 号采用 P15 跳转目标。淘宝分享地址 '+Object.values(offers).filter(o=>o.url.startsWith('https://e.tb.cn/')).length+' 条，商品页中带 skuId 的地址 '+Object.values(offers).filter(o=>o.url.includes("skuId=")).length+' 条，仅用于跳转。59 号原表未列单位。37 号水光裸肌素颜霜按表收录 30g、89 元。72 号钢管睫毛膏按表收录 3g、49.8 元，保留历史备案注销提示。两款均按负责人确认参与推荐。43 号可用于面部轻妆推荐。未据此变更店铺身份、当前在售或图片授权结论。')
 line('\n原始 '+members.length+' 条按同商品报告号、相同方法样品时间结论指纹或共用文献归为 '+groups.length+' 组，不等于独立试验数。原始分类 '+JSON.stringify(tally(members,'type'))+'。档案状态 '+JSON.stringify(tally(members,'archive'))+'。分级 '+JSON.stringify(tally(members,'grade'))+'。仅 '+totals.claims+' 组支持展示摘要类型或主题，其余 '+(groups.length-totals.claims)+' 组仅内部留痕。完整报告核实 0。')
 line('\n名称、品牌分别 111 项来自现有目录，交叉核对及裁定以身份分布为准，无新外部确认。下表为每一默认商品的 '+keys.length+' 个索引字段。已记录含人工表与收录政策，有据仅计已记录且有日期的来源，日期列只统计有值和核验日期。新增按归档、新字段和原来因适配关闭而未展示的截图色名有值计 '+totals.added+'，另有检索别名 '+count(products,p=>p.archive.alias)+'。清洗主档 '+audit.reduce((n,r)=>n+r.newFields.length,0)+' 项只计摘要基础字段、功效和别名。纠正 '+totals.corrected+' 项为规格、价格或产地调整，保留原表值。')
 table('字段覆盖',['字段','适用','已记录','待核验','未知','不适用','冲突','有据','有核验日期','新增','纠正'],keys.map(k=>[labels[k]+' '+k,...Object.values(fields[k])]))

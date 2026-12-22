@@ -22,4 +22,11 @@ describe('方案产品的真实 ID 边界', () => {
     expect(markup).toContain(product.name)
     expect(markup).toContain(product.price == null ? '价格暂无' : `参考价 ${product.price} 元`)
   })
+
+  it('does not expose internal pending wording in plan product cards', () => {
+    const product = products.find((item) => item.id === 'catalog-041')
+    const markup = renderToStaticMarkup(<PlanProduct id={product.id} onOpenProduct={vi.fn()} />)
+    expect(markup).not.toContain('待核验')
+    expect(markup).toContain('妆效未单独列示')
+  })
 })

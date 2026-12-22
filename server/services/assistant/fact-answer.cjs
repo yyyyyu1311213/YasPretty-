@@ -22,6 +22,12 @@ function renderLocalFacts(snapshots, sources, query) {
     const name = snapshot.name.startsWith(snapshot.brand) ? snapshot.name : snapshot.brand + ' ' + snapshot.name
     if (snapshot.mismatch) return name + '：你问的版本和目前能确认的信息对不上，我这边没法确认。'
     const lines = [], gaps = [], conflicts = []
+    if (snapshot.productId==='catalog-043' && query.fields.includes('application_site')) {
+      lines.push('这款素颜霜可以作为面部轻妆打底候选。请按手中版本的包装说明使用，先局部试用。')
+    }
+    if (snapshot.productId==='catalog-072' && query.fields.includes('purchaseLink')) {
+      lines.push('历史备案有注销记录，请核对所选版本的现行备案与包装。')
+    }
     const net = snapshot.fields.find((fact) => fact.field === 'netContent')
     for (const fact of snapshot.fields) {
       if (fact.field === 'specification' && net && fact.status === net.status && fact.value === net.value) continue
@@ -41,6 +47,7 @@ function renderLocalFacts(snapshots, sources, query) {
       if (fact.field === 'fullSize') lines.push('目前记录的是' + value + '。')
       else if (fact.field === 'netContent') lines.push('净含量为 ' + value + '。')
       else lines.push(label + '：' + value)
+      if (/^(净含量随色号|原表未注明单位)/.test(fact.limitations[0])) lines.push(fact.limitations[0])
     }
     const archive = snapshot.sources.find(s=>s.id.endsWith(':archive'))
     const screenshot = snapshot.sources.find(s=>s.id.endsWith(':screenshot'))

@@ -8,6 +8,7 @@ require('dotenv').config = () => ({ parsed: {} })
 const { buildApp } = require('../../server/app.cjs')
 const { loadConfig } = require('../../server/config.cjs')
 const { products } = require('../../src/data/products.js')
+const offers = require('../../src/data/manual-offers.json')
 const { totalCents } = require('../../server/services/makeup-plan-rules.cjs')
 const { chromium } = await import(process.env.YAS_QA_PLAYWRIGHT_MODULE || 'playwright')
 const output = path.resolve(process.env.YAS_QA_OUTPUT_DIR || '.qa/correctness/browser')
@@ -111,7 +112,9 @@ try {
     await checkVisibleAnswer('M15-product-clarification')
     const choice = await ask('第二款')
     assert.equal(choice.intent, 'product_fact'); assert(choice.answer.includes('历史参考价'))
-    assert(/官方旗舰店商品链接.*未知/.test(choice.answer)); assert(!choice.usedWebSearch)
+    const chosen = m15.coverage[0].productIds[1]
+    assert(choice.sources.some(s=>s.productId===chosen && s.url===offers[chosen].url))
+    assert(choice.answer.includes(offers[chosen].url)); assert(!choice.usedWebSearch)
     await checkVisibleAnswer('M15-continued-facts')
     await page.getByRole('button', { name: '重新开始', exact: true }).click()
     provider.configured = true; calls = 0

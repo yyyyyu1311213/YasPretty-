@@ -3,6 +3,7 @@ const withoutCategory = (text) => text.replace(/粉底液|遮瑕液|遮瑕蜜|�
 // Search vocabulary only: these names do not change catalog identities or facts.
 const brandNames = [['lancome', '兰蔻'], ['dior', '迪奥'], ['esteelauder', '雅诗兰黛']]
 const productAliases = {
+  'laura-mercier-translucent': ['罗拉玛希散粉','罗拉玛希柔光透明散粉'],
   'estee-lauder-double-wear': ['dw', 'double wear', 'doublewear', '雅诗兰黛dw', '雅诗兰黛 double wear', '雅诗兰黛double wear'],
 }
 function brandAliases(brand) {

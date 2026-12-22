@@ -197,16 +197,16 @@ describe('YasPretty API gateway', () => {
   it('validates every catalog record against the stage 3 evidence fields', () => {
     expect(products).toHaveLength(111)
     products.forEach((item) => expect(productRecordSchema.parse(item)).toMatchObject({ id: item.id }))
-    expect(products.filter(item => item.factVerificationStatus !== 'verified').map(item=>item.id)).toEqual(['catalog-037'])
+    expect(products.filter(item => item.factVerificationStatus !== 'verified')).toEqual([])
     expect(products.filter((item) => item.verificationStatus === 'verified')).toHaveLength(0)
     expect(products.every((item) => item.image === `/products/${item.id}/cover.webp`)).toBe(true)
     const pendingOriginalSources = products.filter((item) => !item.imageSource.sourcePageUrl)
     expect(pendingOriginalSources.map((item) => item.id).sort()).toEqual(['fenty-pro-filtr', 'loreal-paris-single-eyeshadow'])
-    expect(pendingOriginalSources.every((item) => item.imageSource.publicUseDecision === 'internal_review_pending_source')).toBe(true)
-    expect(pendingOriginalSources.every((item) => item.publicStatus === 'blocked_missing_original_image_source')).toBe(true)
+    expect(pendingOriginalSources.every((item) => item.imageSource.publicUseDecision === 'owner_display_pending_source')).toBe(true)
+    expect(pendingOriginalSources.every((item) => item.publicStatus === 'public_owner_display_pending_source' && item.imageAuthorizationStatus==='pending')).toBe(true)
     expect(products.filter((item) => item.imageSource.sourcePageUrl).every((item) => item.imageSource.publicUseDecision === 'public_with_source_notice')).toBe(true)
     expect(products.filter((item) => item.imageSource.sourcePageUrl && !item.id.startsWith('catalog-')).every((item) => item.publicStatus === 'public_with_source_notice_pending_authorization')).toBe(true)
-    expect(products.filter((item) => item.id.startsWith('catalog-')).every((item) => item.publicStatus === 'public_with_source_notice_authorization_pending' && item.recommendationReady === (item.id!=='catalog-037'))).toBe(true)
+    expect(products.filter((item) => item.id.startsWith('catalog-')).every((item) => item.publicStatus === 'public_with_source_notice_authorization_pending' && item.recommendationReady)).toBe(true)
   })
 
   it('AI-R02 returns specification gaps locally without forcing a provider call', async () => {

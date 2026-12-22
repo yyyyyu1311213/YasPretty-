@@ -170,7 +170,7 @@ const productRecordSchema = z.object({
     authorizationStatus: z.enum(['pending', 'verified', 'rejected']),
     acquiredAt: z.string().date(),
     sourcePriority: z.enum(['brand_official', 'retailer', 'media', 'project_owner_provided']),
-    publicUseDecision: z.enum(['public_with_source_notice', 'internal_review_pending_source']),
+    publicUseDecision: z.enum(['public_with_source_notice', 'owner_display_pending_source', 'internal_review_pending_source']),
     note: z.string().trim().min(1).max(300),
   }).strict(),
   imageAuthorizationStatus: z.enum(['pending', 'verified', 'rejected']),

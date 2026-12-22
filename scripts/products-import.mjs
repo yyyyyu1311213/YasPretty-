@@ -15,6 +15,7 @@ const inventory = env.YAS_INVENTORY_XLSX
 if (!env.YAS_COLLECTION || !manual || !inventory) throw Error('请设置 YAS_COLLECTION、YAS_MANUAL_XLSX、YAS_INVENTORY_XLSX')
 const dest = '.qa/xiaoy-rag-stage-4/import'
 const output = 'src/data/product-archive.json'
+const offersPath = 'src/data/manual-offers.json'
 const inside = (parent, file) => !path.relative(parent,file).startsWith('..')
 assert(!inside(root,path.resolve(dest)) && !inside(root,path.resolve(output)))
 const paths = dir => fs.readdirSync(path.join(root,dir),{recursive:true,withFileTypes:true})
@@ -58,7 +59,22 @@ const shops = paths('01_店铺').filter(f=>f.endsWith('.json')).map(file=>{
     issues:issues.filter(r=>!r.序号 && r['产品/店铺']===shop.shop_name).map(r=>r.row) }
 })
 function item(url) {
-  return String(url || '').match(/^https:\/\/(?:detail\.tmall\.com|item\.taobao\.com)\/item\.htm\?id=(\d+)(?:&|$)/)?.[1] || null
+  return url ? new URL(url).searchParams.get('id') : null
+}
+// Only keep routing information, never personal tracking or search parameters.
+function purchaseTarget(raw) {
+  if (/^https:\/\/e\.tb\.cn\/h\.[a-zA-Z0-9]+\?tk=[a-zA-Z0-9]+$/.test(raw)) return raw
+  const url = new URL(raw)
+  assert(['https://detail.tmall.com/item.htm','https://item.taobao.com/item.htm','https://detail.tmall.hk/hk/item.htm'].includes(url.origin+url.pathname))
+  assert(!url.username && !url.password && !url.hash)
+  const params = new URLSearchParams()
+  for (const key of ['id','skuId']) {
+    const values = url.searchParams.getAll(key)
+    if (key==='skuId' && !values.length) continue
+    assert(values.length===1 && /^\d+$/.test(values[0]))
+    params.set(key,values[0])
+  }
+  return url.origin+url.pathname+'?'+params
 }
 function processRow(p) {
   const n = p.candidate_number, catalog = rows.get(n), row = table.get(n), manualRow = reviewers.get(n)
@@ -85,6 +101,8 @@ function processRow(p) {
   test(clean(b.directory.split('/').at(-1)).replaceAll(' ','')===clean(p.folder).replaceAll(' ','') && p.product_id.startsWith('ysp-p'+String(n).padStart(3,'0')+'-'),'主档')
   const itemId = b.item_id || null
   if (n===37) test(f.filing_number==='云G妆网备字2017000880' && f.variants.length===1 && p.product.version===catalog.name,'素颜霜版本')
+  if (n===37) test(itemId==='1042651484723' && reviewed.specification==='30g' && reviewed.listPrice===89,'负责人确认的素颜霜规格和价格')
+  if (n===72) test(itemId==='653519512729' && reviewed.specification==='3g' && reviewed.listPrice===49.8,'人工表钢管睫毛膏版本')
   if (n===41) test(itemId==='566663437612' && reviewed.specification==='50g' && reviewed.listPrice===209 && tableFacts.listPrice===169,'第四代单瓶')
   if (n===80 || n===81) {
     const title = n===80 ? '3CE单色腮红' : '3CE好脸色多用膏'
@@ -114,12 +132,12 @@ function processRow(p) {
     : n===29 ? 'corrected_brand' : n===41 ? 'selected_version' : alias ? 'confirmed_alias' : 'exact_match'
   const flags = []
   if (n===29) flags.push('品牌已按人工表更正为 FANBEAUTY，封面原始来源待核验')
-  if (n===37) flags.push('仅收录水光裸肌素颜霜，防晒乳的价格、规格及链接不适用')
+  if (n===37) flags.push('水光裸肌素颜霜按人工表收录 30g，历史参考价 89 元')
   if (n===41) flags.push('淘宝参数截图选中第四代 50g 单瓶，优惠前 209 元，补贴后 169 元。旧版图片已停用')
   if ([72,83,110].includes(n)) flags.push('采集净含量不同')
   if ([75,79].includes(n)) flags.push('多备案范围待复核')
   if (n===72) flags.push('注销记录')
-  if (n===80) flags.push('单色腮红为粉状。代表备案仅对应裸米色，封面为裸粉色。不同色号包装有 5g、5.5g、5.3g，未指定色号不确定净含量')
+  if (n===80) flags.push('单色腮红为粉状。代表备案仅对应裸米色，封面为裸粉色。人工表记载 5.5g，其他色号净含量可能不同')
   if (n===81) flags.push('好脸色多用膏为泥状。封面为 Beige Crush，截图选项为 02 PINK PETAL')
   if (n===93) flags.push('截图 4g 与表格 4.6g 不一致')
   if ([91,95].includes(n)) flags.push('店名写法不同，未重新确认')
@@ -132,8 +150,8 @@ function processRow(p) {
   if (!spec.text) flags.push('规格缺单位')
   if (!f.filing_number) flags.push('备案未匹配')
   if (t?.price_snapshot_cny!=null && t.price_snapshot_cny!==reviewed.listPrice) flags.push('不同价格快照')
-  const salesConflict = n===37 || reasons.some(x=>['规格','价格','核验时间','审查状态'].includes(x))
-  const specConflict = salesConflict || [72,83,93,110].includes(n)
+  const salesConflict = reasons.some(x=>['规格','价格','核验时间','审查状态'].includes(x))
+  const specConflict = reasons.some(x=>['规格','核验时间','审查状态'].includes(x))
   if ([85,96].includes(n)) flags.push('采集图重复，未采用')
   const safeFiling = Boolean(f.filing_number && f.mid && f.source_url?.endsWith(f.mid)
     && ![29,41,72,75,79,83,110].includes(n) && !/出口/.test(f.filing_mode)
@@ -167,9 +185,10 @@ function processRow(p) {
   const entry = { n, identity, flags, salesConflict, specConflict,
     alias:n===41 ? '盈亮元气霜' : alias ? name(p.product.name) : null, version, collected:n===41 ? reviewed.verifiedAt : day(p.collected_at),
     ...(n===41?{sourceKind:'taobao_parameters',imageMismatch:true}:{}),
-    ...(n===37?{targetImage:true}:{}),
+    ...(n===37?{targetImage:true,originUnconfirmed:true}:{}),
+    ...(n===72?{manualRecommendation:{itemId:'653519512729',specification:'3g',confirmedAt:'2026-12-22'}}:{}),
     ...(n===80?{shadeDependentSpec:true}:{}),
-    itemId:salesConflict ? null : itemId, fields, variants:safeFiling ? variants : [], claims,
+    itemId, fields, variants:safeFiling ? variants : [], claims,
     ingredientRows: safeFiling ? page.names.length : 0 }
   const cross = {
     title: clean(manualRow.淘宝商品标题)===clean(tableFacts.marketplaceTitle),
@@ -199,7 +218,11 @@ function processRow(p) {
     image:image ? {sourcePage:f.source_url, date:image.collected_at, origin:image.original_url, hash:image.sha256, imageHash, hasOrigin:!!image.original_url,rights:image.usage_rights } : null,
     rawEvidence:p.evidence_records.length, newFields:Object.keys(fields).concat(claims.length?['efficacy']:[],alias?['alias']:[]),
     corrected:[...(specConflict || !spec.text || entry.shadeDependentSpec ? ['specification'] : []),...(salesConflict || n===41?['price']:[]),...(unspecifiedOrigin(reviewed.origin)?['origin']:[])] }
-  return {id, entry, audit}
+  const offer={n, name:catalog.name, version:catalog.officialProductName || catalog.name,
+    specification:String(manualRow.规格).trim(), url:purchaseTarget(manualRow.淘宝商品链接),
+    store:clean(manualRow.店铺完整名称),flag:clean(manualRow['是否含“官方旗舰店”']),date:day(manualRow.核验日期)}
+  assert(offer.specification && offer.date && manualRow.row===n+5)
+  return {id, entry, audit, offer}
 }
 
 const results = originals.sort((a,b)=>a.candidate_number-b.candidate_number).flatMap(p=>{
@@ -223,6 +246,8 @@ console.log(JSON.stringify(summary))
 const archive=Object.fromEntries(results.map(x=>[x.id,x.entry]))
 const previous=fs.existsSync(output)?json(output):{}
 const serialized=JSON.stringify(archive,null,2)+'\n'
+const offers=JSON.stringify(Object.fromEntries(results.map(r=>[r.id,r.offer])),null,2)+'\n'
+assert.equal(new Set(results.map(r=>r.offer.url)).size,111)
 assert.deepEqual(initial,fingerprint())
 fs.mkdirSync(dest,{recursive:true})
 fs.writeFileSync(dest+'/audit.json',JSON.stringify({summary,initial,shops,issues,audit,
@@ -244,5 +269,8 @@ assert(audit.every(r=>!r.image || r.image.imageHash))
 if (process.argv.includes('--apply')) {
   assert(!summary.differences.length,'先复核来源差异')
   if (!fs.existsSync(output)||fs.readFileSync(output,'utf8')!==serialized) fs.writeFileSync(output,serialized)
+  if (!fs.existsSync(offersPath)||fs.readFileSync(offersPath,'utf8')!==offers) fs.writeFileSync(offersPath,offers)
 }
+assert.equal(hash(fs.readFileSync(offersPath,'utf8').replaceAll('\r\n','\n')),hash(offers),'人工表规格或购买地址已变更')
+console.log('人工表规格及购买地址 111/111',hash(offers))
 console.log('SHA256',hash(serialized),'原件一致',Object.keys(initial).length)

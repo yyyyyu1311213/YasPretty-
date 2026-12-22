@@ -42,11 +42,12 @@ function legacyProductMessage(message) {
   if (message.role!=='assistant') return false
   const ids=message.productIds || []
   return (ids.includes('catalog-041') && /柠檬籽|透亮元气霜|2021504316/.test(message.content))
-    || (ids.includes('catalog-037') && /1042651484723|89\s*元|30\s*g|SPF50/i.test(message.content))
+    || (ids.includes('catalog-037') && /焕亮修颜防晒乳|SPF50|50\s*g/i.test(message.content))
+    || (ids.includes('fenty-pro-filtr') && /fenty|pro fil[t’']?r|蕾哈娜/i.test(message.content))
 }
 
 function publicAssistantContent(content) {
-  return toPlainAssistantText(content).replace(/https?:\/\/[^\s，。；）]+/gi, '请在来源中核对链接').replace(
+  return toPlainAssistantText(content).replace(/（待核验）|，待核验/g,'').replace(/待核验/g,'未确认').replace(/https?:\/\/[^\s，。；）]+/gi, '请在来源中核对链接').replace(
     /本轮(?:(?:处理|调用))?预算已用完[^。！？\n]*(?:[。！？]|$)/gu,
     '这次查询还没有完成，暂时无法核实；请稍后重试或单独提问。',
   )
@@ -85,7 +86,7 @@ export default function AssistantMessages({ messages, profile, busy, activity, m
         <article key={message.id} className={`xiaoy-message ${message.role}`}>
           <span className="xiaoy-message-icon">{message.role === 'assistant' ? <Bot size={17} /> : <UserRound size={17} />}</span>
           <div className="xiaoy-message-body">
-            <p>{message.role === 'assistant' ? message.productIds?.some(id=>['fenty-pro-filtr','loreal-paris-single-eyeshadow'].includes(id)) ? '历史引用的商品暂不可展示，请重新查询。' : publicAssistantContent(message.content) : message.content}</p>
+            <p>{message.role === 'assistant' ? publicAssistantContent(message.content) : message.content}</p>
             {questionForMessage(message) && (
               <div className="xiaoy-choice-group" role="group" aria-label="小Y引导选项">
                 {questionForMessage(message).options.map((option) => (

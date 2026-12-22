@@ -3,6 +3,7 @@ import assert from 'node:assert/strict'
 import { products, publicProducts, categoryOptions } from '../src/data/products.js'
 import { eligible, purchase, commercial } from '../src/data/product-policy.js'
 import { productVerificationRecords as verificationRecords } from '../src/data/product-verification.js'
+import offers from '../src/data/manual-offers.json' with {type:'json'}
 import facts from '../server/knowledge/product-facts-index.cjs'
 import service from '../server/services/assistant-service.cjs'
 import rules from '../server/services/makeup-plan-rules.cjs'
@@ -27,7 +28,8 @@ const ids=r=>[...new Set(r.coverage.flatMap(c=>c.productIds))]
 async function ask(query) {
   const r=await api.answer({query,messages:[]})
   assert(!r.usedWebSearch)
-  assert.doesNotMatch(r.answer,/null\s*小时|undefined|NaN|e\.tb\.cn|\.xlsx/)
+  assert.doesNotMatch(r.answer,/null\s*小时|undefined|NaN|\.xlsx/)
+  for(const [url] of r.answer.matchAll(/https:\/\/e\.tb\.cn\/[^\s，。；]+/g)) assert(r.sources.some(s=>s.kind==='product' && s.url===url))
   assert(ids(r).every(id=>publicProducts.some(p=>p.id===id)))
   for(const source of r.sources.filter(s=>s.kind==='product' && s.url)) {
     assert.equal(source.url,index.productLink(source.productId,{version:source.version,sku:source.sku})?.url)
@@ -38,10 +40,6 @@ for(const p of products) await check('跨入口',p.id,()=>{
   const n=p.archive.n
   const ui=publicProducts.find(row=>row.id===p.id)
   const snap=index.read(p.id,['price','specification','filingNumber','efficacy','purchaseLink','ingredients'])
-  if ([29,35].includes(n)) {
-    assert(!ui && !snap && !tools.selectRecommendations([p],{}).length && !eligible(p,'visual'))
-    return
-  }
   const sale=commercial(ui,verificationRecords[p.id].reviewedFacts)
   assert.equal(snap.name,p.name)
   assert.equal(snap.fields[0].value,sale.amount===null?null:sale.amount+'元')
@@ -50,12 +48,14 @@ for(const p of products) await check('跨入口',p.id,()=>{
   assert.equal(snap.fields[3].status,p.archive.claims.length?'pending':'unknown')
   assert.equal(snap.fields[4].value,purchase(ui,verificationRecords[p.id]))
   assert.equal(snap.fields[5].value,null)
-  assert.equal(Boolean(ui.image),n!==41)
-  assert.equal(Boolean(tools.selectRecommendations([p],{}).length),![37,43,72,83,93,110].includes(n))
+  assert.equal(Boolean(ui.image),true)
+  assert.equal(tools.selectRecommendations([p],{})[0]?.product.id,p.id)
+  assert(eligible(p,'plan') && eligible(p,'compare'))
 })
 for (const [query,expected,forbidden] of [
+  ['薇诺娜水光裸肌素颜霜购买链接',/1042651484723&skuId=6226941935081/,/89元/],
   ['薇诺娜水光裸肌素颜霜的备案编号',/云G妆网备字2017000880/,/20241393/],
-  ['薇诺娜水光裸肌素颜霜历史参考价和规格',/不一致/,/89元|30g|SPF/],
+  ['薇诺娜水光裸肌素颜霜历史参考价和规格',/30g[\s\S]*89元/,/不一致|SPF/],
   ['丝芙兰盈亮元气霜的历史参考价',/209元[\s\S]*淘宝参数截图[\s\S]*补贴后 169 元/,/美丽修行/],
   ['丝芙兰盈亮元气霜第4代备案编号',/沪G妆网备字2026007150/,/2021504316|美丽修行/],
   ['丝芙兰盈亮元气霜的保质期和销售单元',/3年/,/美丽修行/],
@@ -63,18 +63,18 @@ for (const [query,expected,forbidden] of [
   ['丝芙兰盈亮元气霜50克购买链接',/566663437612/,/2021504316/],
   ['3CE单色腮红购买链接',/584816954855/,/628339199806/],
   ['3CE好脸色多用膏购买链接',/628339199806/,/584816954855/],
-  ['3CE单色腮红净含量',/随色号变化/,/5.5g/],
+  ['3CE单色腮红净含量',/5\.5g[\s\S]*随色号变化/,/4\.8g/],
   ['3CE单色腮红裸米色备案编号',/2024002101/,/2024002099/],
   ['3CE单色腮红和3CE好脸色多用膏比较一下质地',/粉状[\s\S]*泥状/,/重复/],
   ['3CE单色腮红和好脸色多用膏有什么区别',/粉状[\s\S]*泥状/,/橘朵/],
   ['3CE好脸色多用膏和单色腮红比较一下质地',/泥状[\s\S]*粉状/,/橘朵/],
-  ['3CE好脸色多用膏和橘朵单色腮红比较一下质地',/冲突/,/\[\[PRODUCT:/],
+  ['3CE好脸色多用膏和橘朵单色腮红比较一下质地',/泥状[\s\S]*橘朵[\s\S]*未知/,/重复/],
 ]) await check('五款复核',query,async()=>{
   const r=await ask(query)
   assert.match(r.answer,expected)
   assert.doesNotMatch(r.answer,forbidden)
 })
-for(const q of ['薇诺娜水光裸肌素颜霜购买链接','丝芙兰柠檬籽元气霜购买链接','丝芙兰盈亮元气霜第三代购买链接',
+for(const q of ['丝芙兰柠檬籽元气霜购买链接','丝芙兰盈亮元气霜第三代购买链接',
   '丝芙兰盈亮元气霜100g购买链接','丝芙兰盈亮元气霜两瓶购买链接','3CE单色腮红裸粉色的备案编号',
   '3CE单色腮红Mono Pink购买链接','3CE好脸色多用膏PINK PETAL购买链接']) await check('五款防串用',q,async()=>{
   const r=await ask(q)
@@ -98,7 +98,7 @@ for(const [q,re] of [
   ['橘朵精塑自动眉笔购买链接',/detail\.tmall\.com\/item\.htm\?id=987838442961/],
   ['橘朵精塑自动眉笔成分资料',/未知/],['橘朵精塑自动眉笔的版本记录',/01 烟灰.*02 灰棕.*03 自然棕/],
   ['NARS超方瓶粉底液功效评价',/人体功效评价摘要，31人/],['NARS超方瓶粉底液备案编号',/2024004514/],
-  ['橘朵钢管睫毛膏规格',/不一致/],['橘朵玩趣七色眼影盘的规格',/未知/],
+  ['橘朵钢管睫毛膏规格',/3g/],['橘朵玩趣七色眼影盘的规格',/8\.5[\s\S]*未注明单位/],
   ['超方瓶粉底液和持妆粉底液比较一下肤质',/混干皮/],['橘朵精塑自动眉笔现在多少钱',/联网|最新/],
 ]) await check('问答',q,async()=>{
   const r=await ask(q)
@@ -179,6 +179,44 @@ await check('硬条件','名称中的哑光',async()=>{
   assert(found.length && found.every(id=>!(/哑光|matte/i.test(byId(id).name))))
   function byId(id){return publicProducts.find(p=>p.id===id)}
 })
+for (const [n,amount,step,query] of [
+  [37,89,'base','油皮，89元以内推荐薇诺娜素颜霜'],
+  [72,49.8,'eyes-brows','推荐50元以内的橘朵睫毛膏'],
+]) await check('人工确认推荐',query,async()=>{
+  const p=byN(n)
+  assert.deepEqual(ids(await ask(query)),[p.id])
+  assert.equal(p.price,amount)
+  assert.equal(tools.selectRecommendations([p],{budget:amount-0.01}).length,0)
+  assert.equal(tools.selectRecommendations([p],{excludedBrands:[p.brand]}).length,0)
+  const selection=plans.selectCandidates({budgetTotal:amount,finishPreferences:[],excludedBrands:[]},{wearHours:4},[p])
+  const plan=plans.buildLocalPlan(selection)
+  assert.equal(plan.steps.find(s=>s.id===step).primaryProductId,p.id)
+  assert(rules.validatePlanBusiness(plan,selection,[p]))
+})
+await check('面部底妆','43号宝玑米',async()=>{
+  const item=byN(43)
+  const selection=plans.selectCandidates({budgetTotal:59,finishPreferences:[],excludedBrands:[]},{wearHours:4},publicProducts)
+  const plan=plans.buildLocalPlan(selection)
+  assert.equal(plan.steps.find(s=>s.id==='base').primaryProductId,item.id)
+  assert(rules.validatePlanBusiness(plan,selection,publicProducts))
+  assert(ids(await ask('油皮，推荐面部素颜霜，预算59元')).includes(item.id))
+  assert.match((await ask('宝玑米素颜霜可以用于面部吗')).answer,/面部轻妆打底/)
+})
+await check('人工表','10号超链接',async()=>{
+  const result=await ask('罗拉玛希散粉购买链接')
+  assert(result.sources.some(s=>s.productId===byN(10).id && s.url===index.productLink(byN(10).id).url))
+  assert.doesNotMatch(result.answer,/jfCM2X9kdrAtRrg/)
+})
+for (const p of products) {
+  const name=p.name.startsWith(p.brand) ? p.name : p.brand+' '+p.name
+  const offer=offers[p.id]
+  for (const field of ['净含量','购买链接']) await check('人工表逐款问答',p.id+' '+field,async()=>{
+    const result=await ask(name+field)
+    assert.deepEqual(ids(result),[p.id])
+    assert(result.answer.includes(field==='净含量' ? offer.specification : offer.url))
+    assert(result.sources.some(s=>s.productId===p.id && s.url===offer.url && s.accessedAt===offer.date))
+  })
+}
 const report={total:cases.length,pass:cases.filter(c=>c.pass).length,failed:cases.filter(c=>!c.pass),cases}
 fs.mkdirSync(dir,{recursive:true})
 fs.writeFileSync(dir+'/stage4.json',JSON.stringify(report,null,2))

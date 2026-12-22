@@ -3,7 +3,7 @@ const { z } = require('zod')
 const fieldLabels = {
   specification: '规格记录', netContent: '净含量', packagingContents: '包装内容', saleUnit: '正装/销售单元',
   fullSize: '收录规格', refill: '替换芯', setContents: '组合套装', usageDuration: '可用天数', price: '历史参考价',
-  ingredients: '成分', promotion: '促销', launch: '上市信息', reviews: '口碑', purchaseLink: '官方旗舰店商品链接', shelfLife: '保质期', efficacy: '功效证据',
+  ingredients: '成分', promotion: '促销', launch: '上市信息', reviews: '口碑', purchaseLink: '淘宝购买链接', shelfLife: '保质期', efficacy: '功效证据',
   category: '品类', skins: '适用肤质记录', finish: '妆效记录', coverage: '遮瑕记录',
   wear: '参考持妆记录', shades: '色号记录', origin: '产地记录', businessEntity: '经营主体', officialStoreName: '官方店铺名称', officialStoreFlag: '官方店铺标记', verificationDate: '核验日期', cautions: '注意事项',
 }
@@ -31,14 +31,16 @@ const factRecordSchema = z.object({
 const assistantProductSourceSchema = z.object({
   kind: z.literal('product'), id: z.string().min(1).max(240), productId: z.string().min(1).max(120),
   version: z.string().min(1).max(400), sku: z.string().max(120).nullable(),
-  title: z.string().min(1).max(300), publisher: z.string().max(200), url: z.string().url().nullable().refine((value) => value === null || Boolean(officialItemUrl(value))),
+  title: z.string().min(1).max(300), publisher: z.string().max(200), url: z.string().url().nullable(),
   accessedAt: dateSchema, status: statusSchema, evidenceLabel: z.string().max(300),
   supports: z.array(z.string().max(60)).max(24), limitations: z.array(z.string().max(500)).max(8),
-}).strict()
+}).strict().refine(s=>!s.url || !!officialItemUrl(s.url) || (!s.sku && matchesManualUrl(s.productId,s.version,s.url)))
 
-const { directItem:officialItemUrl } = require('../../src/data/product-policy.js')
+const { directItem:officialItemUrl, matchesManualUrl } = require('../../src/data/product-policy.js')
 
 function matchesProductItemUrl(value, authorization) {
+  if (authorization && !authorization.sku && value===authorization.url
+    && matchesManualUrl(authorization.productId,authorization.version,value)) return true
   const canonical = officialItemUrl(value)
   if (!canonical || !authorization || canonical !== authorization.url) return false
   const url = new URL(value)

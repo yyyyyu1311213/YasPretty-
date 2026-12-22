@@ -2,6 +2,7 @@ import originData from './data/productDetailOrigins.json'
 import { detailReasons, getDetailCautions } from './data/productDetailCopy'
 import { productExpansionRecords } from '../../data/product-expansion'
 import { unresolvedOrigin } from '../../data/product-policy'
+import { publicProductText, publicProductTextList } from '../../data/product-public-text'
 
 const origins = new Map(originData.records.map(record => [record.id, record]))
 const expansionRecords = new Map(productExpansionRecords.map(record => [record.id, record]))
@@ -21,15 +22,14 @@ export function getProductDetailPresentation(product, reviewed) {
   const originRecord = product.archive?.sourceKind==='taobao_parameters' ? null : origins.get(product.id)
   const restricted = product.archive?.salesConflict
   const originPending = product.originPending || unresolvedOrigin(product,reviewed?.origin || product.madeIn)
-  const body = product.archive?.n===43
   return {
-    brandRegion: origins.get(product.id)?.brandRegion || product.editorialProfile?.region || product.brandRegion || '暂无信息',
-    origin: originPending ? '待核验' : originRecord?.origin || reviewed?.origin || product.madeIn || '暂无信息',
+    brandRegion: publicProductText(origins.get(product.id)?.brandRegion || product.editorialProfile?.region || product.brandRegion, '暂无信息'),
+    origin: originPending ? '暂无记录' : publicProductText(originRecord?.origin || reviewed?.origin || product.madeIn, '暂无信息'),
     originNote: originPending ? '现有记录无法确认对应版本的生产地。' : originRecord?.originNote || '',
     finish: hasDetailValue(product.finish) ? product.finish : null,
-    pros: restricted || body ? [product.cardNote] : detailReasons[product.id] || product.pros || [],
-    cautions: getDetailCautions(product, expansionRecords.get(product.id)),
-    scenes: restricted || body ? [] : product.editorialProfile?.scenes || product.detailScenes || product.scenes || [],
+    pros: publicProductTextList(restricted ? [product.cardNote] : detailReasons[product.id] || product.pros || []),
+    cautions: publicProductTextList(getDetailCautions(product, expansionRecords.get(product.id))),
+    scenes: publicProductTextList(restricted ? [] : product.editorialProfile?.scenes || product.detailScenes || product.scenes || []),
     originRecord: originRecord || null,
   }
 }

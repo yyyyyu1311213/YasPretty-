@@ -1,5 +1,6 @@
 const { z } = require('zod')
 const { factFieldSchema, officialItemUrl } = require('./product-facts-schema.cjs')
+const offers = require('../../src/data/manual-offers.json')
 
 const schemaVersion = 'knowledge-schema.v1'
 const text = z.string().refine(s => s.trim().length > 0)
@@ -42,7 +43,8 @@ const source = z.strictObject({
   verificationStatus: verification, authorizationStatus: z.enum(['unknown', 'pending', 'authorized', 'denied']),
   usageLimitations: list, version: text, locator: text.nullable(),
 }).refine(s => ['product_record', 'editorial'].includes(s.sourceType) ? Boolean(s.url || s.locator) : !!s.url)
-  .refine(s => !['flagship', 'product_record'].includes(s.sourceType) || (!s.url || !!officialItemUrl(s.url)))
+  .refine(s => !['flagship', 'product_record'].includes(s.sourceType) || !s.url || !!officialItemUrl(s.url)
+    || (s.sourceType==='product_record' && s.id.endsWith(':manual') && offers[s.id.slice(0,-7)]?.url===s.url))
 const claim = z.strictObject({
   ...base, documentId: text, chunkIds: required, statement: text, evidenceIds: list,
   claimType: z.enum(['technique', 'editorial', 'research_observation', 'product_fact', 'brand_claim', 'safety', 'timely']),

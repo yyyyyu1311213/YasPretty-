@@ -1,0 +1,1112 @@
+{
+  "nars-light-reflecting": {
+    "n": 1,
+    "name": "超方瓶粉底液",
+    "version": "超方瓶粉底液",
+    "specification": "30ml",
+    "url": "https://e.tb.cn/h.j4IfOJaFFvJW3EN?tk=8FgfTzWK4qT",
+    "store": "NARS官方旗舰店",
+    "flag": "是",
+    "date": "2026-10-29"
+  },
+  "estee-lauder-double-wear": {
+    "n": 2,
+    "name": "持妆粉底液",
+    "version": "持妆粉底液",
+    "specification": "30ml",
+    "url": "https://e.tb.cn/h.jgvLJNQyhWbgBCu?tk=xq1ATz3FkNL",
+    "store": "Estee Lauder雅诗兰黛官方旗舰店",
+    "flag": "是",
+    "date": "2026-10-29"
+  },
+  "armani-luminous-silk": {
+    "n": 3,
+    "name": "大师粉底液",
+    "version": "大师粉底液",
+    "specification": "30ml",
+    "url": "https://e.tb.cn/h.j5fGtUJCGSozlQk?tk=57kGTzVeJiP",
+    "store": "GIORGIO ARMANI阿玛尼美妆官方旗舰店",
+    "flag": "是",
+    "date": "2026-10-30"
+  },
+  "laneige-neo-matte": {
+    "n": 4,
+    "name": "NEO 小方块气垫（哑光）",
+    "version": "NEO 小方块气垫（哑光）",
+    "specification": "15g",
+    "url": "https://e.tb.cn/h.jgwUN5YlZWSBYev?tk=5uDkTzVOEqW",
+    "store": "兰芝官方旗舰店",
+    "flag": "是",
+    "date": "2026-10-30"
+  },
+  "clio-kill-cover": {
+    "n": 5,
+    "name": "小磁铁气垫",
+    "version": "小磁铁气垫",
+    "specification": "15g",
+    "url": "https://e.tb.cn/h.j4t7LWpEjRG1HD7?tk=xhHYTzVIAMF",
+    "store": "clio珂莱欧官方旗舰店",
+    "flag": "是",
+    "date": "2026-10-30"
+  },
+  "ysl-touche-eclat": {
+    "n": 6,
+    "name": "「真」皮气垫",
+    "version": "「真」皮气垫",
+    "specification": "14g",
+    "url": "https://e.tb.cn/h.j4tIGmCtDhj3Fsf?tk=GjOtTz4XBA8",
+    "store": "YSL圣罗兰美妆官方旗舰店",
+    "flag": "是",
+    "date": "2026-10-30"
+  },
+  "nars-radiant-creamy": {
+    "n": 7,
+    "name": "亮采柔滑遮瑕蜜",
+    "version": "亮采柔滑遮瑕蜜",
+    "specification": "6ml",
+    "url": "https://e.tb.cn/h.jfC82HTs2x5Psz2?tk=GzdsTzUaCND",
+    "store": "NARS官方旗舰店",
+    "flag": "是",
+    "date": "2026-10-30"
+  },
+  "tarte-shape-tape": {
+    "n": 8,
+    "name": "Shape Tape 遮瑕液",
+    "version": "Shape Tape 遮瑕液",
+    "specification": "10ml",
+    "url": "https://e.tb.cn/h.jgDjdSPNWftvgdG?tk=U7U7Tz4sfBF",
+    "store": "Tarte海外旗舰店",
+    "flag": "海外旗舰店",
+    "date": "2026-10-30"
+  },
+  "the-saem-tip-concealer": {
+    "n": 9,
+    "name": "得鲜经典遮瑕液",
+    "version": "得鲜经典遮瑕液",
+    "specification": "6.5g",
+    "url": "https://e.tb.cn/h.j5gn9TqFeVgKMQf?tk=PV9WTzUaTc2",
+    "store": "thesaem得鲜化妆品旗舰店",
+    "flag": "是",
+    "date": "2026-10-30"
+  },
+  "laura-mercier-translucent": {
+    "n": 10,
+    "name": "柔光透明散粉",
+    "version": "柔光透明散粉",
+    "specification": "29g",
+    "url": "https://e.tb.cn/h.jgDN96SZX8UueQK?tk=GByVTz4wGx4",
+    "store": "LAURAMERCIER罗拉玛希官方旗舰店",
+    "flag": "是",
+    "date": "2026-10-30"
+  },
+  "make-up-for-ever-hd": {
+    "n": 11,
+    "name": "轻烟蜜粉",
+    "version": "轻烟蜜粉",
+    "specification": "8.5g",
+    "url": "https://e.tb.cn/h.jfZXFDTUP3U3pSk?tk=vv9rTz91EKF",
+    "store": "MAKE UPFOREVER玫珂菲官方旗舰店",
+    "flag": "是",
+    "date": "2026-10-30"
+  },
+  "flower-knows-cloud": {
+    "n": 12,
+    "name": "骑士独角兽云朵蜜粉",
+    "version": "骑士独角兽云朵蜜粉",
+    "specification": "8g",
+    "url": "https://e.tb.cn/h.jf0u4aOZ88Lk3N8?tk=bbegTzkHDqy",
+    "store": "花知晓旗舰店",
+    "flag": "是",
+    "date": "2026-10-30"
+  },
+  "dior-forever-skin-glow": {
+    "n": 13,
+    "name": "锁妆柔润亮泽粉底液",
+    "version": "锁妆柔润亮泽粉底液",
+    "specification": "30ml",
+    "url": "https://e.tb.cn/h.j5PvSDxNlxHjH93?tk=jMx3Tz9M8lh",
+    "store": "DIOR迪奥官方旗舰店 香水与美容",
+    "flag": "是",
+    "date": "2026-10-30"
+  },
+  "dior-forever-matte": {
+    "n": 14,
+    "name": "锁妆柔雾哑光粉底液",
+    "version": "锁妆柔雾哑光粉底液",
+    "specification": "30ml",
+    "url": "https://e.tb.cn/h.jU2IoAtuTZ2ZP2M?tk=iXRsTz9KlAA",
+    "store": "DIOR迪奥官方旗舰店 香水与美容",
+    "flag": "是",
+    "date": "2026-10-30"
+  },
+  "ysl-all-hours": {
+    "n": 15,
+    "name": "All Hours 恒久无瑕粉底液",
+    "version": "All Hours 恒久无瑕粉底液",
+    "specification": "25ml",
+    "url": "https://e.tb.cn/h.jTXHh5qikvwzCVX?tk=tRewTz9IVFm",
+    "store": "YSL圣罗兰美妆官方旗舰店",
+    "flag": "是",
+    "date": "2026-10-30"
+  },
+  "chanel-les-beiges": {
+    "n": 16,
+    "name": "LES BEIGES 健康光泽粉底液",
+    "version": "LES BEIGES 健康光泽粉底液",
+    "specification": "30ml",
+    "url": "https://e.tb.cn/h.jUSUDyOfUKBtpPv?tk=XrSDTzJrpmq",
+    "store": "CHANEL 香奈儿官方旗舰店 香水与美容品",
+    "flag": "是",
+    "date": "2026-10-30"
+  },
+  "prada-reveal-skin": {
+    "n": 17,
+    "name": "Reveal Skin 柔焦粉底液",
+    "version": "Reveal Skin 柔焦粉底液",
+    "specification": "30ml",
+    "url": "https://e.tb.cn/h.jUS8rDGzM5wgunh?tk=lDYPTzJDYek",
+    "store": "PRADA普拉达香水美妆官方旗舰店",
+    "flag": "是",
+    "date": "2026-10-30"
+  },
+  "givenchy-prisme-libre": {
+    "n": 18,
+    "name": "Prisme Libre Skin-Caring Glow 粉底液",
+    "version": "Prisme Libre Skin-Caring Glow 粉底液",
+    "specification": "30ml",
+    "url": "https://e.tb.cn/h.jUSpT5zHh3gbG0t?tk=337tTzr1VOg",
+    "store": "GIVENCHY纪梵希官方旗舰店",
+    "flag": "是",
+    "date": "2026-10-30"
+  },
+  "lancome-teint-idole": {
+    "n": 19,
+    "name": "Teint Idole Ultra Wear 持妆粉底液",
+    "version": "Teint Idole Ultra Wear 持妆粉底液",
+    "specification": "30ml",
+    "url": "https://e.tb.cn/h.jffunMfzJPIbBMa?tk=IdCoTzr5EZS",
+    "store": "Lancome兰蔻官方旗舰店",
+    "flag": "是",
+    "date": "2026-10-30"
+  },
+  "mac-studio-fix": {
+    "n": 20,
+    "name": "Studio Fix Fluid 柔雾持妆粉底液",
+    "version": "Studio Fix Fluid 柔雾持妆粉底液",
+    "specification": "30ml",
+    "url": "https://e.tb.cn/h.jU8Y0eZJ9AA8Rbq?tk=pW1gTzHLitk",
+    "store": "MAC魅可官方旗舰店",
+    "flag": "是",
+    "date": "2026-10-30"
+  },
+  "bobbi-brown-weightless-skin": {
+    "n": 21,
+    "name": "Weightless Skin 无感持妆粉底液",
+    "version": "Weightless Skin 无感持妆粉底液",
+    "specification": "30ml",
+    "url": "https://e.tb.cn/h.j5GJhj4vDg1aTxv?tk=TKIaTzHECMt",
+    "store": "BOBBIBROWN芭比波朗官方旗舰店",
+    "flag": "是",
+    "date": "2026-10-30"
+  },
+  "mufe-hd-skin-foundation": {
+    "n": 22,
+    "name": "HD Skin 高清持妆粉底液",
+    "version": "HD Skin 高清持妆粉底液",
+    "specification": "30ml",
+    "url": "https://e.tb.cn/h.jfTjkn83M5vgvjJ?tk=rP9iTzt0lKa",
+    "store": "MAKE UPFOREVER玫珂菲官方旗舰店",
+    "flag": "是",
+    "date": "2026-10-30"
+  },
+  "laura-mercier-real-flawless": {
+    "n": 23,
+    "name": "Real Flawless 柔光粉底液",
+    "version": "Real Flawless 柔光粉底液",
+    "specification": "30ml",
+    "url": "https://e.tb.cn/h.j5GB7dqgvPhepZl?tk=JvlaTzt2Gum",
+    "store": "LAURAMERCIER罗拉玛希官方旗舰店",
+    "flag": "是",
+    "date": "2026-10-30"
+  },
+  "shiseido-revitalessence": {
+    "n": 24,
+    "name": "Revitalessence Skin Glow 粉底液",
+    "version": "Revitalessence Skin Glow 粉底液",
+    "specification": "30ml",
+    "url": "https://e.tb.cn/h.jU8ssSBraphdY2N?tk=DexeTztguig",
+    "store": "SHISEIDO资生堂官方旗舰店",
+    "flag": "是",
+    "date": "2026-10-30"
+  },
+  "cle-de-peau-radiant-natural": {
+    "n": 25,
+    "name": "Radiant Fluid Foundation Natural 光润粉底液",
+    "version": "Radiant Fluid Foundation Natural 光润粉底液",
+    "specification": "30ml",
+    "url": "https://e.tb.cn/h.jfTuW7ie9k6LmYa?tk=gRSLTzt9HAl",
+    "store": "肌肤之钥官方旗舰店",
+    "flag": "是",
+    "date": "2026-10-30"
+  },
+  "cle-de-peau-radiant-matte": {
+    "n": 26,
+    "name": "Radiant Fluid Foundation Matte 柔雾粉底液",
+    "version": "Radiant Fluid Foundation Matte 柔雾粉底液",
+    "specification": "30ml",
+    "url": "https://e.tb.cn/h.jU8Neh9aFrbMxUd?tk=F1TCTAC7bE7",
+    "store": "肌肤之钥官方旗舰店",
+    "flag": "是",
+    "date": "2026-11-01"
+  },
+  "suqqu-the-liquid": {
+    "n": 27,
+    "name": "The Liquid Foundation 粉霜",
+    "version": "The Liquid Foundation 粉霜",
+    "specification": "30g",
+    "url": "https://e.tb.cn/h.jTHzLeiQ4ovdRsE?tk=gtoPTA2WamA",
+    "store": "SUQQU斯珂旗舰店",
+    "flag": "是",
+    "date": "2026-11-01"
+  },
+  "charlotte-tilbury-airbrush": {
+    "n": 28,
+    "name": "Airbrush Flawless Foundation",
+    "version": "Airbrush Flawless Foundation",
+    "specification": "30ml",
+    "url": "https://e.tb.cn/h.jUt0Sbok1k5tG1E?tk=231bTA2SpZK",
+    "store": "CT夏洛特蒂铂丽官方旗舰店",
+    "flag": "是",
+    "date": "2026-11-01"
+  },
+  "fenty-pro-filtr": {
+    "n": 29,
+    "name": "Fan's Red Carpet红毯气垫",
+    "version": "Fan's Red Carpet红毯气垫",
+    "specification": "14g",
+    "url": "https://e.tb.cn/h.j6eBOirPoqo7MK7?tk=s3xtTAndp3I",
+    "store": "FANBEAUTY官方旗舰店",
+    "flag": "是",
+    "date": "2026-11-01"
+  },
+  "hourglass-ambient-soft-glow": {
+    "n": 30,
+    "name": "Ambient Soft Glow Foundation",
+    "version": "Ambient Soft Glow Foundation",
+    "specification": "30ml",
+    "url": "https://e.tb.cn/h.jU1zGwLLMEBHCbv?tk=kFVZTAng58f",
+    "store": "HOURGLASS官方旗舰店",
+    "flag": "是",
+    "date": "2026-11-01"
+  },
+  "pat-mcgrath-skin-fetish": {
+    "n": 31,
+    "name": "Skin Fetish: Sublime Perfection Foundation",
+    "version": "Skin Fetish: Sublime Perfection Foundation",
+    "specification": "35ml",
+    "url": "https://e.tb.cn/h.j5OkUNjVZ3V4EZU?tk=VuzITACPwqY",
+    "store": "patmcgrathlabs海外旗舰店",
+    "flag": "海外旗舰店",
+    "date": "2026-11-01"
+  },
+  "lancome-is-me-liquid-blush": {
+    "n": 32,
+    "name": "是我液体腮红",
+    "version": "是我液体腮红",
+    "specification": "8.5ml",
+    "url": "https://e.tb.cn/h.j6jVcLfBv89GalP?tk=jnRUTAuGOGc",
+    "store": "Lancome兰蔻官方旗舰店",
+    "flag": "是",
+    "date": "2026-11-01"
+  },
+  "lancome-pure-matte-lipstick": {
+    "n": 33,
+    "name": "菁纯丝绒雾面唇膏",
+    "version": "菁纯丝绒雾面唇膏",
+    "specification": "3.4g",
+    "url": "https://e.tb.cn/h.j6j5m2omu9N1xg1?tk=PyG3TAuEngI",
+    "store": "Lancome兰蔻官方旗舰店",
+    "flag": "是",
+    "date": "2026-11-01"
+  },
+  "loreal-paris-anti-gravity-mascara": {
+    "n": 34,
+    "name": "反重力睫毛膏",
+    "version": "反重力睫毛膏",
+    "specification": "9.9ml",
+    "url": "https://e.tb.cn/h.jguxg4AAkC5fWCd?tk=D5BUTAuxHvf",
+    "store": "欧莱雅彩妆官方旗舰店",
+    "flag": "是",
+    "date": "2026-11-01"
+  },
+  "loreal-paris-single-eyeshadow": {
+    "n": 35,
+    "name": "纷泽口袋眼影",
+    "version": "纷泽口袋眼影",
+    "specification": "5*0.8g",
+    "url": "https://e.tb.cn/h.j5jUAGI3v6wzHj5?tk=sEvMTAFb1Oa",
+    "store": "欧莱雅彩妆官方旗舰店",
+    "flag": "是",
+    "date": "2026-11-01"
+  },
+  "catalog-036": {
+    "n": 36,
+    "name": "蒂佳婷 V7 素颜霜",
+    "version": "Brightamin V7 Toning Light Cream（브라이타민 브이세븐 토닝 라이트 크림）",
+    "specification": "50ml",
+    "url": "https://detail.tmall.com/item.htm?id=539411056701&skuId=6158017084980",
+    "store": "DrJart蒂佳婷官方旗舰店",
+    "flag": "是",
+    "date": "2026-11-17"
+  },
+  "catalog-037": {
+    "n": 37,
+    "name": "薇诺娜水光裸肌素颜霜",
+    "version": "薇诺娜水光裸肌素颜霜",
+    "specification": "30g",
+    "url": "https://detail.tmall.com/item.htm?id=1042651484723&skuId=6226941935081",
+    "store": "薇诺娜官方旗舰店",
+    "flag": "是",
+    "date": "2026-11-17"
+  },
+  "catalog-038": {
+    "n": 38,
+    "name": "尔木萄素颜霜",
+    "version": "柔光焕颜持妆隔离霜",
+    "specification": "30ml",
+    "url": "https://detail.tmall.com/item.htm?id=624671958461&skuId=6267831663468",
+    "store": "AMORTALS尔木萄官方旗舰店",
+    "flag": "是",
+    "date": "2026-11-17"
+  },
+  "catalog-039": {
+    "n": 39,
+    "name": "CPB 光采隔离素颜霜",
+    "version": "Correcting Cream Veil（VOILE CRÈME CORRECTEUR，SPF25 PA++）",
+    "specification": "37ml",
+    "url": "https://detail.tmall.com/item.htm?id=533073621218",
+    "store": "肌肤之钥官方旗舰店",
+    "flag": "是",
+    "date": "2026-11-17"
+  },
+  "catalog-040": {
+    "n": 40,
+    "name": "JNJE 素颜霜",
+    "version": "JNJE 光感焕靓素颜霜（包装英文 SKIN-NOURISHING AND LONG-LASTING FOUNDATION CREAM）",
+    "specification": "50g",
+    "url": "https://item.taobao.com/item.htm?id=1051716156401&skuId=6279138846276",
+    "store": "JNJE品牌店",
+    "flag": "否",
+    "date": "2026-11-17"
+  },
+  "catalog-041": {
+    "n": 41,
+    "name": "丝芙兰盈亮元气霜（第四代）",
+    "version": "丝芙兰盈亮元气霜（第四代，50g 单瓶）",
+    "specification": "50g",
+    "url": "https://detail.tmall.com/item.htm?id=566663437612",
+    "store": "SEPHORA丝芙兰官方旗舰店",
+    "flag": "是",
+    "date": "2026-11-17"
+  },
+  "catalog-042": {
+    "n": 42,
+    "name": "WLAB 素颜霜",
+    "version": "WHITE HOLIC QUICK WHITENING CREAM（화이트홀릭 퀵 화이트닝 크림）",
+    "specification": "50ml",
+    "url": "https://detail.tmall.hk/hk/item.htm?id=737427257712&skuId=6170812522573",
+    "store": "W.Lab海外旗舰店",
+    "flag": "海外旗舰店",
+    "date": "2026-11-17"
+  },
+  "catalog-043": {
+    "n": 43,
+    "name": "宝玑米素颜霜",
+    "version": "PULJIM 宝玑米沁透防晒素颜霜",
+    "specification": "100g",
+    "url": "https://detail.tmall.com/item.htm?id=708417867826&skuId=6229581935252",
+    "store": "puljim宝玑米旗舰店",
+    "flag": "是",
+    "date": "2026-11-17"
+  },
+  "catalog-044": {
+    "n": 44,
+    "name": "卡姿兰素颜霜",
+    "version": "卡姿兰明星素颜霜（水润版）All-star Tone Up Cream 50g",
+    "specification": "50g",
+    "url": "https://detail.tmall.com/item.htm?id=539413113746",
+    "store": "卡姿兰官方旗舰店",
+    "flag": "是",
+    "date": "2026-11-17"
+  },
+  "catalog-045": {
+    "n": 45,
+    "name": "NARS 有色素颜霜",
+    "version": "NARS 流光美肌润色妆前乳（Pure Radiant Tinted Moisturizer SPF 30/PA+++）",
+    "specification": "30ml",
+    "url": "https://detail.tmall.com/item.htm?id=861967549487&skuId=5866825834729",
+    "store": "NARS官方旗舰店",
+    "flag": "是",
+    "date": "2026-11-17"
+  },
+  "catalog-046": {
+    "n": 46,
+    "name": "经典砍刀眉笔",
+    "version": "Hard Formula H9 经典砍刀眉笔",
+    "specification": "3.3g",
+    "url": "https://detail.tmall.com/item.htm?id=528271120914",
+    "store": "shu uemura植村秀官方旗舰店",
+    "flag": "是",
+    "date": "2026-11-18"
+  },
+  "catalog-047": {
+    "n": 47,
+    "name": "自动砍刀眉笔",
+    "version": "自动砍刀眉笔（Automatic Brow Pencil）",
+    "specification": "0.3g",
+    "url": "https://detail.tmall.com/item.htm?id=670611812251",
+    "store": "shu uemura植村秀官方旗舰店",
+    "flag": "是",
+    "date": "2026-11-18"
+  },
+  "catalog-048": {
+    "n": 48,
+    "name": "砍刀眉笔",
+    "version": "柔焦雾感砍刀眉笔（双头砍刀眉笔 1.8g）",
+    "specification": "1.8g",
+    "url": "https://detail.tmall.com/item.htm?id=586027108988",
+    "store": "JUDYDOLL橘朵旗舰店",
+    "flag": "是",
+    "date": "2026-11-18"
+  },
+  "catalog-049": {
+    "n": 49,
+    "name": "精塑自动眉笔",
+    "version": "精塑自动眉笔（Precision Sculpting Eyebrow Pencil）",
+    "specification": "120mg",
+    "url": "https://detail.tmall.com/item.htm?id=987838442961",
+    "store": "JUDYDOLL橘朵旗舰店",
+    "flag": "是",
+    "date": "2026-11-18"
+  },
+  "catalog-050": {
+    "n": 50,
+    "name": "染眉膏",
+    "version": "气垫梳染眉膏（眉眉棒 / Eyebrow Mascara）",
+    "specification": "2.5g",
+    "url": "https://detail.tmall.com/item.htm?id=610611222348",
+    "store": "JUDYDOLL橘朵旗舰店",
+    "flag": "是",
+    "date": "2026-11-18"
+  },
+  "catalog-051": {
+    "n": 51,
+    "name": "首乌眉粉笔",
+    "version": "螺黛生花首乌眉粉笔（砍刀纤细版）",
+    "specification": "80mg*2",
+    "url": "https://detail.tmall.com/item.htm?id=563422855497",
+    "store": "花西子旗舰店",
+    "flag": "是",
+    "date": "2026-11-18"
+  },
+  "catalog-052": {
+    "n": 52,
+    "name": "双头六角眉笔",
+    "version": "双头六角眉笔（Hexagon Dual-Ended Eyebrow Pencil）",
+    "specification": "0.28g",
+    "url": "https://detail.tmall.com/item.htm?id=558196853243",
+    "store": "perfectdiary旗舰店",
+    "flag": "是",
+    "date": "2026-11-18"
+  },
+  "catalog-053": {
+    "n": 53,
+    "name": "眉粉",
+    "version": "高分造型眉妆盘（Eyebrow Styling Compact）三色眉粉 02#月晕如烟",
+    "specification": "3.6g",
+    "url": "https://detail.tmall.com/item.htm?id=551485596256",
+    "store": "卡姿兰官方旗舰店",
+    "flag": "是",
+    "date": "2026-11-18"
+  },
+  "catalog-054": {
+    "n": 54,
+    "name": "黑魅双色眉粉",
+    "version": "黑魅双色眉粉 02#（棕灰色+浅棕色）3.6g",
+    "specification": "3.6g",
+    "url": "https://detail.tmall.com/item.htm?id=42566735329",
+    "store": "深蓝彩妆旗舰店",
+    "flag": "是",
+    "date": "2026-11-18"
+  },
+  "catalog-055": {
+    "n": 55,
+    "name": "三色眉粉",
+    "version": "印象女主角三色眉粉 BR-2 深棕色 3.3g",
+    "specification": "3.3g",
+    "url": "https://detail.tmall.com/item.htm?id=10738927092",
+    "store": "玛丽黛佳旗舰店",
+    "flag": "是",
+    "date": "2026-11-18"
+  },
+  "catalog-056": {
+    "n": 56,
+    "name": "九色时妆盘",
+    "version": "Multi Eye Color Palette 九色眼影盘（#OVERTAKE 暖棕盘）",
+    "specification": "8g",
+    "url": "https://detail.tmall.com/item.htm?id=589371456351",
+    "store": "3CE官方旗舰店",
+    "flag": "是",
+    "date": "2026-11-18"
+  },
+  "catalog-057": {
+    "n": 57,
+    "name": "四色眼影盘",
+    "version": "Mini Multi Eye Color Palette 四色眼影盘（#Side by Side）",
+    "specification": "3.2g",
+    "url": "https://detail.tmall.com/item.htm?id=628339011764",
+    "store": "3CE官方旗舰店",
+    "flag": "是",
+    "date": "2026-11-18"
+  },
+  "catalog-058": {
+    "n": 58,
+    "name": "十二色眼影盘",
+    "version": "New Take Eye Shadow Palette 十二色眼影盘（#Raw Neutrals 水泥盘/大地原棕）",
+    "specification": "9.5g",
+    "url": "https://detail.tmall.com/item.htm?id=695350539488",
+    "store": "3CE官方旗舰店",
+    "flag": "是",
+    "date": "2026-11-18"
+  },
+  "catalog-059": {
+    "n": 59,
+    "name": "玩趣七色眼影盘",
+    "version": "Play Color All-in-One Palette 玩趣七色综合盘（#26 原木盘 Raw Wood）",
+    "specification": "8.5",
+    "url": "https://detail.tmall.com/item.htm?id=597894450019",
+    "store": "JUDYDOLL橘朵旗舰店",
+    "flag": "是",
+    "date": "2026-11-18"
+  },
+  "catalog-060": {
+    "n": 60,
+    "name": "探险家十二色动物眼影盘",
+    "version": "Explorer 12-Color Eyeshadow Palette 探险家十二色动物眼影盘 09 猫咪盘",
+    "specification": "14g",
+    "url": "https://detail.tmall.com/item.htm?id=586638729188",
+    "store": "perfectdiary旗舰店",
+    "flag": "是",
+    "date": "2026-11-18"
+  },
+  "catalog-061": {
+    "n": 61,
+    "name": "三色速绘精华动物眼影棒",
+    "version": "三色速绘精华动物眼影棒（动物系列三色眼影棒）#05 小猪杏粉（哑光）",
+    "specification": "2.8g",
+    "url": "https://detail.tmall.com/item.htm?id=884959066585",
+    "store": "perfectdiary旗舰店",
+    "flag": "是",
+    "date": "2026-11-18"
+  },
+  "catalog-062": {
+    "n": 62,
+    "name": "天鹅芭蕾六色眼影盘",
+    "version": "Swan Ballet Six-Color Makeup Palette 天鹅芭蕾六色眼影盘 01 White Swan",
+    "specification": "6.5g",
+    "url": "https://detail.tmall.com/item.htm?id=730937189224",
+    "store": "花知晓旗舰店",
+    "flag": "是",
+    "date": "2026-11-18"
+  },
+  "catalog-063": {
+    "n": 63,
+    "name": "四色眼影盘",
+    "version": "Quad Eyeshadow（Orgasm Quad 四色眼影盘）",
+    "specification": "4.4g",
+    "url": "https://detail.tmall.com/item.htm?id=616701775278",
+    "store": "NARS官方旗舰店",
+    "flag": "是",
+    "date": "2026-11-18"
+  },
+  "catalog-064": {
+    "n": 64,
+    "name": "六色眼影盘",
+    "version": "The City Mini® Eyeshadow Palette（六色迷你眼影盘）",
+    "specification": "6.1g",
+    "url": "https://detail.tmall.com/item.htm?id=556936942744",
+    "store": "美宝莲旗舰店",
+    "flag": "是",
+    "date": "2026-11-18"
+  },
+  "catalog-065": {
+    "n": 65,
+    "name": "小眼影",
+    "version": "Small Eye Shadow（单色眼影 1.5g）",
+    "specification": "1g",
+    "url": "https://detail.tmall.com/item.htm?id=958039607188",
+    "store": "MAC魅可官方旗舰店",
+    "flag": "是",
+    "date": "2026-11-18"
+  },
+  "catalog-066": {
+    "n": 66,
+    "name": "砍刀眼线胶笔",
+    "version": "精绘砍刀眼线胶笔 第三代（Precisely Depicted Slim Gel Eyeliner，45°砍刀头）",
+    "specification": "0.06g",
+    "url": "https://detail.tmall.com/item.htm?id=704006151350",
+    "store": "JUDYDOLL橘朵旗舰店",
+    "flag": "是",
+    "date": "2026-11-18"
+  },
+  "catalog-067": {
+    "n": 67,
+    "name": "极细眼线液笔",
+    "version": "极细精雕眼线液笔（Ultra-Fine Liquid Eyeliner，0.014mm 针形笔头）",
+    "specification": "0.4g",
+    "url": "https://detail.tmall.com/item.htm?id=576073283354",
+    "store": "JUDYDOLL橘朵旗舰店",
+    "flag": "是",
+    "date": "2026-11-18"
+  },
+  "catalog-068": {
+    "n": 68,
+    "name": "如胶似漆眼线笔",
+    "version": "Unlimited 3D Gel Pencil 如胶似漆眼线笔（1.5mm 纤细笔芯）Sound Black 墨黑",
+    "specification": "0.08g",
+    "url": "https://detail.tmall.com/item.htm?id=528240082715",
+    "store": "shu uemura植村秀官方旗舰店",
+    "flag": "是",
+    "date": "2026-11-18"
+  },
+  "catalog-069": {
+    "n": 69,
+    "name": "小金笔眼线液笔",
+    "version": "Hyper Sharp Liner Extreme 极细眼线液笔 BK1 黑色",
+    "specification": "500mg",
+    "url": "https://detail.tmall.com/item.htm?id=12459362636",
+    "store": "美宝莲旗舰店",
+    "flag": "是",
+    "date": "2026-11-18"
+  },
+  "catalog-070": {
+    "n": 70,
+    "name": "纤细持久眼线液笔",
+    "version": "Slim Long-lasting Liquid Eyeliner 纤细持久眼线液笔 01 黑色",
+    "specification": "0.5ml",
+    "url": "https://detail.tmall.com/item.htm?id=559100750752",
+    "store": "perfectdiary旗舰店",
+    "flag": "是",
+    "date": "2026-11-18"
+  },
+  "catalog-071": {
+    "n": 71,
+    "name": "双头眼线胶笔",
+    "version": "Dual-Ended Gel Eyeliner Pencil 双头眼线胶笔 01 松烟黛墨",
+    "specification": "70mg",
+    "url": "https://detail.tmall.com/item.htm?id=1066601061178",
+    "store": "花西子旗舰店",
+    "flag": "是",
+    "date": "2026-11-18"
+  },
+  "catalog-072": {
+    "n": 72,
+    "name": "钢管睫毛膏",
+    "version": "3D 卷翘钢管睫毛膏（3D Curling Eyelash Iron Mascara / Feather Lash Iron Mascara）",
+    "specification": "3g",
+    "url": "https://detail.tmall.com/item.htm?id=653519512729",
+    "store": "JUDYDOLL橘朵旗舰店",
+    "flag": "是",
+    "date": "2026-11-18"
+  },
+  "catalog-073": {
+    "n": 73,
+    "name": "粉胖子摩天翘睫毛膏",
+    "version": "Volum' Express Hyper Curl Waterproof Mascara（Hyper Curl 防水睫毛膏，昵称粉胖子摩天翘）",
+    "specification": "9.2ml",
+    "url": "https://detail.tmall.com/item.htm?id=586808094999",
+    "store": "美宝莲旗舰店",
+    "flag": "是",
+    "date": "2026-11-18"
+  },
+  "catalog-074": {
+    "n": 74,
+    "name": "耀目立体定型睫毛膏",
+    "version": "Notorious Mascara（中国官网名“大开眼界睫毛膏”）",
+    "specification": "8g",
+    "url": "https://detail.tmall.com/item.htm?id=1065723683654",
+    "store": "NARS官方旗舰店",
+    "flag": "是",
+    "date": "2026-11-18"
+  },
+  "catalog-075": {
+    "n": 75,
+    "name": "双头睫毛膏",
+    "version": "微雕大眼双头睫毛膏（Double Extension Curling Mascara，精微大眼双头 01 黑色）",
+    "specification": "12g",
+    "url": "https://detail.tmall.com/item.htm?id=521183804200",
+    "store": "卡姿兰官方旗舰店",
+    "flag": "是",
+    "date": "2026-11-18"
+  },
+  "catalog-076": {
+    "n": 76,
+    "name": "睫毛膏",
+    "version": "纤长持久睫毛膏 广角长翘（Wide Angle Overcurl Lengthening Mascara）",
+    "specification": "4.5g",
+    "url": "https://detail.tmall.com/item.htm?id=556452767895",
+    "store": "perfectdiary旗舰店",
+    "flag": "是",
+    "date": "2026-11-18"
+  },
+  "catalog-077": {
+    "n": 77,
+    "name": "松烟纤细睫毛膏",
+    "version": "松烟蝶羽睫毛膏（纤细版；海外官网名 松煙蝶羽マスカラ ロングタイプ / Pine Soot Precise Definition Mascara）",
+    "specification": "3ml",
+    "url": "https://detail.tmall.com/item.htm?id=586506965942",
+    "store": "花西子旗舰店",
+    "flag": "是",
+    "date": "2026-11-18"
+  },
+  "catalog-078": {
+    "n": 78,
+    "name": "腮红",
+    "version": "Powder Blush - Orgasm (777)",
+    "specification": "4.8g",
+    "url": "https://detail.tmall.com/item.htm?id=571366455508",
+    "store": "NARS官方旗舰店",
+    "flag": "是",
+    "date": "2026-11-18"
+  },
+  "catalog-079": {
+    "n": 79,
+    "name": "小雏菊腮红",
+    "version": "Cheek Pop™ Powder Blush (Pink Pop)",
+    "specification": "3.5g",
+    "url": "https://detail.tmall.com/item.htm?id=41716975750",
+    "store": "Clinique倩碧官方旗舰店",
+    "flag": "是",
+    "date": "2026-11-18"
+  },
+  "catalog-080": {
+    "n": 80,
+    "name": "单色腮红",
+    "version": "3CE 单色腮红",
+    "specification": "5.5g",
+    "url": "https://detail.tmall.com/item.htm?id=584816954855",
+    "store": "3CE官方旗舰店",
+    "flag": "是",
+    "date": "2026-11-18"
+  },
+  "catalog-081": {
+    "n": 81,
+    "name": "好脸色多用膏",
+    "version": "3CE 好脸色多用膏",
+    "specification": "4.8g",
+    "url": "https://detail.tmall.com/item.htm?id=628339199806",
+    "store": "3CE官方旗舰店",
+    "flag": "是",
+    "date": "2026-11-18"
+  },
+  "catalog-082": {
+    "n": 82,
+    "name": "液体腮红",
+    "version": "3CE Sheer Liquid Blusher (#Cozy Peach)",
+    "specification": "3.4g",
+    "url": "https://detail.tmall.com/item.htm?id=624072283673",
+    "store": "3CE官方旗舰店",
+    "flag": "是",
+    "date": "2026-11-18"
+  },
+  "catalog-083": {
+    "n": 83,
+    "name": "单色腮红",
+    "version": "Pretty Blush Powder（橘朵单色腮红）",
+    "specification": "2g",
+    "url": "https://detail.tmall.com/item.htm?id=575199792141",
+    "store": "JUDYDOLL橘朵旗舰店",
+    "flag": "是",
+    "date": "2026-11-18"
+  },
+  "catalog-084": {
+    "n": 84,
+    "name": "水缎光腮红",
+    "version": "Satin Glow Blush（橘朵水缎光腮红）",
+    "specification": "5g",
+    "url": "https://detail.tmall.com/item.htm?id=915346299796",
+    "store": "JUDYDOLL橘朵旗舰店",
+    "flag": "是",
+    "date": "2026-11-18"
+  },
+  "catalog-085": {
+    "n": 85,
+    "name": "腮红膏",
+    "version": "Peony Dream Cream Blush（花西子腮红膏）",
+    "specification": "4g",
+    "url": "https://detail.tmall.com/item.htm?id=596316775451",
+    "store": "花西子旗舰店",
+    "flag": "是",
+    "date": "2026-11-18"
+  },
+  "catalog-086": {
+    "n": 86,
+    "name": "三色腮红盘",
+    "version": "争青流玉三色胭脂盘 TIMAGE Tri-Color Rouge Palette",
+    "specification": "13g",
+    "url": "https://detail.tmall.com/item.htm?id=1009514052349",
+    "store": "彩棠旗舰店",
+    "flag": "是",
+    "date": "2026-11-18"
+  },
+  "catalog-087": {
+    "n": 87,
+    "name": "邦尼花园冻干浮雕腮红",
+    "version": "Bunny Garden Embossed Blush（花知晓邦尼花园浮雕腮红）",
+    "specification": "5g",
+    "url": "https://detail.tmall.com/item.htm?id=1005900937471",
+    "store": "花知晓旗舰店",
+    "flag": "是",
+    "date": "2026-11-18"
+  },
+  "catalog-088": {
+    "n": 88,
+    "name": "大子弹头口红",
+    "version": "MACXIMAL Silky Matte Lipstick 哑光「大子弹头」",
+    "specification": "3.4g",
+    "url": "https://detail.tmall.com/item.htm?id=761678190859",
+    "store": "MAC魅可官方旗舰店",
+    "flag": "是",
+    "date": "2026-11-18"
+  },
+  "catalog-089": {
+    "n": 89,
+    "name": "轻尤雾弹唇膏",
+    "version": "Powder Kiss Hazy Matte Lipstick「轻」尤雾弹唇膏",
+    "specification": "3.5g",
+    "url": "https://detail.tmall.com/item.htm?id=595237863327",
+    "store": "MAC魅可官方旗舰店",
+    "flag": "是",
+    "date": "2026-11-18"
+  },
+  "catalog-090": {
+    "n": 90,
+    "name": "轻尤雾弹唇釉",
+    "version": "Powder Kiss Lip + Cheek Mousse「轻」尤雾弹唇釉（唇颊两用慕斯）",
+    "specification": "5ml",
+    "url": "https://detail.tmall.com/item.htm?id=620260695087",
+    "store": "MAC魅可官方旗舰店",
+    "flag": "是",
+    "date": "2026-11-18"
+  },
+  "catalog-091": {
+    "n": 91,
+    "name": "烈艳蓝金唇膏",
+    "version": "Rouge Dior Refillable Lipstick 烈艳蓝金唇膏（可替换芯）",
+    "specification": "3.5g",
+    "url": "https://detail.tmall.com/item.htm?id=618488552961",
+    "store": "DIOR迪奥官方旗舰店 香水与美容品",
+    "flag": "是",
+    "date": "2026-11-18"
+  },
+  "catalog-092": {
+    "n": 92,
+    "name": "Black Honey唇膏",
+    "version": "Almost Lipstick in Black Honey",
+    "specification": "1.9g",
+    "url": "https://detail.tmall.com/item.htm?id=736041352266",
+    "store": "Clinique倩碧官方旗舰店",
+    "flag": "是",
+    "date": "2026-11-18"
+  },
+  "catalog-093": {
+    "n": 93,
+    "name": "水雾唇露",
+    "version": "3CE Blur Water Tint 水雾唇露",
+    "specification": "4.6g",
+    "url": "https://detail.tmall.com/item.htm?id=647673427036",
+    "store": "3CE官方旗舰店",
+    "flag": "是",
+    "date": "2026-11-18"
+  },
+  "catalog-094": {
+    "n": 94,
+    "name": "好气色润唇膏",
+    "version": "3CE Glazy Lip Glow 好气色润唇膏",
+    "specification": "3.2g",
+    "url": "https://detail.tmall.com/item.htm?id=874514033140",
+    "store": "3CE官方旗舰店",
+    "flag": "是",
+    "date": "2026-11-18"
+  },
+  "catalog-095": {
+    "n": 95,
+    "name": "第三代仿生膜精华口红",
+    "version": "Biolip Essence Matte Lipstick 3.0 第三代「仿生膜」精华哑光口红",
+    "specification": "3.3g",
+    "url": "https://detail.tmall.com/item.htm?id=735116220520",
+    "store": "perfectdiary旗舰店",
+    "flag": "是",
+    "date": "2026-11-18"
+  },
+  "catalog-096": {
+    "n": 96,
+    "name": "雕花口红",
+    "version": "Blooming Rouge Engraved Lipstick 雕花口红",
+    "specification": "3.2g",
+    "url": "https://detail.tmall.com/item.htm?id=588946546497",
+    "store": "花西子旗舰店",
+    "flag": "是",
+    "date": "2026-11-18"
+  },
+  "catalog-097": {
+    "n": 97,
+    "name": "小粉金唇膏",
+    "version": "Afterglow Sensual Shine Lipstick 「小粉金」细管水光唇膏",
+    "specification": "1.5g",
+    "url": "https://detail.tmall.com/item.htm?id=722111870373",
+    "store": "NARS官方旗舰店",
+    "flag": "是",
+    "date": "2026-11-18"
+  },
+  "catalog-098": {
+    "n": 98,
+    "name": "缎光唇粉霜",
+    "version": "Cushion Satin Lip Cream 缎光唇粉霜",
+    "specification": "2.6ml",
+    "url": "https://detail.tmall.com/item.htm?id=737295425116",
+    "store": "JUDYDOLL橘朵旗舰店",
+    "flag": "是",
+    "date": "2026-11-18"
+  },
+  "catalog-099": {
+    "n": 99,
+    "name": "小奶泥唇泥",
+    "version": "Lip Mud 小奶泥唇泥",
+    "specification": "3.3g",
+    "url": "https://detail.tmall.com/item.htm?id=644045096581",
+    "store": "JUDYDOLL橘朵旗舰店",
+    "flag": "是",
+    "date": "2026-11-18"
+  },
+  "catalog-100": {
+    "n": 100,
+    "name": "波波唇膏笔",
+    "version": "波波唇膏笔",
+    "specification": "3g",
+    "url": "https://detail.tmall.com/item.htm?id=1056609217116",
+    "store": "卡姿兰官方旗舰店",
+    "flag": "是",
+    "date": "2026-11-18"
+  },
+  "catalog-101": {
+    "n": 101,
+    "name": "天鹅芭蕾唇釉",
+    "version": "Swan Ballet Shine Lipstick 天鹅芭蕾水光唇膏",
+    "specification": "3.5g",
+    "url": "https://detail.tmall.com/item.htm?id=730936761531",
+    "store": "花知晓旗舰店",
+    "flag": "是",
+    "date": "2026-11-18"
+  },
+  "catalog-102": {
+    "n": 102,
+    "name": "水漾波光子弹头唇膏",
+    "version": "Lustreglass Sheer-Shine Lipstick 水漾波光子弹头唇膏",
+    "specification": "3.5g",
+    "url": "https://detail.tmall.com/item.htm?id=653190375393",
+    "store": "MAC魅可官方旗舰店",
+    "flag": "是",
+    "date": "2026-11-18"
+  },
+  "catalog-103": {
+    "n": 103,
+    "name": "柔雾管口红",
+    "version": "Blur Matte Lipstick 柔雾管柔焦哑光口红",
+    "specification": "4g",
+    "url": "https://detail.tmall.com/item.htm?id=1027688916785",
+    "store": "3CE官方旗舰店",
+    "flag": "是",
+    "date": "2026-11-18"
+  },
+  "catalog-104": {
+    "n": 104,
+    "name": "三色高光修容盘",
+    "version": "彩棠浮光掠影高光修容盘",
+    "specification": "17g",
+    "url": "https://detail.tmall.com/item.htm?id=609588171364",
+    "store": "彩棠旗舰店",
+    "flag": "是",
+    "date": "2026-11-18"
+  },
+  "catalog-105": {
+    "n": 105,
+    "name": "高光修容盘",
+    "version": "橘朵高光修容面部综合盘",
+    "specification": "9g",
+    "url": "https://detail.tmall.com/item.htm?id=675551302593",
+    "store": "JUDYDOLL橘朵旗舰店",
+    "flag": "是",
+    "date": "2026-11-18"
+  },
+  "catalog-106": {
+    "n": 106,
+    "name": "蝶翼清影高光修容一体盘",
+    "version": "蝶翼清影修容盘 01扶光蝶影",
+    "specification": "15g",
+    "url": "https://detail.tmall.com/item.htm?id=935413896357",
+    "store": "花西子旗舰店",
+    "flag": "是",
+    "date": "2026-11-18"
+  },
+  "catalog-107": {
+    "n": 107,
+    "name": "巧克力高光修容三色盘",
+    "version": "巧克力商店高光修容盘 Chocolate Wonder Shop Highlighter & Contour Palette",
+    "specification": "16g",
+    "url": "https://detail.tmall.com/item.htm?id=1096467048332",
+    "store": "花知晓旗舰店",
+    "flag": "是",
+    "date": "2026-11-18"
+  },
+  "catalog-108": {
+    "n": 108,
+    "name": "小金盒高光修容盘",
+    "version": "SCULPT & GLOW DUO-DOUBLE 小金盒高光修容盘（魅可修容高光双色盘，Double Gleam 生姜高光 / Omega 阴影修容，3.5g×2）",
+    "specification": "3.5g+3.5g",
+    "url": "https://detail.tmall.com/item.htm?id=1063617091783",
+    "store": "MAC魅可官方旗舰店",
+    "flag": "是",
+    "date": "2026-11-18"
+  },
+  "catalog-109": {
+    "n": 109,
+    "name": "双拼高光",
+    "version": "柔影沁纱双效高光盘（双拼高光粉膏）01日影柔，高光膏3g+高光粉5g 增量版8g",
+    "specification": "3g+5g",
+    "url": "https://detail.tmall.com/item.htm?id=653225360063",
+    "store": "彩棠旗舰店",
+    "flag": "是",
+    "date": "2026-11-18"
+  },
+  "catalog-110": {
+    "n": 110,
+    "name": "斜修双头修容笔",
+    "version": "Dual-Ended Contour Stick 斜修双头修容笔",
+    "specification": "0.9g",
+    "url": "https://detail.tmall.com/item.htm?id=1042710642772",
+    "store": "JUDYDOLL橘朵旗舰店",
+    "flag": "是",
+    "date": "2026-11-18"
+  },
+  "catalog-111": {
+    "n": 111,
+    "name": "三色修容盘",
+    "version": "Artclass By Rodin Shading 三色修容盘",
+    "specification": "9.5g",
+    "url": "https://detail.tmall.com/item.htm?id=538468410513",
+    "store": "toocoolforschool旗舰店",
+    "flag": "是",
+    "date": "2026-11-18"
+  }
+}

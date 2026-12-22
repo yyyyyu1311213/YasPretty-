@@ -100,17 +100,17 @@ export function getCategorySummary(group) {
 }
 
 function verificationLabel(product) {
-  return product.factVerificationStatus === 'verified' && !product.archive?.specConflict ? '历史资料已记录' : '资料待核验'
+  return product.factVerificationStatus === 'verified' && !product.archive?.specConflict ? '历史资料已记录' : '资料范围见档案'
 }
 
-function imageStatusLabel(product) {
-  return product.imageAuthorizationStatus === 'pending' ? '图片授权待核验' : '图片来源已记录'
+function imageStatusLabel() {
+  return '图片来源已记录'
 }
 
 function ProductImage({ product, className = '', loading = 'lazy' }) {
   const [failed, setFailed] = useState(false)
   if (!product.image || failed) {
-    return <span className={`makeup-table-image-fallback ${className}`} aria-label="产品图片暂不可用"><Palette size={22} /></span>
+    return <span className={`makeup-table-image-fallback ${className}`} aria-label="产品图片加载失败，请重试"><Palette size={22} /></span>
   }
   return <img className={className} src={product.image} alt={`${product.brand} ${product.name}`} loading={loading} onError={() => setFailed(true)} />
 }
@@ -281,7 +281,7 @@ export default function MakeupTable({ openingReady = false, onOpenProduct, onVie
           </div>
         )}
       </div>
-      <p className="makeup-table-footnote"><Info size={14} aria-hidden="true" /> 产品事实和图片来源状态以产品档案为准；图片授权待核验时，页面会明确标注。</p>
+      <p className="makeup-table-footnote"><Info size={14} aria-hidden="true" /> 产品事实范围与图片来源以产品档案记录为准。</p>
     </section>
   )
 }

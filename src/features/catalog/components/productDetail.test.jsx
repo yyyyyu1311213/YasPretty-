@@ -39,7 +39,7 @@ describe('product detail refinement — YAS-2026-0057', () => {
     expect(byId('catalog-056')).toMatchObject({ brandRegion: '韩国', origin: '中国', originRecord: { workbookOrigin: '韩国', resolution: { decision: 'owner_confirmed_product_screenshot' } } })
     expect(byId('catalog-092')).toMatchObject({ brandRegion: '美国', origin: '比利时', originRecord: { workbookOrigin: '意大利' } })
     expect(byId('catalog-041')).toMatchObject({ brandRegion: '法国', origin: '中国', originRecord:null })
-    for (const id of ['catalog-037','catalog-062','catalog-065','catalog-080','catalog-108']) expect(byId(id).origin).toBe('待核验')
+    for (const id of ['catalog-037','catalog-062','catalog-065','catalog-080','catalog-108']) expect(byId(id).origin).toBe('暂无记录')
     expect(byId('catalog-045').origin).toBe('美国／加拿大／意大利')
     expect(byId('catalog-045').originNote).toContain('具体批次')
     expect(byId('catalog-063').origin).toBe('加拿大')
@@ -69,6 +69,7 @@ describe('product detail refinement — YAS-2026-0057', () => {
         expect(markup).not.toContain('<dt>采集日期</dt>')
         expect(markup).not.toContain('<dt>授权状态</dt>')
         expect(markup).not.toContain('href="null"')
+        expect(markup).not.toContain('待核验')
         expect(markup).toContain(detail.brandRegion)
         expect(markup).toContain(detail.origin)
       }
@@ -93,8 +94,9 @@ describe('product detail refinement — YAS-2026-0057', () => {
       expect(markup).toContain('权利人 / 发布方')
       expect(markup).not.toContain('<dt>采集日期</dt>')
       expect(markup).not.toContain('<dt>授权状态</dt>')
-      if (product.imageSource.sourcePageUrl) expect(markup).toMatch(/查看产品图片来源页|来源已归档，链接待核验/)
-      else { expect(markup).toContain('原始来源页暂缺'); expect(markup).not.toContain('查看产品图片来源页') }
+      if (product.imageSource.sourcePageUrl) expect(markup).toContain('来源已归档')
+      else expect(markup).toContain('项目资料图片 · 来源信息已记录')
+      expect(markup).not.toContain('待核验')
     }
   })
 })

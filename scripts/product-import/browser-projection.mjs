@@ -5,8 +5,10 @@ import { productExpansionRecords } from '../../src/data/product-expansion.js'
 import origins from '../../src/features/catalog/data/productDetailOrigins.json' with {type:'json'}
 
 // Vite projects the same public rows without serializing the private verification exports.
+const approved = new Set(publicProducts.map(p=>purchase(p,productVerificationRecords[p.id])).filter(Boolean))
 const serialize = value => JSON.stringify(value, (key,v)=>{
   if (/^(?:workbookPath|sourceWorkbook|onlineVerification|shadeVerification|recommendationReview|images|originEvidence|path|evidencePath)$/.test(key)) return undefined
+  if (key==='productUrl' && typeof v==='string' && approved.has(v)) return v
   if (typeof v==='string' && /e\.tb\.cn\/|\.xlsx|\/verification\/|产品核验信息/.test(v)) return null
   return v
 })
