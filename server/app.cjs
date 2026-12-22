@@ -58,7 +58,7 @@ function createDailyQuota(limit) {
 async function loadProducts() {
   const moduleUrl = pathToFileURL(path.join(ROOT, 'src', 'data', 'products.js')).href
   const module = await import(moduleUrl)
-  return module.products
+  return module.publicProducts
 }
 
 async function buildApp(options = {}) {
@@ -230,6 +230,10 @@ async function buildApp(options = {}) {
 
   const serveStatic = options.serveStatic !== false && fs.existsSync(path.join(DIST, 'index.html'))
   if (serveStatic) {
+    const { restrictedImage } = require('../src/data/products.js')
+    app.addHook('onRequest',async (request,reply)=>{
+      if (restrictedImage(request.url)) return reply.code(404).send()
+    })
     await app.register(fastifyStatic, { root: DIST, prefix: '/' })
     // Product IDs also name image directories. Serve the SPA explicitly so
     // directory handling cannot finish a product deep link with an empty body.

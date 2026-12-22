@@ -45,13 +45,13 @@ describe('catalog text and hard filters', () => {
     expect(matches({ price: '400-800' }, { ...product, price: 801 })).toBe(false)
   })
 
-  it('retains the original falsy and numeric-coercion behavior without normalizing facts', () => {
+  it('excludes unknown prices and durations from numeric filters', () => {
     expect(matches({ maxPrice: 0 })).toBe(true)
     expect(matches({ maxPrice: null })).toBe(true)
     expect(matches({ minWear: '' }, { ...product, wear: null })).toBe(true)
     expect(matches({ minWear: '6' }, { ...product, wear: null })).toBe(false)
-    expect(matches({ minWear: '6' }, { ...product, wear: undefined })).toBe(true)
-    expect(matches({ price: '0-200' }, { ...product, price: null })).toBe(true)
+    expect(matches({ minWear: '6' }, { ...product, wear: undefined })).toBe(false)
+    expect(matches({ price: '0-200' }, { ...product, price: null })).toBe(false)
   })
 })
 
@@ -65,9 +65,9 @@ describe('catalog ordering', () => {
 
   it.each([
     ['recommended', ['b', 'a', 'c', 'd']], ['rating', ['a', 'c', 'b', 'd']],
-    ['price-asc', ['d', 'b', 'c', 'a']], ['price-desc', ['a', 'b', 'c', 'd']],
+    ['price-asc', ['b', 'c', 'a', 'd']], ['price-desc', ['a', 'b', 'c', 'd']],
     ['unknown', ['b', 'a', 'c', 'd']],
-  ])('retains %s ordering, ties and null arithmetic', (sort, ids) => {
+  ])('retains %s ordering, ties and unknowns last', (sort, ids) => {
     const result = sortCatalogProducts(rows, sort)
     expect(result.map((p) => p.id)).toEqual(ids)
     expect(result).not.toBe(rows)

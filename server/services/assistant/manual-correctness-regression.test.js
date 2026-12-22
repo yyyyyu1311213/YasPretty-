@@ -135,7 +135,9 @@ describe('M15-M17 manual acceptance regressions', () => {
   it('M17 suppresses actual tutorial product suggestions and keeps a normal control case', async () => {
     const p = provider(false), api = create(p)
     const normal = await api.answer({ query: '痘印怎么遮？' })
-    expect(normal.coverage[0].productIds.length).toBeGreaterThan(0)
+    expect(normal.coverage[0].productIds).toEqual([])
+    const requested = await api.answer({ query:'痘印怎么遮？顺便推荐遮瑕。' })
+    expect(requested.coverage.flatMap(c=>c.productIds).length).toBeGreaterThan(0)
     const suppressed = await api.answer({ query: '痘印怎么遮？不需要推荐商品。' })
     expect(suppressed.coverage[0].productIds).toEqual([])
     expect(suppressed.answer).not.toMatch(/\[PRODUCT:/)

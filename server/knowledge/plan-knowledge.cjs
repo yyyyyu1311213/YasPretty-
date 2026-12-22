@@ -57,7 +57,11 @@ function applyPlanKnowledge(plan, selected) {
     }
   })
   // Keep overflow boundaries complete at plan level; schema overflow triggers the existing local fallback.
-  return { ...plan, steps, limitations: [...new Set([...plan.limitations, ...overflowCautions])],
+  const candidateEvidence=plan.candidateEvidence?.some(item=>item.variantId) ? plan.candidateEvidence.map(item=>{
+    const step=steps.find(s=>s.primaryProductId===item.productId || s.alternativeProductIds.includes(item.productId))
+    return {...item,knowledgeEvidenceIds:selected.filter(s=>s.stepIds.includes(step?.id)).map(s=>s.entry.id)}
+  }) : plan.candidateEvidence
+  return { ...plan, ...(candidateEvidence ? {candidateEvidence} : {}), steps, limitations: [...new Set([...plan.limitations, ...overflowCautions])],
     knowledgeEvidence: selected.map(({ entry, stepIds }) => ({ ...knowledgeEvidence([entry])[0], stepIds })) }
 }
 

@@ -1058,14 +1058,14 @@ export const generatedProductEvidence = {
   },
   "fenty-pro-filtr": {
     "sequence": "29",
-    "sourceProductFolder": "产品核验信息/商品详情页/29 FENTY BEAUTYFan's Red Carpet红毯气垫",
+    "sourceProductFolder": "产品核验信息/商品详情页/29 FANBEAUTYFan's Red Carpet红毯气垫",
     "storeDisplayName": "FANBEAUTY官方旗舰店",
     "publicEvidence": [
       {
         "kind": "product_detail",
         "label": "商品详情证据 1",
         "publicPath": "/verification/fenty-pro-filtr/product-detail-01.jpg",
-        "originalSourcePath": "产品核验信息/商品详情页/29 FENTY BEAUTYFan's Red Carpet红毯气垫/2e71265a5b255ee2d3480cbb8f9d08e3.jpg",
+        "originalSourcePath": "产品核验信息/商品详情页/29 FANBEAUTYFan's Red Carpet红毯气垫/2e71265a5b255ee2d3480cbb8f9d08e3.jpg",
         "sha256": "80bbb3b9d388465a1f26512d00cc236b7efef2f2374935e8f9406d02ade23061",
         "sizeBytes": 79350
       },
@@ -1073,7 +1073,7 @@ export const generatedProductEvidence = {
         "kind": "product_detail",
         "label": "商品详情证据 2",
         "publicPath": "/verification/fenty-pro-filtr/product-detail-02.jpg",
-        "originalSourcePath": "产品核验信息/商品详情页/29 FENTY BEAUTYFan's Red Carpet红毯气垫/8feb7076a5a9cb607b3847c85e3baf8e.jpg",
+        "originalSourcePath": "产品核验信息/商品详情页/29 FANBEAUTYFan's Red Carpet红毯气垫/8feb7076a5a9cb607b3847c85e3baf8e.jpg",
         "sha256": "0fe85cad045891d334fb04d829205753a01dd24c49e5a417e5b00d51f678074f",
         "sizeBytes": 72307
       },
@@ -1081,7 +1081,7 @@ export const generatedProductEvidence = {
         "kind": "parameters",
         "label": "参数信息证据 1",
         "publicPath": "/verification/fenty-pro-filtr/parameters-01.png",
-        "originalSourcePath": "产品核验信息/商品详情页/29 FENTY BEAUTYFan's Red Carpet红毯气垫/参数信息.png",
+        "originalSourcePath": "产品核验信息/商品详情页/29 FANBEAUTYFan's Red Carpet红毯气垫/参数信息.png",
         "sha256": "ff90021fbdc74d568f41d94e32c4f6929a45a82a6987c588e5974831e4d20841",
         "sizeBytes": 129426
       },
@@ -1096,8 +1096,8 @@ export const generatedProductEvidence = {
     ],
     "businessQualification": {
       "status": "archived_internal",
-      "originalSourcePath": "产品核验信息/企业工商资质/29杭州清瀚化妆品有限公司（ENTY BEAUTY Fan's Red Carpet红毯气垫）.png",
-      "fileName": "29杭州清瀚化妆品有限公司（ENTY BEAUTY Fan's Red Carpet红毯气垫）.png"
+      "originalSourcePath": "产品核验信息/企业工商资质/29杭州清瀚化妆品有限公司（FANBEAUTY Fan's Red Carpet红毯气垫）.png",
+      "fileName": "29杭州清瀚化妆品有限公司（FANBEAUTY Fan's Red Carpet红毯气垫）.png"
     }
   },
   "hourglass-ambient-soft-glow": {

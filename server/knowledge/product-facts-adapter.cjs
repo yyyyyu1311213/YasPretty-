@@ -1,4 +1,6 @@
 const { factRecordSchema, officialItemUrl, matchesProductItemUrl } = require('./product-facts-schema.cjs')
+const { archiveLabels } = require('./product-facts-schema.cjs')
+const { listedShades, archiveValues, commercial, purchase, applicability, unresolvedOrigin } = require('../../src/data/product-policy.js')
 
 const text = (value) => value === null || value === undefined ? null : Array.isArray(value) ? value.filter(Boolean).join('、') || null : String(value).trim() || null
 const date = (value) => /^\d{4}-\d{2}-\d{2}$/.test(value || '') ? value : null
@@ -43,22 +45,26 @@ function productFactRecords(product, verification = {}) {
   const records = []
   const archivedSource = { ...manualSource, id: product.id + ':audit', title: product.name + ' · 人工核验记录' }
   records.push(make('fullSize', catalogSize, 'recorded', { ...fullSizePolicy, id: product.id + ':' + fullSizePolicy.id }, fullSizePolicy.limitations))
+  const sale = commercial(product, reviewed)
   const catalogSpec = text(product.specification)
   const reviewedSpec = recorded ? text(reviewed.specification) : null
-  const specConflict = catalogSpec && reviewedSpec && catalogSpec !== reviewedSpec
-  const spec = reviewedSpec || catalogSpec
+  const specConflict = product.archive?.specConflict || catalogSpec && reviewedSpec && catalogSpec !== reviewedSpec
+  const spec = product.archive ? sale.spec : reviewedSpec || catalogSpec
   const specSource = reviewedSpec ? manualSource : catalogSource
   records.push(make('specification', spec, specConflict ? 'conflict' : reviewedSpec ? 'recorded' : 'pending', specSource,
     specConflict ? ['产品库规格与核验记录冲突，不能选择其中一个当作确定事实。'] : ['规格原文不证明正装、替换芯或套装内容。']))
   // Only an explicit single quantity can be read as net content; do not sum sets.
-  const netContent = /^\d+(?:\.\d+)?\s*(?:g|ml|克|毫升)$/i.test(spec || '') ? spec : null
+  const netContent = /^\d+(?:\.\d+)?\s*(?:mg|kg|g|ml|L|克|毫升)$/i.test(spec || '') ? spec : null
   records.push(make('netContent', netContent, specConflict ? 'conflict' : reviewedSpec ? 'recorded' : 'pending', netContent ? specSource : null, ['仅是净含量记录，不说明包装内件数或是否含替换芯。']))
   for (const field of ['packagingContents', 'saleUnit', 'refill', 'setContents', 'usageDuration', 'ingredients', 'promotion', 'launch', 'reviews', 'shelfLife', 'efficacy']) records.push(make(field, null, 'unknown', null,
     [field === 'usageDuration' ? '缺少每次用量与使用频率证据，无法估算可用天数。' : '现有记录没有支持该字段及对应 SKU 的明确证据。']))
   records.push(make('purchaseLink', directUrl, recorded ? 'recorded' : 'pending', directUrl ? manualSource : null, ['仅展示已有官方旗舰店直接链接；未确认当前在售状态。']))
-  const priceConflict = recorded && Number.isFinite(reviewed.listPrice) && Number.isFinite(product.price) && reviewed.listPrice !== product.price
+  const priceConflict = product.archive?.salesConflict || recorded && Number.isFinite(reviewed.listPrice) && Number.isFinite(product.price) && reviewed.listPrice !== product.price
   records.push(make('price', product.price === null || product.price === undefined ? null : product.price + '元', priceConflict ? 'conflict' : recorded ? 'recorded' : 'pending', recorded ? manualSource : catalogSource, [priceConflict ? '产品库与核验记录的价格冲突，无法确认。' : '历史参考价不能冒充实时价格；价格问题需要先检索。']))
-  records.push(make('origin', recorded ? reviewed.origin : product.madeIn, recorded && reviewed.originStatus === 'verified_parameter_screenshot' ? 'recorded' : 'pending', recorded ? manualSource : catalogSource))
+  const origin = recorded ? reviewed.origin : product.madeIn
+  records.push(unresolvedOrigin(product,origin)
+    ? make('origin',null,'unknown',null,['未能确定对应版本的实际生产地。'])
+    : make('origin',origin, recorded && reviewed.originStatus === 'verified_parameter_screenshot' ? 'recorded' : 'pending', recorded ? manualSource : catalogSource))
   records.push(make('businessEntity', recorded ? reviewed.businessEntity || reviewed.companyName : null, recorded ? 'recorded' : 'unknown', recorded ? archivedSource : null,
     ['该信息来自既有人工核验记录，仅代表记录时的经营主体。']))
   records.push(make('officialStoreName', recorded ? reviewed.officialStoreName || commerce.officialStoreName : null, recorded ? 'recorded' : 'unknown', recorded ? archivedSource : null))
@@ -66,13 +72,67 @@ function productFactRecords(product, verification = {}) {
   records.push(make('verificationDate', recorded ? reviewed.verifiedAt : null, recorded ? 'recorded' : 'unknown', recorded ? archivedSource : null))
   for (const [field, value] of Object.entries({ category: product.category, skins: product.skins, finish: product.finish, coverage: product.coverage,
     wear: Number.isFinite(product.wear) ? product.wear + '小时' : null, cautions: product.cautions,
-    shades: product.shadeRecommendationReady !== false ? (product.shades || []).map((shade) => shade.name) : null })) {
+    shades: product.archive ? product.archive.salesConflict ? null : listedShades(product).map(s=>s.name) : product.shadeRecommendationReady !== false ? (product.shades || []).map((shade) => shade.name) : null })) {
     records.push(make(field, value, 'pending', catalogSource, ['站内资料记录，适用性与使用表现未做独立实测。']))
   }
+  if (product.archive) {
+    const a = product.archive
+    const values = archiveValues(product)
+    const scope = values.filingName || '代表版本待核对'
+    const screenshot = a.sourceKind==='taobao_parameters'
+    const source = screenshot ? {
+      id:product.id+':screenshot', title:product.name+' · 淘宝参数截图', publisher:manualSource.publisher,
+      accessedAt:a.collected, status:'recorded', url:null, location:'R.111/'+a.n,
+      label:values.saleUnit, limitations:['仅限截图所选单瓶，未复核当前备案、在售规格与价格。'],
+    } : { id: product.id+':archive', title: product.name+' · 采集摘要', publisher:'美丽修行 BEBD 归档摘要',
+      accessedAt:a.collected, status:'pending', url:null, location:'R.111/'+a.n, label:'代表样品 '+scope,
+      limitations:['仅限该摘要所列样品。未核原件、销售 SKU 和当前备案状态，不能推及其他色号。'] }
+    for (const record of records) {
+      if (screenshot && !identityConflict && recorded && ['saleUnit','shelfLife','specification','netContent','origin','price'].includes(record.field)) {
+        const value = values[record.field] || record.value
+        const limits = record.field==='price' && reviewed.priceNote ? [reviewed.priceNote,...source.limitations] : source.limitations
+        if (value && record.status!=='conflict') Object.assign(record,make(record.field,value,'recorded',source,limits))
+      }
+      if (a.shadeDependentSpec && ['specification','netContent'].includes(record.field)) {
+        record.limitations=['净含量随色号变化，需按所选色号核对包装。']
+      }
+      if (!identityConflict && ((a.salesConflict && record.field==='price') || a.specConflict && ['specification','netContent'].includes(record.field))) {
+        record.status='conflict'
+        record.value=null
+        record.limitations=['记录存在版本或规格差异，不能作为确定事实。']
+      }
+      if (applicability(product.category,record.field)==='not_applicable' && record.status!=='conflict') {
+        Object.assign(record,{value:null,status:'unknown',evidence:[],verifiedAt:null,limitations:['该品类不使用此项判断。']})
+      }
+    }
+    const archiveRecord = (field,value) => ({ ...make(field,value,'pending',value ? source : null,source.limitations), verifiedAt:null })
+    const parameterSource={...catalogSource,id:product.id+':parameters',title:product.name+' · 历史商品参数截图',label:'页面标注，未核当前在售状态',limitations:['参数截图不等于独立试验或个人适配结论。']}
+    for (const field of Object.keys(archiveLabels)) {
+      if (product.parameters?.[field]) {
+        records.push(make(field,product.parameters[field],'pending',parameterSource,parameterSource.limitations))
+        continue
+      }
+      if (field==='scenes') {
+        records.push(make(field,product.scenes,'pending',catalogSource,catalogSource.limitations))
+        continue
+      }
+      if (field==='texture') records.push(make(field,product.editorialProfile?.texture,'pending',catalogSource,['编辑整理，非独立实测。']))
+      else records.push(archiveRecord(field,values[field]))
+    }
+    const shades=records.find(r=>r.field==='shades')
+    if (shades.value) shades.evidence=[parameterSource]
+    if (values.efficacy) records[records.findIndex(r=>r.field==='efficacy')]=archiveRecord('efficacy',values.efficacy)
+    for (const variant of a.variants) {
+      const versionId = product.id+':'+variant.number
+      const record=archiveRecord('filingNumber',variant.number)
+      records.push({...record,version:versionId,sku:null,evidence:[{...source,label:'仅限该备案变体 '+[variant.code,variant.shade,variant.number].filter(Boolean).join(' ')}]})
+    }
+  } else for (const field of Object.keys(archiveLabels)) records.push(make(field,null,'unknown',null))
   return records
 }
 
 function controlledProductLink(product, verification = {}) {
+  if (product.archive && !purchase(product,verification)) return null
   const reviewed = verification.reviewedFacts || {}
   const commerce = verification.commerce || {}
   const version = product.officialProductName || product.name

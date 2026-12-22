@@ -1,0 +1,3999 @@
+{
+  "nars-light-reflecting": {
+    "n": 1,
+    "identity": "exact_match",
+    "flags": [],
+    "salesConflict": false,
+    "specConflict": false,
+    "alias": null,
+    "version": "NARS 流光美肌粉底液 L3.25",
+    "collected": "2026-11-19",
+    "itemId": null,
+    "fields": {
+      "filingName": "NARS 流光美肌粉底液 L3.25",
+      "filingNumber": "国妆网备进字（沪）2024004514",
+      "filingDate": "2024-09-29",
+      "responsible_entity": "资生堂(中国)投资有限公司",
+      "dosage_form": "膏霜乳",
+      "application_site": "面部",
+      "usage_method": "驻留"
+    },
+    "variants": [
+      {
+        "number": "国妆网备进字（沪）2024004514",
+        "code": null,
+        "shade": null,
+        "main": true
+      }
+    ],
+    "claims": [
+      {
+        "id": "ysp-p001-ev-01",
+        "type": "人体功效评价",
+        "topic": "保湿",
+        "participants": 31
+      },
+      {
+        "id": "ysp-p001-ev-02",
+        "type": "消费者使用测试",
+        "topic": "宣称温和（无刺激）",
+        "participants": 103
+      },
+      {
+        "id": "ysp-p001-ev-03",
+        "type": "人体功效评价",
+        "topic": "宣称量化指标的（时间、统计数据等）",
+        "participants": 31
+      },
+      {
+        "id": "ysp-p001-ev-05",
+        "type": "人体功效评价",
+        "topic": "特定宣称（宣称适用敏感皮肤）",
+        "participants": 38
+      }
+    ],
+    "ingredientRows": 41
+  },
+  "estee-lauder-double-wear": {
+    "n": 2,
+    "identity": "exact_match",
+    "flags": [],
+    "salesConflict": false,
+    "specConflict": false,
+    "alias": null,
+    "version": "雅诗兰黛持妆粉底液15",
+    "collected": "2026-11-19",
+    "itemId": null,
+    "fields": {
+      "filingName": "雅诗兰黛持妆粉底液15",
+      "filingNumber": "国妆特进字J20210607",
+      "filingDate": "2021-06-16",
+      "registrant": "雅诗兰黛公司",
+      "responsible_entity": "雅诗兰黛(上海)商贸有限公司",
+      "usage_method": "将本品均匀涂抹于面部。"
+    },
+    "variants": [
+      {
+        "number": "国妆特进字J20210607",
+        "code": null,
+        "shade": null,
+        "main": true
+      }
+    ],
+    "claims": [],
+    "ingredientRows": 26
+  },
+  "armani-luminous-silk": {
+    "n": 3,
+    "identity": "exact_match",
+    "flags": [],
+    "salesConflict": false,
+    "specConflict": false,
+    "alias": null,
+    "version": "阿玛尼大师造型粉底液 1",
+    "collected": "2026-11-19",
+    "itemId": null,
+    "fields": {
+      "filingName": "阿玛尼大师造型粉底液 1",
+      "filingNumber": "国妆特进字J20210883",
+      "filingDate": "2021-08-18",
+      "registrant": "乔治阿玛尼",
+      "responsible_entity": "欧莱雅(中国)有限公司",
+      "usage_method": "挤压适量产品于手心预热,自内而外轻轻拍涂于面部皮肤。使用前请摇匀。"
+    },
+    "variants": [
+      {
+        "number": "国妆特进字J20210883",
+        "code": null,
+        "shade": null,
+        "main": true
+      }
+    ],
+    "claims": [],
+    "ingredientRows": 35
+  },
+  "laneige-neo-matte": {
+    "n": 4,
+    "identity": "exact_match",
+    "flags": [],
+    "salesConflict": false,
+    "specConflict": false,
+    "alias": null,
+    "version": "兰芝新颜无瑕气垫霜#13",
+    "collected": "2026-11-19",
+    "itemId": null,
+    "fields": {
+      "filingName": "兰芝新颜无瑕气垫霜#13",
+      "filingNumber": "国妆特进字J20210169",
+      "filingDate": "2025-11-26",
+      "registrant": "株式会社爱茉莉太平洋"
+    },
+    "variants": [
+      {
+        "number": "国妆特进字J20210169",
+        "code": null,
+        "shade": null,
+        "main": true
+      }
+    ],
+    "claims": [],
+    "ingredientRows": 0
+  },
+  "clio-kill-cover": {
+    "n": 5,
+    "identity": "exact_match",
+    "flags": [],
+    "salesConflict": false,
+    "specConflict": false,
+    "alias": null,
+    "version": "珂莱欧网纱晶透遮瑕气垫 21C 白皙色",
+    "collected": "2026-11-19",
+    "itemId": null,
+    "fields": {
+      "filingName": "珂莱欧网纱晶透遮瑕气垫 21C 白皙色",
+      "filingNumber": "国妆网备进字（沪）2024005200",
+      "filingDate": "2024-07-18",
+      "responsible_entity": "珂莱欧(上海)化妆品有限公司",
+      "dosage_form": "膏霜乳",
+      "application_site": "面部",
+      "usage_method": "驻留"
+    },
+    "variants": [
+      {
+        "number": "国妆网备进字（沪）2024005200",
+        "code": null,
+        "shade": null,
+        "main": true
+      }
+    ],
+    "claims": [
+      {
+        "id": "ysp-p005-ev-01",
+        "type": "文献资料",
+        "topic": "保湿",
+        "participants": 30
+      },
+      {
+        "id": "ysp-p005-ev-02",
+        "type": "消费者使用测试",
+        "topic": "宣称量化指标的（时间、统计数据等）",
+        "participants": 33
+      },
+      {
+        "id": "ysp-p005-ev-03",
+        "type": "人体功效评价",
+        "topic": "特定宣称（宣称适用敏感皮肤）",
+        "participants": 33
+      }
+    ],
+    "ingredientRows": 49
+  },
+  "ysl-touche-eclat": {
+    "n": 6,
+    "identity": "exact_match",
+    "flags": [],
+    "salesConflict": false,
+    "specConflict": false,
+    "alias": null,
+    "version": "圣罗兰明彩亮肌轻垫粉底液 B10",
+    "collected": "2026-11-19",
+    "itemId": null,
+    "fields": {
+      "filingName": "圣罗兰明彩亮肌轻垫粉底液 B10",
+      "filingNumber": "国妆特进字J20181429",
+      "filingDate": "2018-09-10",
+      "registrant": "法国圣罗兰化妆品有限公司",
+      "responsible_entity": "欧莱雅(中国)有限公司",
+      "usage_method": "请在日常护肤程序后使用。 独特的内置粉扑拥有两种材质,一侧为光滑面,一侧为绒面,用于打造不同的妆效。 用光滑面粉扑取适量产品,涂抹于面部肌肤,可获得自然妆效。 用绒面粉扑取适量产品,轻拍于面部肌肤,可获得精致妆效。该侧粉扑也可用于局部提亮。 为避免内容物变干,使用后请盖紧盖子。内容物可替换。 查看更多"
+    },
+    "variants": [
+      {
+        "number": "国妆特进字J20181429",
+        "code": null,
+        "shade": null,
+        "main": true
+      }
+    ],
+    "claims": [],
+    "ingredientRows": 32
+  },
+  "nars-radiant-creamy": {
+    "n": 7,
+    "identity": "exact_match",
+    "flags": [],
+    "salesConflict": false,
+    "specConflict": false,
+    "alias": null,
+    "version": "NARS亮采柔滑遮瑕膏 香草粉色",
+    "collected": "2026-11-19",
+    "itemId": null,
+    "fields": {
+      "filingName": "NARS亮采柔滑遮瑕膏 香草粉色",
+      "filingNumber": "国妆网备进字（沪）2020010674",
+      "filingDate": "2020-12-24",
+      "responsible_entity": "资生堂(中国)投资有限公司",
+      "dosage_form": "膏霜乳",
+      "application_site": "面部",
+      "usage_method": "驻留"
+    },
+    "variants": [
+      {
+        "number": "国妆网备进字（沪）2020010674",
+        "code": null,
+        "shade": null,
+        "main": true
+      }
+    ],
+    "claims": [
+      {
+        "id": "ysp-p007-ev-01",
+        "type": "人体功效评价",
+        "topic": "保湿",
+        "participants": 63
+      },
+      {
+        "id": "ysp-p007-ev-02",
+        "type": "人体功效评价",
+        "topic": "宣称量化指标的（时间、统计数据等）",
+        "participants": 35
+      }
+    ],
+    "ingredientRows": 33
+  },
+  "tarte-shape-tape": {
+    "n": 8,
+    "identity": "exact_match",
+    "flags": [
+      "备案未匹配"
+    ],
+    "salesConflict": false,
+    "specConflict": false,
+    "alias": null,
+    "version": "tarte 遮瑕液",
+    "collected": "2026-11-19",
+    "itemId": null,
+    "fields": {},
+    "variants": [],
+    "claims": [],
+    "ingredientRows": 0
+  },
+  "the-saem-tip-concealer": {
+    "n": 9,
+    "identity": "exact_match",
+    "flags": [],
+    "salesConflict": false,
+    "specConflict": false,
+    "alias": null,
+    "version": "得鲜丝滑遮瑕液 提亮液",
+    "collected": "2026-11-19",
+    "itemId": null,
+    "fields": {
+      "filingName": "得鲜丝滑遮瑕液 提亮液",
+      "filingNumber": "国妆网备进字（浙）2019000151",
+      "filingDate": "2019-04-18",
+      "responsible_entity": "杭州春源贸易有限公司",
+      "dosage_form": "膏霜乳",
+      "application_site": "面部",
+      "usage_method": "驻留"
+    },
+    "variants": [
+      {
+        "number": "国妆网备进字（浙）2019000151",
+        "code": null,
+        "shade": null,
+        "main": true
+      }
+    ],
+    "claims": [],
+    "ingredientRows": 41
+  },
+  "laura-mercier-translucent": {
+    "n": 10,
+    "identity": "exact_match",
+    "flags": [],
+    "salesConflict": false,
+    "specConflict": false,
+    "alias": null,
+    "version": "罗拉玛希焕颜清透蜜粉",
+    "collected": "2026-11-19",
+    "itemId": null,
+    "fields": {
+      "filingName": "罗拉玛希焕颜清透蜜粉",
+      "filingNumber": "国妆网备进字（粤）2023000616",
+      "filingDate": "2023-05-30",
+      "responsible_entity": "广州颖通商务咨询有限公司",
+      "dosage_form": "粉剂",
+      "application_site": "面部",
+      "usage_method": "驻留"
+    },
+    "variants": [
+      {
+        "number": "国妆网备进字（粤）2023000616",
+        "code": null,
+        "shade": null,
+        "main": true
+      }
+    ],
+    "claims": [
+      {
+        "id": "ysp-p010-ev-01",
+        "type": "消费者使用测试",
+        "topic": "宣称量化指标的（时间、统计数据等）",
+        "participants": 33
+      }
+    ],
+    "ingredientRows": 20
+  },
+  "make-up-for-ever-hd": {
+    "n": 11,
+    "identity": "exact_match",
+    "flags": [],
+    "salesConflict": false,
+    "specConflict": false,
+    "alias": null,
+    "version": "玫珂菲高清无痕无瑕蜜粉 0.1透明色",
+    "collected": "2026-11-19",
+    "itemId": null,
+    "fields": {
+      "filingName": "玫珂菲高清无痕无瑕蜜粉 0.1透明色",
+      "filingNumber": "国妆网备进字（沪）2024005376",
+      "filingDate": "2024-10-29",
+      "responsible_entity": "路威酩轩香水化妆品(上海)有限公司",
+      "dosage_form": "粉剂",
+      "application_site": "面部",
+      "usage_method": "驻留"
+    },
+    "variants": [
+      {
+        "number": "国妆网备进字（沪）2024005376",
+        "code": null,
+        "shade": null,
+        "main": true
+      }
+    ],
+    "claims": [
+      {
+        "id": "ysp-p011-ev-01",
+        "type": "人体功效评价",
+        "topic": "保湿",
+        "participants": 30
+      },
+      {
+        "id": "ysp-p011-ev-02",
+        "type": "人体功效评价",
+        "topic": "宣称量化指标的（时间、统计数据等）",
+        "participants": 25
+      }
+    ],
+    "ingredientRows": 11
+  },
+  "flower-knows-cloud": {
+    "n": 12,
+    "identity": "exact_match",
+    "flags": [],
+    "salesConflict": false,
+    "specConflict": false,
+    "alias": null,
+    "version": "花知晓骑士独角兽系列云朵蜜粉01透肤白",
+    "collected": "2026-11-19",
+    "itemId": null,
+    "fields": {
+      "filingName": "花知晓骑士独角兽系列云朵蜜粉01透肤白",
+      "filingNumber": "沪G妆网备字2026006565",
+      "filingDate": "2026-05-19",
+      "manufacturer": "科丝美诗(中国)化妆品有限公司(曾用名:科丝美诗(上海)化妆品有限公司、高丝美诗(上海)化妆品有限公司)",
+      "dosage_form": "粉剂",
+      "application_site": "面部",
+      "usage_method": "驻留"
+    },
+    "variants": [
+      {
+        "number": "沪G妆网备字2026006565",
+        "code": null,
+        "shade": null,
+        "main": true
+      }
+    ],
+    "claims": [
+      {
+        "id": "ysp-p012-ev-01",
+        "type": "消费者使用测试",
+        "topic": "宣称量化指标的（时间、统计数据等）",
+        "participants": 30
+      }
+    ],
+    "ingredientRows": 21
+  },
+  "dior-forever-skin-glow": {
+    "n": 13,
+    "identity": "exact_match",
+    "flags": [],
+    "salesConflict": false,
+    "specConflict": false,
+    "alias": null,
+    "version": "克丽丝汀迪奥凝脂恒久柔润亮泽无瑕粉底液 1N",
+    "collected": "2026-11-19",
+    "itemId": null,
+    "fields": {
+      "filingName": "克丽丝汀迪奥凝脂恒久柔润亮泽无瑕粉底液 1N",
+      "filingNumber": "国妆特进字20250915",
+      "filingDate": "2025-12-09",
+      "registrant": "PARFUMS CHRISTIAN DIOR",
+      "usage_method": "取适量本品涂抹于面部需要修饰部位。"
+    },
+    "variants": [
+      {
+        "number": "国妆特进字20250915",
+        "code": null,
+        "shade": null,
+        "main": true
+      }
+    ],
+    "claims": [],
+    "ingredientRows": 41
+  },
+  "dior-forever-matte": {
+    "n": 14,
+    "identity": "exact_match",
+    "flags": [],
+    "salesConflict": false,
+    "specConflict": false,
+    "alias": null,
+    "version": "克丽丝汀迪奥凝脂恒久柔雾哑光无瑕粉底液 0N",
+    "collected": "2026-11-19",
+    "itemId": null,
+    "fields": {
+      "filingName": "克丽丝汀迪奥凝脂恒久柔雾哑光无瑕粉底液 0N",
+      "filingNumber": "国妆特进字20250931",
+      "filingDate": "2025-12-09",
+      "registrant": "PARFUMS CHRISTIAN DIOR"
+    },
+    "variants": [
+      {
+        "number": "国妆特进字20250931",
+        "code": null,
+        "shade": null,
+        "main": true
+      }
+    ],
+    "claims": [],
+    "ingredientRows": 37
+  },
+  "ysl-all-hours": {
+    "n": 15,
+    "identity": "exact_match",
+    "flags": [],
+    "salesConflict": false,
+    "specConflict": false,
+    "alias": null,
+    "version": "圣罗兰恒久无瑕持妆粉底液 LW1",
+    "collected": "2026-11-19",
+    "itemId": null,
+    "fields": {
+      "filingName": "圣罗兰恒久无瑕持妆粉底液 LW1",
+      "filingNumber": "国妆特进字20220447",
+      "filingDate": "2022-10-31",
+      "registrant": "法国圣罗兰化妆品有限公司"
+    },
+    "variants": [
+      {
+        "number": "国妆特进字20220447",
+        "code": null,
+        "shade": null,
+        "main": true
+      }
+    ],
+    "claims": [
+      {
+        "id": "ysp-p015-ev-01",
+        "type": "消费者使用测试",
+        "topic": "保湿",
+        "participants": 104
+      },
+      {
+        "id": "ysp-p015-ev-02",
+        "type": "消费者使用测试",
+        "topic": "控油",
+        "participants": 104
+      },
+      {
+        "id": "ysp-p015-ev-03",
+        "type": "人体功效评价",
+        "topic": "防晒",
+        "participants": 10
+      }
+    ],
+    "ingredientRows": 40
+  },
+  "chanel-les-beiges": {
+    "n": 16,
+    "identity": "exact_match",
+    "flags": [],
+    "salesConflict": false,
+    "specConflict": false,
+    "alias": null,
+    "version": "香奈儿米色时尚亮肌粉底液 (10号)",
+    "collected": "2026-11-19",
+    "itemId": null,
+    "fields": {
+      "filingName": "香奈儿米色时尚亮肌粉底液 (10号)",
+      "filingNumber": "国妆特进字J20181597",
+      "filingDate": "2018-11-08",
+      "registrant": "香奈儿股份有限公司",
+      "responsible_entity": "香奈儿(中国)贸易有限公司",
+      "usage_method": "取适量粉底液,均匀地涂于脸部。为肌肤提供SPF30/PA++的防晒保护。"
+    },
+    "variants": [
+      {
+        "number": "国妆特进字J20181597",
+        "code": null,
+        "shade": null,
+        "main": true
+      }
+    ],
+    "claims": [],
+    "ingredientRows": 34
+  },
+  "prada-reveal-skin": {
+    "n": 17,
+    "identity": "exact_match",
+    "flags": [],
+    "salesConflict": false,
+    "specConflict": false,
+    "alias": null,
+    "version": "普拉达原光新肌粉底液 MN45",
+    "collected": "2026-11-19",
+    "itemId": null,
+    "fields": {
+      "filingName": "普拉达原光新肌粉底液 MN45",
+      "filingNumber": "国妆特进字20230319",
+      "filingDate": "2023-06-12",
+      "registrant": "国际臻选",
+      "usage_method": "请在日常洁面、基础护肤及妆前打底产品后使用。使用前请先摇匀。取适量产品均匀涂抹于面部及颈 部肌肤,配合化妆刷使用,效果更佳。 查看更多"
+    },
+    "variants": [
+      {
+        "number": "国妆特进字20230319",
+        "code": null,
+        "shade": null,
+        "main": true
+      }
+    ],
+    "claims": [
+      {
+        "id": "ysp-p017-ev-02",
+        "type": "消费者使用测试",
+        "topic": "特定宣称（宣称适用敏感皮肤）",
+        "participants": 100
+      },
+      {
+        "id": "ysp-p017-ev-03",
+        "type": "人体功效评价",
+        "topic": "防晒",
+        "participants": 10
+      }
+    ],
+    "ingredientRows": 32
+  },
+  "givenchy-prisme-libre": {
+    "n": 18,
+    "identity": "exact_match",
+    "flags": [],
+    "salesConflict": false,
+    "specConflict": false,
+    "alias": null,
+    "version": "纪梵希明星流光菁润粉底液 0.5N",
+    "collected": "2026-11-19",
+    "itemId": null,
+    "fields": {
+      "filingName": "纪梵希明星流光菁润粉底液 0.5N",
+      "filingNumber": "国妆网备进字（沪）2024006903",
+      "filingDate": "2024-10-29",
+      "responsible_entity": "路威酩轩香水化妆品(上海)有限公司",
+      "dosage_form": "膏霜乳",
+      "application_site": "面部",
+      "usage_method": "驻留"
+    },
+    "variants": [
+      {
+        "number": "国妆网备进字（沪）2024006903",
+        "code": null,
+        "shade": null,
+        "main": true
+      }
+    ],
+    "claims": [
+      {
+        "id": "ysp-p018-ev-01",
+        "type": "人体功效评价",
+        "topic": "保湿",
+        "participants": 30
+      },
+      {
+        "id": "ysp-p018-ev-02",
+        "type": "人体功效评价",
+        "topic": "宣称量化指标的（时间、统计数据等）",
+        "participants": 25
+      }
+    ],
+    "ingredientRows": 44
+  },
+  "lancome-teint-idole": {
+    "n": 19,
+    "identity": "exact_match",
+    "flags": [],
+    "salesConflict": false,
+    "specConflict": false,
+    "alias": null,
+    "version": "兰蔻新持妆轻透粉底液 P-01",
+    "collected": "2026-11-19",
+    "itemId": null,
+    "fields": {
+      "filingName": "兰蔻新持妆轻透粉底液 P-01",
+      "filingNumber": "国妆特进字20230104",
+      "filingDate": "2023-03-31",
+      "registrant": "兰蔻",
+      "usage_method": "用前摇一摇,在日常肌肤护理后,取适量于面部及颈部轻轻涂抹均匀。"
+    },
+    "variants": [
+      {
+        "number": "国妆特进字20230104",
+        "code": null,
+        "shade": null,
+        "main": true
+      }
+    ],
+    "claims": [],
+    "ingredientRows": 43
+  },
+  "mac-studio-fix": {
+    "n": 20,
+    "identity": "exact_match",
+    "flags": [],
+    "salesConflict": false,
+    "specConflict": false,
+    "alias": null,
+    "version": "魅可定制无瑕粉底液(新)N12",
+    "collected": "2026-11-19",
+    "itemId": null,
+    "fields": {
+      "filingName": "魅可定制无瑕粉底液(新)N12",
+      "filingNumber": "国妆网备进字（沪）2024000249",
+      "filingDate": "2024-02-22",
+      "responsible_entity": "雅诗兰黛(上海)商贸有限公司",
+      "dosage_form": "膏霜乳",
+      "application_site": "面部",
+      "usage_method": "驻留"
+    },
+    "variants": [
+      {
+        "number": "国妆网备进字（沪）2024000249",
+        "code": null,
+        "shade": null,
+        "main": true
+      }
+    ],
+    "claims": [
+      {
+        "id": "ysp-p020-ev-01",
+        "type": "人体功效评价",
+        "topic": "保湿",
+        "participants": null
+      },
+      {
+        "id": "ysp-p020-ev-02",
+        "type": "消费者使用测试",
+        "topic": "宣称温和（无刺激）",
+        "participants": 121
+      },
+      {
+        "id": "ysp-p020-ev-03",
+        "type": "人体功效评价",
+        "topic": "宣称量化指标的（时间、统计数据等）",
+        "participants": null
+      },
+      {
+        "id": "ysp-p020-ev-04",
+        "type": "人体功效评价",
+        "topic": "控油",
+        "participants": null
+      },
+      {
+        "id": "ysp-p020-ev-06",
+        "type": "人体功效评价",
+        "topic": "特定宣称（宣称适用敏感皮肤）",
+        "participants": 32
+      }
+    ],
+    "ingredientRows": 48
+  },
+  "bobbi-brown-weightless-skin": {
+    "n": 21,
+    "identity": "exact_match",
+    "flags": [],
+    "salesConflict": false,
+    "specConflict": false,
+    "alias": null,
+    "version": "芭比波朗轻盈持妆粉底液W-054号",
+    "collected": "2026-11-19",
+    "itemId": null,
+    "fields": {
+      "filingName": "芭比波朗轻盈持妆粉底液W-054号",
+      "filingNumber": "国妆特进字20250071",
+      "filingDate": "2025-02-10",
+      "registrant": "芭比波朗化妆品公司",
+      "usage_method": "用海绵蛋、化妆刷或手指将适量产品涂抹于面部肌肤。为达更佳使用效果,使用前请摇匀。"
+    },
+    "variants": [
+      {
+        "number": "国妆特进字20250071",
+        "code": null,
+        "shade": null,
+        "main": true
+      }
+    ],
+    "claims": [
+      {
+        "id": "ysp-p021-ev-01",
+        "type": "人体功效评价",
+        "topic": "保湿",
+        "participants": null
+      },
+      {
+        "id": "ysp-p021-ev-02",
+        "type": "人体功效评价",
+        "topic": "控油",
+        "participants": null
+      },
+      {
+        "id": "ysp-p021-ev-03",
+        "type": "人体功效评价",
+        "topic": "防晒",
+        "participants": 10
+      }
+    ],
+    "ingredientRows": 43
+  },
+  "mufe-hd-skin-foundation": {
+    "n": 22,
+    "identity": "exact_match",
+    "flags": [],
+    "salesConflict": false,
+    "specConflict": false,
+    "alias": null,
+    "version": "玫珂菲清晰无痕亲肌粉底液 1R02",
+    "collected": "2026-11-19",
+    "itemId": null,
+    "fields": {
+      "filingName": "玫珂菲清晰无痕亲肌粉底液 1R02",
+      "filingNumber": "国妆网备进字（沪）2021503547",
+      "filingDate": "2021-12-16",
+      "responsible_entity": "路威酩轩香水化妆品(上海)有限公司",
+      "dosage_form": "膏霜乳",
+      "application_site": "面部",
+      "usage_method": "驻留"
+    },
+    "variants": [
+      {
+        "number": "国妆网备进字（沪）2021503547",
+        "code": null,
+        "shade": null,
+        "main": true
+      }
+    ],
+    "claims": [
+      {
+        "id": "ysp-p022-ev-01",
+        "type": "人体功效评价",
+        "topic": "宣称量化指标的（时间、统计数据等）",
+        "participants": 22
+      },
+      {
+        "id": "ysp-p022-ev-02",
+        "type": "人体功效评价",
+        "topic": "美容修饰",
+        "participants": 22
+      }
+    ],
+    "ingredientRows": 35
+  },
+  "laura-mercier-real-flawless": {
+    "n": 23,
+    "identity": "exact_match",
+    "flags": [],
+    "salesConflict": false,
+    "specConflict": false,
+    "alias": null,
+    "version": "罗拉玛希轻透无瑕持妆粉底液 0C1",
+    "collected": "2026-11-19",
+    "itemId": null,
+    "fields": {
+      "filingName": "罗拉玛希轻透无瑕持妆粉底液 0C1",
+      "filingNumber": "国妆网备进字（粤）2024000179",
+      "filingDate": "2024-03-21",
+      "registrant": "奥霏永国际(美国)罗拉玛斯亚化妆品公司",
+      "responsible_entity": "广州颖通商务咨询有限公司",
+      "dosage_form": "膏霜乳",
+      "application_site": "面部",
+      "usage_method": "使用同品牌粉底刷涂抹于清洁的面部肌肤。使用一泵量达到所需的遮瑕效果。搭配同品牌清透妆前乳使用效果更佳。"
+    },
+    "variants": [
+      {
+        "number": "国妆网备进字（粤）2024000179",
+        "code": null,
+        "shade": null,
+        "main": true
+      }
+    ],
+    "claims": [],
+    "ingredientRows": 23
+  },
+  "shiseido-revitalessence": {
+    "n": 24,
+    "identity": "exact_match",
+    "flags": [],
+    "salesConflict": false,
+    "specConflict": false,
+    "alias": null,
+    "version": "资生堂凝妆养肤精华粉底液140",
+    "collected": "2026-11-19",
+    "itemId": null,
+    "fields": {
+      "filingName": "资生堂凝妆养肤精华粉底液140",
+      "filingNumber": "国妆特进字20230514",
+      "filingDate": "2023-08-15",
+      "registrant": "株式会社资生堂"
+    },
+    "variants": [
+      {
+        "number": "国妆特进字20230514",
+        "code": null,
+        "shade": null,
+        "main": true
+      }
+    ],
+    "claims": [],
+    "ingredientRows": 40
+  },
+  "cle-de-peau-radiant-natural": {
+    "n": 25,
+    "identity": "exact_match",
+    "flags": [],
+    "salesConflict": false,
+    "specConflict": false,
+    "alias": null,
+    "version": "肌肤之钥光润柔亮粉底液 B00",
+    "collected": "2026-11-19",
+    "itemId": null,
+    "fields": {
+      "filingName": "肌肤之钥光润柔亮粉底液 B00",
+      "filingNumber": "国妆特进字J20201243",
+      "filingDate": "2024-07-26",
+      "registrant": "株式会社资生堂"
+    },
+    "variants": [
+      {
+        "number": "国妆特进字J20201243",
+        "code": null,
+        "shade": null,
+        "main": true
+      }
+    ],
+    "claims": [],
+    "ingredientRows": 0
+  },
+  "cle-de-peau-radiant-matte": {
+    "n": 26,
+    "identity": "exact_match",
+    "flags": [],
+    "salesConflict": false,
+    "specConflict": false,
+    "alias": null,
+    "version": "肌肤之钥光盈柔雾粉底液 I10",
+    "collected": "2026-11-19",
+    "itemId": null,
+    "fields": {
+      "filingName": "肌肤之钥光盈柔雾粉底液 I10",
+      "filingNumber": "国妆特进字J20200606",
+      "filingDate": "2024-04-17",
+      "registrant": "株式会社资生堂"
+    },
+    "variants": [
+      {
+        "number": "国妆特进字J20200606",
+        "code": null,
+        "shade": null,
+        "main": true
+      }
+    ],
+    "claims": [],
+    "ingredientRows": 42
+  },
+  "suqqu-the-liquid": {
+    "n": 27,
+    "identity": "exact_match",
+    "flags": [
+      "备案未匹配"
+    ],
+    "salesConflict": false,
+    "specConflict": false,
+    "alias": null,
+    "version": "SUQQU绝致艳泽粉霜 105",
+    "collected": "2026-11-19",
+    "itemId": null,
+    "fields": {},
+    "variants": [],
+    "claims": [],
+    "ingredientRows": 0
+  },
+  "charlotte-tilbury-airbrush": {
+    "n": 28,
+    "identity": "exact_match",
+    "flags": [],
+    "salesConflict": false,
+    "specConflict": false,
+    "alias": null,
+    "version": "夏洛特蒂铂丽柔焦美颜粉底液1C",
+    "collected": "2026-11-19",
+    "itemId": null,
+    "fields": {
+      "filingName": "夏洛特蒂铂丽柔焦美颜粉底液1C",
+      "filingNumber": "国妆网备进字（沪）2023008496",
+      "filingDate": "2023-12-31",
+      "responsible_entity": "夏洛特蒂铂丽(上海)化妆品有限公司",
+      "dosage_form": "膏霜乳",
+      "application_site": "面部",
+      "usage_method": "驻留"
+    },
+    "variants": [
+      {
+        "number": "国妆网备进字（沪）2023008496",
+        "code": null,
+        "shade": null,
+        "main": true
+      }
+    ],
+    "claims": [
+      {
+        "id": "ysp-p028-ev-01",
+        "type": "人体功效评价",
+        "topic": "保湿",
+        "participants": null
+      },
+      {
+        "id": "ysp-p028-ev-02",
+        "type": "人体功效评价",
+        "topic": "抗皱",
+        "participants": null
+      }
+    ],
+    "ingredientRows": 31
+  },
+  "fenty-pro-filtr": {
+    "n": 29,
+    "identity": "corrected_brand",
+    "flags": [
+      "品牌已按人工表更正为 FANBEAUTY，封面原始来源待核验"
+    ],
+    "salesConflict": false,
+    "specConflict": false,
+    "alias": null,
+    "version": "Fan's Red Carpet圣光绮梦红毯鎏金奢润气垫霜02自然色",
+    "collected": "2026-11-19",
+    "itemId": null,
+    "fields": {},
+    "variants": [],
+    "claims": [],
+    "ingredientRows": 0
+  },
+  "hourglass-ambient-soft-glow": {
+    "n": 30,
+    "identity": "exact_match",
+    "flags": [],
+    "salesConflict": false,
+    "specConflict": false,
+    "alias": null,
+    "version": "HOURGLASS柔光亮采光感粉底液8",
+    "collected": "2026-11-19",
+    "itemId": null,
+    "fields": {
+      "filingName": "HOURGLASS柔光亮采光感粉底液8",
+      "filingNumber": "国妆网备进字（沪）2023001085",
+      "filingDate": "2023-05-08",
+      "responsible_entity": "优彼利(上海)贸易有限公司",
+      "dosage_form": "膏霜乳",
+      "application_site": "面部",
+      "usage_method": "驻留"
+    },
+    "variants": [
+      {
+        "number": "国妆网备进字（沪）2023001085",
+        "code": null,
+        "shade": null,
+        "main": true
+      }
+    ],
+    "claims": [
+      {
+        "id": "ysp-p030-ev-01",
+        "type": "消费者使用测试",
+        "topic": "保湿",
+        "participants": 65
+      },
+      {
+        "id": "ysp-p030-ev-02",
+        "type": "人体功效评价",
+        "topic": "宣称温和（无刺激）",
+        "participants": 65
+      },
+      {
+        "id": "ysp-p030-ev-03",
+        "type": "消费者使用测试",
+        "topic": "宣称量化指标的（时间、统计数据等）",
+        "participants": 65
+      },
+      {
+        "id": "ysp-p030-ev-04",
+        "type": "消费者使用测试",
+        "topic": "特定宣称（宣称适用敏感皮肤）",
+        "participants": 65
+      },
+      {
+        "id": "ysp-p030-ev-05",
+        "type": "消费者使用测试",
+        "topic": "美容修饰",
+        "participants": 65
+      }
+    ],
+    "ingredientRows": 34
+  },
+  "pat-mcgrath-skin-fetish": {
+    "n": 31,
+    "identity": "exact_match",
+    "flags": [],
+    "salesConflict": false,
+    "specConflict": false,
+    "alias": null,
+    "version": "PAT MCGRATH LABS水漾轻透粉底液2号",
+    "collected": "2026-11-19",
+    "itemId": null,
+    "fields": {
+      "filingName": "PAT MCGRATH LABS水漾轻透粉底液2号",
+      "filingNumber": "国妆网备进字（沪）2022005957",
+      "filingDate": "2022-10-17",
+      "responsible_entity": "佩迈歌若丝(上海)化妆品有限公司",
+      "dosage_form": "膏霜乳",
+      "application_site": "面部",
+      "usage_method": "驻留"
+    },
+    "variants": [
+      {
+        "number": "国妆网备进字（沪）2022005957",
+        "code": null,
+        "shade": null,
+        "main": true
+      }
+    ],
+    "claims": [],
+    "ingredientRows": 27
+  },
+  "lancome-is-me-liquid-blush": {
+    "n": 32,
+    "identity": "exact_match",
+    "flags": [],
+    "salesConflict": false,
+    "specConflict": false,
+    "alias": null,
+    "version": "兰蔻是我液体腮红 20",
+    "collected": "2026-11-19",
+    "itemId": null,
+    "fields": {
+      "filingName": "兰蔻是我液体腮红 20",
+      "filingNumber": "国妆网备进字（沪）2025004550",
+      "filingDate": "2025-06-30",
+      "responsible_entity": "欧莱雅(中国)有限公司",
+      "dosage_form": "液体",
+      "application_site": "面部",
+      "usage_method": "驻留"
+    },
+    "variants": [
+      {
+        "number": "国妆网备进字（沪）2025004550",
+        "code": null,
+        "shade": null,
+        "main": true
+      }
+    ],
+    "claims": [
+      {
+        "id": "ysp-p032-ev-01",
+        "type": "消费者使用测试",
+        "topic": "保湿",
+        "participants": 117
+      }
+    ],
+    "ingredientRows": 29
+  },
+  "lancome-pure-matte-lipstick": {
+    "n": 33,
+    "identity": "exact_match",
+    "flags": [],
+    "salesConflict": false,
+    "specConflict": false,
+    "alias": null,
+    "version": "兰蔻菁纯丝绒雾面唇膏 336",
+    "collected": "2026-11-19",
+    "itemId": null,
+    "fields": {
+      "filingName": "兰蔻菁纯丝绒雾面唇膏 336",
+      "filingNumber": "国妆网备进字（沪）2023005126",
+      "filingDate": "2023-08-01",
+      "responsible_entity": "欧莱雅(中国)有限公司",
+      "dosage_form": "蜡基",
+      "application_site": "口唇",
+      "usage_method": "驻留"
+    },
+    "variants": [
+      {
+        "number": "国妆网备进字（沪）2023005126",
+        "code": null,
+        "shade": null,
+        "main": true
+      }
+    ],
+    "claims": [],
+    "ingredientRows": 0
+  },
+  "loreal-paris-anti-gravity-mascara": {
+    "n": 34,
+    "identity": "exact_match",
+    "flags": [
+      "出口资料"
+    ],
+    "salesConflict": false,
+    "specConflict": false,
+    "alias": null,
+    "version": "欧莱雅浓魅睫毛膏",
+    "collected": "2026-11-19",
+    "itemId": null,
+    "fields": {},
+    "variants": [],
+    "claims": [],
+    "ingredientRows": 0
+  },
+  "loreal-paris-single-eyeshadow": {
+    "n": 35,
+    "identity": "exact_match",
+    "flags": [
+      "出口资料"
+    ],
+    "salesConflict": false,
+    "specConflict": false,
+    "alias": null,
+    "version": "欧莱雅纷泽小眼影盘 暗红",
+    "collected": "2026-11-19",
+    "itemId": null,
+    "fields": {},
+    "variants": [],
+    "claims": [],
+    "ingredientRows": 0
+  },
+  "catalog-036": {
+    "n": 36,
+    "identity": "exact_match",
+    "flags": [],
+    "salesConflict": false,
+    "specConflict": false,
+    "alias": null,
+    "version": "蒂佳婷焕亮素颜霜",
+    "collected": "2026-11-19",
+    "itemId": "539411056701",
+    "fields": {
+      "filingName": "蒂佳婷焕亮素颜霜",
+      "filingNumber": "国妆网备进字（沪）2022007626",
+      "filingDate": "2022-12-15",
+      "responsible_entity": "焕碧贸易(上海)有限公司",
+      "dosage_form": "膏霜乳",
+      "application_site": "面部",
+      "usage_method": "驻留"
+    },
+    "variants": [
+      {
+        "number": "国妆网备进字（沪）2022007626",
+        "code": null,
+        "shade": null,
+        "main": true
+      }
+    ],
+    "claims": [
+      {
+        "id": "ysp-p036-ev-01",
+        "type": "文献资料",
+        "topic": "保湿",
+        "participants": null
+      }
+    ],
+    "ingredientRows": 53
+  },
+  "catalog-037": {
+    "n": 37,
+    "identity": "exact_match",
+    "flags": [
+      "仅收录水光裸肌素颜霜，防晒乳的价格、规格及链接不适用"
+    ],
+    "salesConflict": true,
+    "specConflict": true,
+    "alias": null,
+    "version": "薇诺娜水光裸肌素颜霜",
+    "collected": "2026-11-19",
+    "targetImage": true,
+    "itemId": null,
+    "fields": {
+      "filingName": "薇诺娜水光裸肌素颜霜",
+      "filingNumber": "云G妆网备字2017000880",
+      "filingDate": "2017-07-19",
+      "manufacturer": "上海嘉亨日用化学品有限公司, 湖州嘉亨实业有限公司",
+      "dosage_form": "膏霜乳",
+      "application_site": "面部",
+      "usage_method": "驻留"
+    },
+    "variants": [
+      {
+        "number": "云G妆网备字2017000880",
+        "code": null,
+        "shade": null,
+        "main": true
+      }
+    ],
+    "claims": [],
+    "ingredientRows": 51
+  },
+  "catalog-038": {
+    "n": 38,
+    "identity": "exact_match",
+    "flags": [],
+    "salesConflict": false,
+    "specConflict": false,
+    "alias": null,
+    "version": "AMORTALS尔木萄柔光焕颜隔离霜",
+    "collected": "2026-11-19",
+    "itemId": "624671958461",
+    "fields": {
+      "filingName": "AMORTALS尔木萄柔光焕颜隔离霜",
+      "filingNumber": "苏G妆网备字2022000250",
+      "filingDate": "2022-01-19",
+      "manufacturer": "科玛化妆品(无锡)有限公司",
+      "dosage_form": "膏霜乳",
+      "application_site": "面部",
+      "usage_method": "驻留"
+    },
+    "variants": [
+      {
+        "number": "苏G妆网备字2022000250",
+        "code": null,
+        "shade": null,
+        "main": true
+      }
+    ],
+    "claims": [
+      {
+        "id": "ysp-p038-ev-01",
+        "type": "文献资料",
+        "topic": "保湿",
+        "participants": null
+      }
+    ],
+    "ingredientRows": 45
+  },
+  "catalog-039": {
+    "n": 39,
+    "identity": "exact_match",
+    "flags": [],
+    "salesConflict": false,
+    "specConflict": false,
+    "alias": null,
+    "version": "肌肤之钥光凝润采妆前霜",
+    "collected": "2026-11-19",
+    "itemId": "533073621218",
+    "fields": {
+      "filingName": "肌肤之钥光凝润采妆前霜",
+      "filingNumber": "国妆特进字J20200048",
+      "filingDate": "2023-12-08",
+      "registrant": "株式会社资生堂"
+    },
+    "variants": [
+      {
+        "number": "国妆特进字J20200048",
+        "code": null,
+        "shade": null,
+        "main": true
+      }
+    ],
+    "claims": [],
+    "ingredientRows": 48
+  },
+  "catalog-040": {
+    "n": 40,
+    "identity": "exact_match",
+    "flags": [],
+    "salesConflict": false,
+    "specConflict": false,
+    "alias": null,
+    "version": "JNJE轻透修颜素颜霜",
+    "collected": "2026-11-19",
+    "itemId": "1051716156401",
+    "fields": {
+      "filingName": "JNJE轻透修颜素颜霜",
+      "filingNumber": "粤G妆网备字2026100181",
+      "filingDate": "2026-04-09",
+      "manufacturer": "广州蜜妆生物科技有限公司",
+      "dosage_form": "膏霜乳",
+      "application_site": "面部",
+      "usage_method": "驻留"
+    },
+    "variants": [
+      {
+        "number": "粤G妆网备字2026100181",
+        "code": null,
+        "shade": null,
+        "main": true
+      }
+    ],
+    "claims": [
+      {
+        "id": "ysp-p040-ev-01",
+        "type": "文献资料",
+        "topic": "保湿",
+        "participants": null
+      }
+    ],
+    "ingredientRows": 45
+  },
+  "catalog-041": {
+    "n": 41,
+    "identity": "selected_version",
+    "flags": [
+      "淘宝参数截图选中第四代 50g 单瓶，优惠前 209 元，补贴后 169 元。旧版图片已停用"
+    ],
+    "salesConflict": false,
+    "specConflict": false,
+    "alias": "盈亮元气霜",
+    "version": "丝芙兰盈亮元气霜（第四代，50g 单瓶）",
+    "collected": "2026-11-17",
+    "sourceKind": "taobao_parameters",
+    "imageMismatch": true,
+    "itemId": "566663437612",
+    "fields": {
+      "filingNumber": "沪G妆网备字2026007150",
+      "manufacturer": "辉达生物医药（苏州）有限公司",
+      "saleUnit": "第四代 50g 单瓶",
+      "shelfLife": "3年"
+    },
+    "variants": [],
+    "claims": [],
+    "ingredientRows": 0
+  },
+  "catalog-042": {
+    "n": 42,
+    "identity": "exact_match",
+    "flags": [],
+    "salesConflict": false,
+    "specConflict": false,
+    "alias": null,
+    "version": "WLAB大福留亮白素颜霜",
+    "collected": "2026-11-19",
+    "itemId": "737427257712",
+    "fields": {
+      "filingName": "WLAB大福留亮白素颜霜",
+      "filingNumber": "国妆特进字20260508",
+      "filingDate": "2026-07-21",
+      "registrant": "IBT Korea Co., Ltd."
+    },
+    "variants": [
+      {
+        "number": "国妆特进字20260508",
+        "code": null,
+        "shade": null,
+        "main": true
+      }
+    ],
+    "claims": [],
+    "ingredientRows": 0
+  },
+  "catalog-043": {
+    "n": 43,
+    "identity": "exact_match",
+    "flags": [],
+    "salesConflict": false,
+    "specConflict": false,
+    "alias": null,
+    "version": "PULJIM宝玑米微氛柔亮身体素颜霜 奶油紫",
+    "collected": "2026-11-19",
+    "itemId": "708417867826",
+    "fields": {
+      "filingName": "PULJIM宝玑米微氛柔亮身体素颜霜 奶油紫",
+      "filingNumber": "粤G妆网备字2023010076",
+      "filingDate": "2023-02-13",
+      "manufacturer": "广州市东洋丽生物科技股份有限公司",
+      "dosage_form": "膏霜乳",
+      "application_site": "全身皮肤",
+      "usage_method": "驻留"
+    },
+    "variants": [
+      {
+        "number": "粤G妆网备字2023010076",
+        "code": null,
+        "shade": null,
+        "main": true
+      }
+    ],
+    "claims": [
+      {
+        "id": "ysp-p043-ev-01",
+        "type": "文献资料",
+        "topic": "保湿",
+        "participants": null
+      }
+    ],
+    "ingredientRows": 33
+  },
+  "catalog-044": {
+    "n": 44,
+    "identity": "exact_match",
+    "flags": [
+      "同页选项或名称待区分"
+    ],
+    "salesConflict": false,
+    "specConflict": false,
+    "alias": null,
+    "version": "卡姿兰明星素颜霜01",
+    "collected": "2026-11-19",
+    "itemId": "539413113746",
+    "fields": {
+      "filingName": "卡姿兰明星素颜霜01",
+      "filingNumber": "粤G妆网备字2024177445",
+      "filingDate": "2024-04-30",
+      "manufacturer": "广州卡迪莲化妆品科技有限公司(曾用名:广州卡迪莲化妆品有限公司)",
+      "dosage_form": "膏霜乳",
+      "application_site": "面部",
+      "usage_method": "驻留"
+    },
+    "variants": [
+      {
+        "number": "粤G妆网备字2024177445",
+        "code": null,
+        "shade": null,
+        "main": true
+      }
+    ],
+    "claims": [
+      {
+        "id": "ysp-p044-ev-01",
+        "type": "消费者使用测试",
+        "topic": "保湿",
+        "participants": 33
+      }
+    ],
+    "ingredientRows": 32
+  },
+  "catalog-045": {
+    "n": 45,
+    "identity": "exact_match",
+    "flags": [],
+    "salesConflict": false,
+    "specConflict": false,
+    "alias": null,
+    "version": "NARS 流光美肌润色妆前乳",
+    "collected": "2026-11-19",
+    "itemId": "861967549487",
+    "fields": {
+      "filingName": "NARS 流光美肌润色妆前乳",
+      "filingNumber": "国妆特进字20240573",
+      "filingDate": "2024-07-16",
+      "registrant": "资生堂美国娜斯化妆品公司",
+      "usage_method": "· 于护肤后、上妆前,取适量产品于指尖,均匀涂抹于面部需要打底的部位。"
+    },
+    "variants": [
+      {
+        "number": "国妆特进字20240573",
+        "code": null,
+        "shade": null,
+        "main": true
+      }
+    ],
+    "claims": [
+      {
+        "id": "ysp-p045-ev-01",
+        "type": "人体功效评价",
+        "topic": "保湿",
+        "participants": 34
+      },
+      {
+        "id": "ysp-p045-ev-02",
+        "type": "消费者使用测试",
+        "topic": "宣称温和（无刺激）",
+        "participants": 64
+      },
+      {
+        "id": "ysp-p045-ev-03",
+        "type": "人体功效评价",
+        "topic": "宣称量化指标的（时间、统计数据等）",
+        "participants": 34
+      },
+      {
+        "id": "ysp-p045-ev-05",
+        "type": "人体功效评价",
+        "topic": "特定宣称（宣称适用敏感皮肤）",
+        "participants": 34
+      },
+      {
+        "id": "ysp-p045-ev-06",
+        "type": "人体功效评价",
+        "topic": "防晒",
+        "participants": 10
+      }
+    ],
+    "ingredientRows": 44
+  },
+  "catalog-046": {
+    "n": 46,
+    "identity": "exact_match",
+    "flags": [],
+    "salesConflict": false,
+    "specConflict": false,
+    "alias": null,
+    "version": "2026版",
+    "collected": "2026-11-18",
+    "itemId": "528271120914",
+    "fields": {
+      "filingName": "植村秀经典眉笔 灰棕 02",
+      "filingNumber": "国妆网备进字（沪）2026000793",
+      "filingDate": "2026-02-12",
+      "responsible_entity": "欧莱雅(中国)有限公司",
+      "dosage_form": "蜡基",
+      "application_site": "眼部",
+      "usage_method": "驻留"
+    },
+    "variants": [
+      {
+        "number": "国妆网备进字（沪）2026000792",
+        "code": "01",
+        "shade": "黑色 01",
+        "main": false
+      },
+      {
+        "number": "国妆网备进字（沪）2026000793",
+        "code": "02",
+        "shade": "灰棕 02",
+        "main": true
+      },
+      {
+        "number": "国妆网备进字（沪）2026000794",
+        "code": "05",
+        "shade": "灰色 05",
+        "main": false
+      },
+      {
+        "number": "国妆网备进字（沪）2026000795",
+        "code": "06",
+        "shade": "深棕 06",
+        "main": false
+      },
+      {
+        "number": "国妆网备进字（沪）2026000796",
+        "code": "07",
+        "shade": "胡桃棕 07",
+        "main": false
+      },
+      {
+        "number": "国妆网备进字（沪）2026000797",
+        "code": "13",
+        "shade": "栗棕 13",
+        "main": false
+      },
+      {
+        "number": "国妆网备进字（沪）2026000798",
+        "code": "14",
+        "shade": "雾灰色 14",
+        "main": false
+      },
+      {
+        "number": "国妆网备进字（沪）2026000799",
+        "code": "15",
+        "shade": "卡其棕 15",
+        "main": false
+      },
+      {
+        "number": "国妆网备进字（沪）2026000800",
+        "code": "16",
+        "shade": "玫瑰金 16",
+        "main": false
+      },
+      {
+        "number": "国妆网备进字（沪）2026000801",
+        "code": "17",
+        "shade": "勃艮第红 17",
+        "main": false
+      },
+      {
+        "number": "国妆网备进字（沪）2026000802",
+        "code": "18",
+        "shade": "经典红 18",
+        "main": false
+      },
+      {
+        "number": "国妆网备进字（沪）2026000803",
+        "code": "19",
+        "shade": "石墨灰 19",
+        "main": false
+      },
+      {
+        "number": "国妆网备进字（沪）2026000804",
+        "code": "20",
+        "shade": "焙茶棕 20",
+        "main": false
+      }
+    ],
+    "claims": [
+      {
+        "id": "ysp-p046-ev-01",
+        "type": "消费者使用测试",
+        "topic": "宣称量化指标的（时间、统计数据等）",
+        "participants": 67
+      }
+    ],
+    "ingredientRows": 0
+  },
+  "catalog-047": {
+    "n": 47,
+    "identity": "exact_match",
+    "flags": [],
+    "salesConflict": false,
+    "specConflict": false,
+    "alias": null,
+    "version": null,
+    "collected": "2026-11-18",
+    "itemId": "670611812251",
+    "fields": {
+      "filingName": "植村秀自动砍刀眉笔 灰棕",
+      "filingNumber": "国妆网备进字（沪）2021502785",
+      "filingDate": "2021-12-04",
+      "responsible_entity": "欧莱雅(中国)有限公司",
+      "dosage_form": "块状",
+      "application_site": "眼部",
+      "usage_method": "驻留"
+    },
+    "variants": [
+      {
+        "number": "国妆网备进字（沪）2021502789",
+        "code": null,
+        "shade": "红棕",
+        "main": false
+      },
+      {
+        "number": "国妆网备进字（沪）2021502785",
+        "code": null,
+        "shade": "灰棕",
+        "main": true
+      },
+      {
+        "number": "国妆网备进字（沪）2021502802",
+        "code": null,
+        "shade": "深灰",
+        "main": false
+      },
+      {
+        "number": "国妆网备进字（沪）2021502751",
+        "code": null,
+        "shade": "深棕",
+        "main": false
+      },
+      {
+        "number": "国妆网备进字（沪）2021502800",
+        "code": null,
+        "shade": "栗棕",
+        "main": false
+      }
+    ],
+    "claims": [],
+    "ingredientRows": 0
+  },
+  "catalog-048": {
+    "n": 48,
+    "identity": "exact_match",
+    "flags": [],
+    "salesConflict": false,
+    "specConflict": false,
+    "alias": null,
+    "version": null,
+    "collected": "2026-11-18",
+    "itemId": "586027108988",
+    "fields": {
+      "filingName": "橘朵精准丝滑砍刀眉笔 01灰棕",
+      "filingNumber": "沪G妆网备字2025005818",
+      "filingDate": "2025-04-16",
+      "manufacturer": "莹特菲勒化妆品(上海)有限公司(曾用名:上海玛莎姿化妆品有限公司)",
+      "dosage_form": "蜡基",
+      "application_site": "眼部",
+      "usage_method": "驻留"
+    },
+    "variants": [
+      {
+        "number": "沪G妆网备字2025005818",
+        "code": "01",
+        "shade": "灰棕",
+        "main": true
+      },
+      {
+        "number": "沪G妆网备字2025005820",
+        "code": "02",
+        "shade": "烟灰",
+        "main": false
+      },
+      {
+        "number": "沪G妆网备字2025005821",
+        "code": "03",
+        "shade": "自然棕",
+        "main": false
+      },
+      {
+        "number": "沪G妆网备字2025005822",
+        "code": "04",
+        "shade": "栗棕",
+        "main": false
+      }
+    ],
+    "claims": [],
+    "ingredientRows": 0
+  },
+  "catalog-049": {
+    "n": 49,
+    "identity": "exact_match",
+    "flags": [],
+    "salesConflict": false,
+    "specConflict": false,
+    "alias": null,
+    "version": null,
+    "collected": "2026-11-18",
+    "itemId": "987838442961",
+    "fields": {
+      "filingName": "橘朵精塑自动眉笔01烟灰",
+      "filingNumber": "沪G妆网备字2025014783",
+      "filingDate": "2025-07-22",
+      "manufacturer": "韵斐诗化妆品(上海)有限公司(曾用名:上海姿秀化妆品有限公司)",
+      "dosage_form": "蜡基",
+      "application_site": "眼部",
+      "usage_method": "驻留"
+    },
+    "variants": [
+      {
+        "number": "沪G妆网备字2025014783",
+        "code": "01",
+        "shade": "烟灰",
+        "main": true
+      },
+      {
+        "number": "沪G妆网备字2025014784",
+        "code": "02",
+        "shade": "灰棕",
+        "main": false
+      },
+      {
+        "number": "沪G妆网备字2025014785",
+        "code": "03",
+        "shade": "自然棕",
+        "main": false
+      }
+    ],
+    "claims": [
+      {
+        "id": "ysp-p049-ev-01",
+        "type": "消费者使用测试",
+        "topic": "宣称量化指标的（时间、统计数据等）",
+        "participants": null
+      }
+    ],
+    "ingredientRows": 0
+  },
+  "catalog-050": {
+    "n": 50,
+    "identity": "exact_match",
+    "flags": [],
+    "salesConflict": false,
+    "specConflict": false,
+    "alias": null,
+    "version": null,
+    "collected": "2026-11-18",
+    "itemId": "610611222348",
+    "fields": {
+      "filingName": "橘朵防水持妆染眉膏01自然棕",
+      "filingNumber": "沪G妆网备字2022002123",
+      "filingDate": "2022-01-29",
+      "manufacturer": "科丝美诗(中国)化妆品有限公司(曾用名:科丝美诗(上海)化妆品有限公司、高丝美诗(上海)化妆品有限公司)",
+      "dosage_form": "膏霜乳",
+      "application_site": "眼部",
+      "usage_method": "驻留"
+    },
+    "variants": [
+      {
+        "number": "沪G妆网备字2022002123",
+        "code": "01",
+        "shade": "自然棕",
+        "main": true
+      },
+      {
+        "number": "沪G妆网备字2022002124",
+        "code": "02",
+        "shade": "金棕",
+        "main": false
+      },
+      {
+        "number": "沪G妆网备字2022002125",
+        "code": "03",
+        "shade": "灰棕",
+        "main": false
+      },
+      {
+        "number": "沪G妆网备字2021518038",
+        "code": "04",
+        "shade": "深棕",
+        "main": false
+      }
+    ],
+    "claims": [
+      {
+        "id": "ysp-p050-ev-01",
+        "type": "消费者使用测试",
+        "topic": "宣称量化指标的（时间、统计数据等）",
+        "participants": null
+      }
+    ],
+    "ingredientRows": 0
+  },
+  "catalog-051": {
+    "n": 51,
+    "identity": "exact_match",
+    "flags": [],
+    "salesConflict": false,
+    "specConflict": false,
+    "alias": null,
+    "version": null,
+    "collected": "2026-11-18",
+    "itemId": "563422855497",
+    "fields": {
+      "filingName": "花西子螺黛生花眉粉笔(砍刀纤细版)MF01螺黛灰",
+      "filingNumber": "浙G妆网备字2023012876",
+      "filingDate": "2023-06-07",
+      "manufacturer": "上海永力笔业有限公司",
+      "dosage_form": "块状",
+      "application_site": "眼部",
+      "usage_method": "驻留"
+    },
+    "variants": [
+      {
+        "number": "浙G妆网备字2023012876",
+        "code": "MF01",
+        "shade": "螺黛灰",
+        "main": true
+      },
+      {
+        "number": "浙G妆网备字2023012877",
+        "code": "MF03",
+        "shade": "螺黛褐",
+        "main": false
+      },
+      {
+        "number": "浙G妆网备字2023012875",
+        "code": "MF05",
+        "shade": "螺黛栗",
+        "main": false
+      }
+    ],
+    "claims": [
+      {
+        "id": "ysp-p051-ev-01",
+        "type": "人体功效评价",
+        "topic": "宣称温和（无刺激）",
+        "participants": 30
+      },
+      {
+        "id": "ysp-p051-ev-02",
+        "type": "消费者使用测试",
+        "topic": "宣称量化指标的（时间、统计数据等）",
+        "participants": 34
+      },
+      {
+        "id": "ysp-p051-ev-03",
+        "type": "人体功效评价",
+        "topic": "滋养",
+        "participants": 31
+      },
+      {
+        "id": "ysp-p051-ev-04",
+        "type": "混合摘要",
+        "topic": "美容修饰",
+        "participants": 34
+      },
+      {
+        "id": "ysp-p051-ev-05",
+        "type": "混合摘要",
+        "topic": "美容修饰",
+        "participants": 31
+      }
+    ],
+    "ingredientRows": 0
+  },
+  "catalog-052": {
+    "n": 52,
+    "identity": "exact_match",
+    "flags": [
+      "不同价格快照"
+    ],
+    "salesConflict": false,
+    "specConflict": false,
+    "alias": null,
+    "version": null,
+    "collected": "2026-11-18",
+    "itemId": "558196853243",
+    "fields": {
+      "filingName": "完美日记双头六角眉笔01自然灰",
+      "filingNumber": "粤G妆网备字2023455640",
+      "filingDate": "2023-12-01",
+      "dosage_form": "蜡基",
+      "application_site": "眼部",
+      "usage_method": "驻留"
+    },
+    "variants": [
+      {
+        "number": "粤G妆网备字2023455640",
+        "code": "01",
+        "shade": "自然灰",
+        "main": true
+      },
+      {
+        "number": "粤G妆网备字2023455642",
+        "code": "02",
+        "shade": "深棕色",
+        "main": false
+      },
+      {
+        "number": "粤G妆网备字2023455644",
+        "code": "03",
+        "shade": "浅棕色",
+        "main": false
+      },
+      {
+        "number": "粤G妆网备字2023455645",
+        "code": "04",
+        "shade": "棕色",
+        "main": false
+      },
+      {
+        "number": "粤G妆网备字2023455646",
+        "code": "05",
+        "shade": "咖啡色",
+        "main": false
+      }
+    ],
+    "claims": [],
+    "ingredientRows": 0
+  },
+  "catalog-053": {
+    "n": 53,
+    "identity": "exact_match",
+    "flags": [],
+    "salesConflict": false,
+    "specConflict": false,
+    "alias": null,
+    "version": "高分造型眉妆盘(眉粉+眉膏二合一)",
+    "collected": "2026-11-18",
+    "itemId": "551485596256",
+    "fields": {
+      "filingName": "卡姿兰高分造型眉妆盘-02(月晕如烟)",
+      "filingNumber": "粤G妆网备字2023039236",
+      "filingDate": "2023-02-24",
+      "manufacturer": "广州卡迪莲化妆品科技有限公司(曾用名:广州卡迪莲化妆品有限公司)",
+      "dosage_form": "块状,蜡基",
+      "application_site": "眼部",
+      "usage_method": "驻留"
+    },
+    "variants": [
+      {
+        "number": "粤G妆网备字2023034326",
+        "code": "01",
+        "shade": "梦幻大地",
+        "main": false
+      },
+      {
+        "number": "粤G妆网备字2023039236",
+        "code": "02",
+        "shade": "月晕如烟",
+        "main": true
+      }
+    ],
+    "claims": [],
+    "ingredientRows": 0
+  },
+  "catalog-054": {
+    "n": 54,
+    "identity": "exact_match",
+    "flags": [],
+    "salesConflict": false,
+    "specConflict": false,
+    "alias": null,
+    "version": "02(棕灰色+浅棕色)",
+    "collected": "2026-11-19",
+    "itemId": "42566735329",
+    "fields": {
+      "filingName": "BLEUNUIT黑魅双色眉粉02棕灰色+浅棕色",
+      "filingNumber": "京G妆网备字2022000116",
+      "filingDate": "2022-01-24",
+      "manufacturer": "北京东彩日用化学品有限公司",
+      "dosage_form": "块状",
+      "application_site": "眼部",
+      "usage_method": "驻留"
+    },
+    "variants": [
+      {
+        "number": "京G妆网备字2022000116",
+        "code": "02",
+        "shade": "02(棕灰色+浅棕色)",
+        "main": true
+      }
+    ],
+    "claims": [],
+    "ingredientRows": 0
+  },
+  "catalog-055": {
+    "n": 55,
+    "identity": "exact_match",
+    "flags": [],
+    "salesConflict": false,
+    "specConflict": false,
+    "alias": null,
+    "version": "BR-2 深棕色",
+    "collected": "2026-11-19",
+    "itemId": "10738927092",
+    "fields": {
+      "filingName": "玛丽黛佳印象女主角三色眉粉BR2深棕色",
+      "filingNumber": "沪G妆网备字2024002598",
+      "filingDate": "2024-03-15",
+      "manufacturer": "上海创元化妆品有限公司、上海欧润化妆品有限公司",
+      "dosage_form": "块状",
+      "application_site": "眼部",
+      "usage_method": "驻留"
+    },
+    "variants": [
+      {
+        "number": "沪G妆网备字2024002598",
+        "code": null,
+        "shade": "BR-2 深棕色",
+        "main": true
+      }
+    ],
+    "claims": [],
+    "ingredientRows": 0
+  },
+  "catalog-056": {
+    "n": 56,
+    "identity": "exact_match",
+    "flags": [],
+    "salesConflict": false,
+    "specConflict": false,
+    "alias": null,
+    "version": "九色时妆盘(BEBD 备案名:三熹玉织色眼影盘)",
+    "collected": "2026-11-18",
+    "itemId": "589371456351",
+    "fields": {
+      "filingName": "三熹玉织色眼影盘 黄油慕斯色",
+      "filingNumber": "鄂G妆网备字2026000003",
+      "filingDate": "2026-02-27",
+      "manufacturer": "上海臻臣化妆品有限公司",
+      "dosage_form": "膏霜乳,块状",
+      "application_site": "面部,眼部",
+      "usage_method": "驻留"
+    },
+    "variants": [
+      {
+        "number": "鄂G妆网备字2026000003",
+        "code": null,
+        "shade": "黄油慕斯",
+        "main": true
+      },
+      {
+        "number": "鄂G妆网备字2026000001",
+        "code": null,
+        "shade": "缎光粉",
+        "main": false
+      },
+      {
+        "number": "鄂G妆网备字2026000588",
+        "code": null,
+        "shade": "盗梦粉",
+        "main": false
+      },
+      {
+        "number": "鄂G妆网备字2026000002",
+        "code": null,
+        "shade": "柔纱棕",
+        "main": false
+      }
+    ],
+    "claims": [],
+    "ingredientRows": 0
+  },
+  "catalog-057": {
+    "n": 57,
+    "identity": "exact_match",
+    "flags": [],
+    "salesConflict": false,
+    "specConflict": false,
+    "alias": null,
+    "version": "3CE mini multi eye color palette(燕麦拿铁 FLAT CALL)",
+    "collected": "2026-11-18",
+    "itemId": "628339011764",
+    "fields": {
+      "filingName": "三熹玉 四色眼影盘 燕麦拿铁色",
+      "filingNumber": "国妆网备进字（沪）2023003101",
+      "filingDate": "2023-05-25",
+      "responsible_entity": "欧莱雅(中国)有限公司",
+      "dosage_form": "块状",
+      "application_site": "眼部",
+      "usage_method": "驻留"
+    },
+    "variants": [
+      {
+        "number": "国妆网备进字（沪）2023003101",
+        "code": null,
+        "shade": "燕麦拿铁(FLAT CALL)",
+        "main": true
+      },
+      {
+        "number": "国妆网备进字（沪）2020010496",
+        "code": null,
+        "shade": "玫瑰香槟(SECOND PAIR)",
+        "main": false
+      },
+      {
+        "number": "国妆网备进字（沪）2025004803",
+        "code": null,
+        "shade": "杏仁软糖(ALMOND FUDGE)",
+        "main": false
+      },
+      {
+        "number": "国妆网备进字（沪）2023003240",
+        "code": null,
+        "shade": "肉桂红茶(CASUAL TALK)",
+        "main": false
+      },
+      {
+        "number": "国妆网备进字（沪）2023005200",
+        "code": null,
+        "shade": "半糖粉钻(DIAMOND GLINT)",
+        "main": false
+      }
+    ],
+    "claims": [],
+    "ingredientRows": 0
+  },
+  "catalog-058": {
+    "n": 58,
+    "identity": "exact_match",
+    "flags": [],
+    "salesConflict": false,
+    "specConflict": false,
+    "alias": null,
+    "version": "3CE new take eyeshadow palette #RAW NEUTRALS(大地原棕/水泥盘)",
+    "collected": "2026-11-18",
+    "itemId": "695350539488",
+    "fields": {
+      "filingName": "三熹玉 风格眼影盘 大地原棕",
+      "filingNumber": "国妆网备进字（沪）2026001843",
+      "filingDate": "2026-03-27",
+      "responsible_entity": "欧莱雅(中国)有限公司",
+      "dosage_form": "块状",
+      "application_site": "面部,眼部",
+      "usage_method": "驻留"
+    },
+    "variants": [
+      {
+        "number": "国妆网备进字（沪）2026001843",
+        "code": null,
+        "shade": "大地原棕(#RAW NEUTRALS 水泥盘)",
+        "main": true
+      }
+    ],
+    "claims": [],
+    "ingredientRows": 0
+  },
+  "catalog-059": {
+    "n": 59,
+    "identity": "exact_match",
+    "flags": [
+      "规格缺单位"
+    ],
+    "salesConflict": false,
+    "specConflict": false,
+    "alias": null,
+    "version": "橘朵玩趣七色盘 45(电子水母)",
+    "collected": "2026-11-18",
+    "itemId": "597894450019",
+    "fields": {
+      "filingName": "橘朵玩趣七色盘 45",
+      "filingNumber": "沪G妆网备字2025019845",
+      "filingDate": "2025-11-14",
+      "manufacturer": "上海家诺华化妆品有限公司",
+      "dosage_form": "块状",
+      "application_site": "面部,眼部",
+      "usage_method": "驻留"
+    },
+    "variants": [
+      {
+        "number": "沪G妆网备字2025019845",
+        "code": "45",
+        "shade": "电子水母(#45)",
+        "main": true
+      }
+    ],
+    "claims": [],
+    "ingredientRows": 0
+  },
+  "catalog-060": {
+    "n": 60,
+    "identity": "exact_match",
+    "flags": [],
+    "salesConflict": false,
+    "specConflict": false,
+    "alias": null,
+    "version": "完美日记探险家十二色眼影23光之熊抱",
+    "collected": "2026-11-18",
+    "itemId": "586638729188",
+    "fields": {
+      "filingName": "完美日记探险家十二色眼影23光之熊抱",
+      "filingNumber": "粤G妆网备字2026114303",
+      "filingDate": "2026-05-07",
+      "manufacturer": "上海臻信生物科技有限公司",
+      "dosage_form": "块状",
+      "application_site": "眼部",
+      "usage_method": "驻留"
+    },
+    "variants": [
+      {
+        "number": "粤G妆网备字2026114303",
+        "code": "23",
+        "shade": "光之熊抱",
+        "main": true
+      }
+    ],
+    "claims": [],
+    "ingredientRows": 0
+  },
+  "catalog-061": {
+    "n": 61,
+    "identity": "exact_match",
+    "flags": [],
+    "salesConflict": false,
+    "specConflict": false,
+    "alias": null,
+    "version": "完美日记三色速绘眼影棒03锦鲤",
+    "collected": "2026-11-18",
+    "itemId": "884959066585",
+    "fields": {
+      "filingName": "完美日记三色速绘眼影棒03锦鲤",
+      "filingNumber": "粤G妆网备字2026292208",
+      "filingDate": "2026-09-21",
+      "manufacturer": "逸仙生物科技(广州)有限公司",
+      "dosage_form": "蜡基",
+      "application_site": "眼部",
+      "usage_method": "驻留"
+    },
+    "variants": [
+      {
+        "number": "粤G妆网备字2025392126",
+        "code": "02",
+        "shade": "猫咪灰棕",
+        "main": false
+      },
+      {
+        "number": "粤G妆网备字2026292208",
+        "code": "03",
+        "shade": "锦鲤粉棕",
+        "main": true
+      },
+      {
+        "number": "粤G妆网备字2026069722",
+        "code": "04",
+        "shade": "赤狐杏橘",
+        "main": false
+      },
+      {
+        "number": "粤G妆网备字2026069725",
+        "code": "05",
+        "shade": "小猪杏粉",
+        "main": false
+      },
+      {
+        "number": "粤G妆网备字2026224833",
+        "code": "06",
+        "shade": "橘猫金棕",
+        "main": false
+      }
+    ],
+    "claims": [
+      {
+        "id": "ysp-p061-ev-01",
+        "type": "文献资料",
+        "topic": "保湿",
+        "participants": null
+      }
+    ],
+    "ingredientRows": 0
+  },
+  "catalog-062": {
+    "n": 62,
+    "identity": "exact_match",
+    "flags": [
+      "产地字段冲突"
+    ],
+    "salesConflict": false,
+    "specConflict": false,
+    "alias": null,
+    "version": "花知晓天鹅芭蕾系列六色眼影01白天鹅",
+    "collected": "2026-11-18",
+    "itemId": "730937189224",
+    "fields": {
+      "filingName": "花知晓天鹅芭蕾系列六色眼影01白天鹅",
+      "filingNumber": "沪G妆网备字2023016697",
+      "filingDate": "2023-08-15",
+      "dosage_form": "块状",
+      "application_site": "眼部",
+      "usage_method": "驻留"
+    },
+    "variants": [
+      {
+        "number": "沪G妆网备字2023016697",
+        "code": "01",
+        "shade": "白天鹅",
+        "main": true
+      },
+      {
+        "number": "沪G妆网备字2023016698",
+        "code": "02",
+        "shade": "黑天鹅",
+        "main": false
+      },
+      {
+        "number": "沪G妆网备字2023016699",
+        "code": "03",
+        "shade": "粉天鹅",
+        "main": false
+      }
+    ],
+    "claims": [],
+    "ingredientRows": 0
+  },
+  "catalog-063": {
+    "n": 63,
+    "identity": "exact_match",
+    "flags": [],
+    "salesConflict": false,
+    "specConflict": false,
+    "alias": null,
+    "version": "圣保罗 ST PAUL DE VENCE",
+    "collected": "2026-11-18",
+    "itemId": "616701775278",
+    "fields": {
+      "filingName": "NARS 四色眼影盘 圣保罗",
+      "filingNumber": "国妆网备进字（沪）2023005629",
+      "filingDate": "2023-09-15",
+      "responsible_entity": "资生堂(中国)投资有限公司",
+      "dosage_form": "块状",
+      "application_site": "眼部",
+      "usage_method": "驻留"
+    },
+    "variants": [
+      {
+        "number": "国妆网备进字（沪）2023005629",
+        "code": null,
+        "shade": "圣保罗 ST PAUL DE VENCE",
+        "main": true
+      }
+    ],
+    "claims": [],
+    "ingredientRows": 0
+  },
+  "catalog-064": {
+    "n": 64,
+    "identity": "exact_match",
+    "flags": [],
+    "salesConflict": false,
+    "specConflict": false,
+    "alias": null,
+    "version": "迷醉时刻",
+    "collected": "2026-11-18",
+    "itemId": "556936942744",
+    "fields": {
+      "filingName": "美宝莲纽约时刻迷你眼影盘 迷醉时刻",
+      "filingNumber": "鄂G妆网备字2020000434",
+      "filingDate": "2020-03-27",
+      "manufacturer": "丽鑫生技化妆品(上海)有限公司",
+      "dosage_form": "块状",
+      "application_site": "眼部",
+      "usage_method": "驻留"
+    },
+    "variants": [
+      {
+        "number": "鄂G妆网备字2020000434",
+        "code": null,
+        "shade": "迷醉时刻",
+        "main": true
+      }
+    ],
+    "claims": [],
+    "ingredientRows": 0
+  },
+  "catalog-065": {
+    "n": 65,
+    "identity": "exact_match",
+    "flags": [],
+    "salesConflict": false,
+    "specConflict": false,
+    "alias": null,
+    "version": "LAST DANCE A04",
+    "collected": "2026-11-18",
+    "itemId": "958039607188",
+    "fields": {
+      "filingName": "魅可新时尚焦点闪耀星泽系列小眼影A04",
+      "filingNumber": "国妆网备进字（沪）2025006099",
+      "filingDate": "2025-11-25",
+      "responsible_entity": "雅诗兰黛(上海)商贸有限公司",
+      "dosage_form": "块状",
+      "application_site": "眼部",
+      "usage_method": "驻留"
+    },
+    "variants": [
+      {
+        "number": "国妆网备进字（沪）2025006099",
+        "code": "A04",
+        "shade": "LAST DANCE",
+        "main": true
+      }
+    ],
+    "claims": [],
+    "ingredientRows": 0
+  },
+  "catalog-066": {
+    "n": 66,
+    "identity": "exact_match",
+    "flags": [],
+    "salesConflict": false,
+    "specConflict": false,
+    "alias": null,
+    "version": "#01黑棕",
+    "collected": "2026-11-18",
+    "itemId": "704006151350",
+    "fields": {
+      "filingName": "橘朵精准描绘眼线胶笔#01黑棕",
+      "filingNumber": "沪G妆网备字2022023889",
+      "filingDate": "2022-12-30",
+      "manufacturer": "天津施文化妆品有限公司",
+      "dosage_form": "蜡基",
+      "application_site": "眼部",
+      "usage_method": "驻留"
+    },
+    "variants": [
+      {
+        "number": "沪G妆网备字2022023889",
+        "code": "01",
+        "shade": "黑棕",
+        "main": true
+      }
+    ],
+    "claims": [
+      {
+        "id": "ysp-p066-ev-01",
+        "type": "人体功效评价",
+        "topic": "美容修饰（人体功效评价）",
+        "participants": 30
+      },
+      {
+        "id": "ysp-p066-ev-02",
+        "type": "消费者使用测试",
+        "topic": "美容修饰（消费者使用测试）",
+        "participants": 30
+      }
+    ],
+    "ingredientRows": 0
+  },
+  "catalog-067": {
+    "n": 67,
+    "identity": "exact_match",
+    "flags": [],
+    "salesConflict": false,
+    "specConflict": false,
+    "alias": null,
+    "version": "精准勾勒 01黑色",
+    "collected": "2026-11-18",
+    "itemId": "576073283354",
+    "fields": {
+      "filingName": "橘朵精准勾勒眼线液笔 01黑色",
+      "filingNumber": "沪G妆网备字2024001656",
+      "filingDate": "2024-02-21",
+      "manufacturer": "上海麻沼化妆品有限公司",
+      "dosage_form": "液体",
+      "application_site": "眼部",
+      "usage_method": "驻留"
+    },
+    "variants": [
+      {
+        "number": "沪G妆网备字2024001656",
+        "code": "01",
+        "shade": "黑色",
+        "main": true
+      }
+    ],
+    "claims": [
+      {
+        "id": "ysp-p067-ev-01",
+        "type": "人体功效评价",
+        "topic": "宣称量化指标的（人体功效评价）",
+        "participants": 30
+      },
+      {
+        "id": "ysp-p067-ev-02",
+        "type": "消费者使用测试",
+        "topic": "宣称量化指标的（消费者使用测试）",
+        "participants": 30
+      }
+    ],
+    "ingredientRows": 0
+  },
+  "catalog-068": {
+    "n": 68,
+    "identity": "exact_match",
+    "flags": [],
+    "salesConflict": false,
+    "specConflict": false,
+    "alias": null,
+    "version": "深棕",
+    "collected": "2026-11-18",
+    "itemId": "528240082715",
+    "fields": {
+      "filingName": "植村秀全新如胶似漆眼线笔 深棕",
+      "filingNumber": "国妆网备进字（沪）2020002882",
+      "filingDate": "2020-04-26",
+      "responsible_entity": "欧莱雅(中国)有限公司",
+      "dosage_form": "蜡基",
+      "application_site": "眼部",
+      "usage_method": "驻留"
+    },
+    "variants": [
+      {
+        "number": "国妆网备进字（沪）2020002882",
+        "code": null,
+        "shade": "深棕",
+        "main": true
+      }
+    ],
+    "claims": [],
+    "ingredientRows": 0
+  },
+  "catalog-069": {
+    "n": 69,
+    "identity": "exact_match",
+    "flags": [],
+    "salesConflict": false,
+    "specConflict": false,
+    "alias": null,
+    "version": "黑色",
+    "collected": "2026-11-18",
+    "itemId": "12459362636",
+    "fields": {
+      "filingName": "美宝莲极细防水眼线液 黑色",
+      "filingNumber": "鄂G妆网备字2024000498",
+      "filingDate": "2024-05-10",
+      "manufacturer": "上海麻沼化妆品有限公司",
+      "dosage_form": "液体",
+      "application_site": "眼部",
+      "usage_method": "驻留"
+    },
+    "variants": [
+      {
+        "number": "鄂G妆网备字2024000498",
+        "code": null,
+        "shade": "黑色",
+        "main": true
+      }
+    ],
+    "claims": [],
+    "ingredientRows": 0
+  },
+  "catalog-070": {
+    "n": 70,
+    "identity": "exact_match",
+    "flags": [],
+    "salesConflict": false,
+    "specConflict": false,
+    "alias": null,
+    "version": "01黑色",
+    "collected": "2026-11-18",
+    "itemId": "559100750752",
+    "fields": {
+      "filingName": "完美日记纤细持久眼线液笔01黑色",
+      "filingNumber": "粤G妆网备字2023455622",
+      "filingDate": "2023-12-19",
+      "dosage_form": "液体",
+      "application_site": "眼部",
+      "usage_method": "驻留"
+    },
+    "variants": [
+      {
+        "number": "粤G妆网备字2023455622",
+        "code": "01",
+        "shade": "黑色",
+        "main": true
+      }
+    ],
+    "claims": [],
+    "ingredientRows": 0
+  },
+  "catalog-071": {
+    "n": 71,
+    "identity": "exact_match",
+    "flags": [],
+    "salesConflict": false,
+    "specConflict": false,
+    "alias": null,
+    "version": "02松烟琥珀",
+    "collected": "2026-11-18",
+    "itemId": "1066601061178",
+    "fields": {
+      "filingName": "花西子螺黛双头眼线胶笔 02松烟琥珀",
+      "filingNumber": "浙G妆网备字2026003402",
+      "filingDate": "2026-06-03"
+    },
+    "variants": [
+      {
+        "number": "浙G妆网备字2026003402",
+        "code": "02",
+        "shade": "松烟琥珀",
+        "main": true
+      }
+    ],
+    "claims": [],
+    "ingredientRows": 0
+  },
+  "catalog-072": {
+    "n": 72,
+    "identity": "exact_match",
+    "flags": [
+      "采集净含量不同",
+      "注销记录"
+    ],
+    "salesConflict": false,
+    "specConflict": true,
+    "alias": null,
+    "version": "双翼精华款01 黑色",
+    "collected": "2026-11-18",
+    "itemId": "653519512729",
+    "fields": {},
+    "variants": [],
+    "claims": [],
+    "ingredientRows": 0
+  },
+  "catalog-073": {
+    "n": 73,
+    "identity": "exact_match",
+    "flags": [],
+    "salesConflict": false,
+    "specConflict": false,
+    "alias": null,
+    "version": "经典黑",
+    "collected": "2026-11-18",
+    "itemId": "586808094999",
+    "fields": {
+      "filingName": "美宝莲摩天翘防水睫毛膏 经典黑",
+      "filingNumber": "鄂G妆网备字2023001471",
+      "filingDate": "2023-12-12",
+      "manufacturer": "宜昌天美国际化妆品有限公司",
+      "dosage_form": "蜡基",
+      "application_site": "眼部",
+      "usage_method": "驻留"
+    },
+    "variants": [
+      {
+        "number": "鄂G妆网备字2023001471",
+        "code": null,
+        "shade": "经典黑",
+        "main": true
+      }
+    ],
+    "claims": [
+      {
+        "id": "ysp-p073-ev-01",
+        "type": "人体功效评价",
+        "topic": "宣称量化指标的（时间、统计数据等）",
+        "participants": null
+      }
+    ],
+    "ingredientRows": 0
+  },
+  "catalog-074": {
+    "n": 74,
+    "identity": "exact_match",
+    "flags": [],
+    "salesConflict": false,
+    "specConflict": false,
+    "alias": null,
+    "version": "黑色",
+    "collected": "2026-11-18",
+    "itemId": "1065723683654",
+    "fields": {
+      "filingName": "NARS 耀目立体定型睫毛膏 黑色",
+      "filingNumber": "国妆网备进字（沪）2026002161",
+      "filingDate": "2026-05-09",
+      "responsible_entity": "资生堂(中国)投资有限公司",
+      "dosage_form": "膏霜乳",
+      "application_site": "眼部",
+      "usage_method": "驻留"
+    },
+    "variants": [
+      {
+        "number": "国妆网备进字（沪）2026002161",
+        "code": null,
+        "shade": "黑色",
+        "main": true
+      }
+    ],
+    "claims": [
+      {
+        "id": "ysp-p074-ev-01",
+        "type": "人体功效评价",
+        "topic": "宣称量化指标的（时间、统计数据等）",
+        "participants": 33
+      }
+    ],
+    "ingredientRows": 0
+  },
+  "catalog-075": {
+    "n": 75,
+    "identity": "exact_match",
+    "flags": [
+      "多备案范围待复核"
+    ],
+    "salesConflict": false,
+    "specConflict": false,
+    "alias": null,
+    "version": "黑色 12g",
+    "collected": "2026-11-18",
+    "itemId": "521183804200",
+    "fields": {},
+    "variants": [],
+    "claims": [],
+    "ingredientRows": 0
+  },
+  "catalog-076": {
+    "n": 76,
+    "identity": "confirmed_alias",
+    "flags": [],
+    "salesConflict": false,
+    "specConflict": false,
+    "alias": "纤长持久睫毛膏",
+    "version": "黑色 4.5g",
+    "collected": "2026-11-18",
+    "itemId": "556452767895",
+    "fields": {
+      "filingName": "完美日记纤长持久睫毛膏黑色",
+      "filingNumber": "粤G妆网备字2022084312",
+      "filingDate": "2022-05-11",
+      "registrant": "逸仙生物科技(广州)有限公司",
+      "dosage_form": "膏霜乳",
+      "application_site": "眼部",
+      "usage_method": "驻留"
+    },
+    "variants": [
+      {
+        "number": "粤G妆网备字2022084312",
+        "code": null,
+        "shade": "黑色",
+        "main": true
+      }
+    ],
+    "claims": [],
+    "ingredientRows": 0
+  },
+  "catalog-077": {
+    "n": 77,
+    "identity": "exact_match",
+    "flags": [],
+    "salesConflict": false,
+    "specConflict": false,
+    "alias": null,
+    "version": "01松烟黛墨 3ml",
+    "collected": "2026-11-18",
+    "itemId": "586506965942",
+    "fields": {
+      "filingName": "花西子松烟蝶羽睫毛膏(纤细版)01松烟黛墨",
+      "filingNumber": "浙G妆网备字2019022307",
+      "filingDate": "2019-11-04",
+      "manufacturer": "上海创元化妆品有限公司",
+      "dosage_form": "膏霜乳",
+      "application_site": "眼部",
+      "usage_method": "驻留"
+    },
+    "variants": [
+      {
+        "number": "浙G妆网备字2019022307",
+        "code": null,
+        "shade": "01松烟黛墨",
+        "main": true
+      }
+    ],
+    "claims": [],
+    "ingredientRows": 0
+  },
+  "catalog-078": {
+    "n": 78,
+    "identity": "exact_match",
+    "flags": [],
+    "salesConflict": false,
+    "specConflict": false,
+    "alias": null,
+    "version": "爱欲 SEX APPEAL 4.8g",
+    "collected": "2026-11-18",
+    "itemId": "571366455508",
+    "fields": {
+      "filingName": "NARS 流光美肌腮红 爱欲",
+      "filingNumber": "国妆网备进字（沪）2024001124",
+      "filingDate": "2024-02-07",
+      "responsible_entity": "资生堂(中国)投资有限公司",
+      "dosage_form": "块状",
+      "application_site": "面部",
+      "usage_method": "驻留"
+    },
+    "variants": [
+      {
+        "number": "国妆网备进字（沪）2024001124",
+        "code": null,
+        "shade": "爱欲愉悦红粉色",
+        "main": true
+      }
+    ],
+    "claims": [],
+    "ingredientRows": 0
+  },
+  "catalog-079": {
+    "n": 79,
+    "identity": "exact_match",
+    "flags": [
+      "多备案范围待复核",
+      "标题快照有差异，不能确定具体选项"
+    ],
+    "salesConflict": false,
+    "specConflict": false,
+    "alias": null,
+    "version": "05 NUDE POP 3.5g",
+    "collected": "2026-11-18",
+    "itemId": "41716975750",
+    "fields": {},
+    "variants": [],
+    "claims": [],
+    "ingredientRows": 0
+  },
+  "catalog-080": {
+    "n": 80,
+    "identity": "exact_match",
+    "flags": [
+      "单色腮红为粉状。代表备案仅对应裸米色，封面为裸粉色。不同色号包装有 5g、5.5g、5.3g，未指定色号不确定净含量"
+    ],
+    "salesConflict": false,
+    "specConflict": false,
+    "alias": null,
+    "version": "NUDE PEACH 裸米色",
+    "collected": "2026-11-18",
+    "shadeDependentSpec": true,
+    "itemId": "584816954855",
+    "fields": {
+      "filingName": "三熹玉经典单色腮红氛围系列 裸米色",
+      "filingNumber": "鄂G妆网备字2024002101",
+      "filingDate": "2024-12-20",
+      "responsible_entity": "科丝美诗(中国)化妆品有限公司",
+      "dosage_form": "块状",
+      "application_site": "面部",
+      "usage_method": "驻留"
+    },
+    "variants": [
+      {
+        "number": "鄂G妆网备字2024002101",
+        "code": null,
+        "shade": "裸米色",
+        "main": true
+      }
+    ],
+    "claims": [],
+    "ingredientRows": 0
+  },
+  "catalog-081": {
+    "n": 81,
+    "identity": "exact_match",
+    "flags": [
+      "好脸色多用膏为泥状。封面为 Beige Crush，截图选项为 02 PINK PETAL",
+      "备案未匹配"
+    ],
+    "salesConflict": false,
+    "specConflict": false,
+    "alias": null,
+    "version": "02 PINK PETAL 暧昧期",
+    "collected": "2026-11-18",
+    "itemId": "628339199806",
+    "fields": {},
+    "variants": [],
+    "claims": [],
+    "ingredientRows": 0
+  },
+  "catalog-082": {
+    "n": 82,
+    "identity": "exact_match",
+    "flags": [],
+    "salesConflict": false,
+    "specConflict": false,
+    "alias": null,
+    "version": "SIDE PIECE 淡雅裸粉色",
+    "collected": "2026-11-18",
+    "itemId": "624072283673",
+    "fields": {
+      "filingName": "三熹玉 水光液体腮红 淡雅裸粉色",
+      "filingNumber": "国妆网备进字（沪）2023005552",
+      "filingDate": "2023-09-04",
+      "responsible_entity": "欧莱雅(中国)有限公司",
+      "dosage_form": "液体",
+      "application_site": "面部",
+      "usage_method": "驻留"
+    },
+    "variants": [
+      {
+        "number": "国妆网备进字（沪）2023005552",
+        "code": null,
+        "shade": "淡雅裸粉色",
+        "main": true
+      }
+    ],
+    "claims": [],
+    "ingredientRows": 0
+  },
+  "catalog-083": {
+    "n": 83,
+    "identity": "exact_match",
+    "flags": [
+      "采集净含量不同"
+    ],
+    "salesConflict": false,
+    "specConflict": true,
+    "alias": null,
+    "version": "06 杏子色",
+    "collected": "2026-11-19",
+    "itemId": "575199792141",
+    "fields": {},
+    "variants": [],
+    "claims": [],
+    "ingredientRows": 0
+  },
+  "catalog-084": {
+    "n": 84,
+    "identity": "exact_match",
+    "flags": [
+      "备案未匹配",
+      "不同价格快照"
+    ],
+    "salesConflict": false,
+    "specConflict": false,
+    "alias": null,
+    "version": "05 美人绯 气血玫瑰",
+    "collected": "2026-11-19",
+    "itemId": "915346299796",
+    "fields": {},
+    "variants": [],
+    "claims": [],
+    "ingredientRows": 0
+  },
+  "catalog-085": {
+    "n": 85,
+    "identity": "exact_match",
+    "flags": [
+      "采集图重复，未采用"
+    ],
+    "salesConflict": false,
+    "specConflict": false,
+    "alias": null,
+    "version": "09 桃晕蔷薇",
+    "collected": "2026-11-19",
+    "itemId": "596316775451",
+    "fields": {
+      "filingName": "花西子洛花飞霞胭脂腮红09桃晕蔷薇",
+      "filingNumber": "浙G妆网备字2021511999",
+      "filingDate": "2021-11-18",
+      "dosage_form": "块状",
+      "application_site": "面部",
+      "usage_method": "驻留"
+    },
+    "variants": [
+      {
+        "number": "浙G妆网备字2021511999",
+        "code": "09",
+        "shade": "桃晕蔷薇",
+        "main": true
+      }
+    ],
+    "claims": [],
+    "ingredientRows": 0
+  },
+  "catalog-086": {
+    "n": 86,
+    "identity": "exact_match",
+    "flags": [
+      "标题快照有差异，不能确定具体选项",
+      "同页选项或名称待区分"
+    ],
+    "salesConflict": false,
+    "specConflict": false,
+    "alias": null,
+    "version": "01 藤霜",
+    "collected": "2026-11-19",
+    "itemId": "1009514052349",
+    "fields": {
+      "filingName": "彩棠争青流玉三色胭脂盘(01藤霜)",
+      "filingNumber": "浙G妆网备字2023002214",
+      "filingDate": "2023-03-03",
+      "dosage_form": "粉剂",
+      "application_site": "面部,眼部",
+      "usage_method": "驻留"
+    },
+    "variants": [
+      {
+        "number": "浙G妆网备字2023002214",
+        "code": "01",
+        "shade": "藤霜",
+        "main": true
+      },
+      {
+        "number": "浙G妆网备字2023002215",
+        "code": "02",
+        "shade": "桃羞",
+        "main": false
+      },
+      {
+        "number": "浙G妆网备字2023002216",
+        "code": "03",
+        "shade": "杏俏",
+        "main": false
+      },
+      {
+        "number": "浙G妆网备字2023002220",
+        "code": "04",
+        "shade": "桂野",
+        "main": false
+      },
+      {
+        "number": "浙G妆网备字2023002222",
+        "code": "05",
+        "shade": "日炽",
+        "main": false
+      }
+    ],
+    "claims": [],
+    "ingredientRows": 0
+  },
+  "catalog-087": {
+    "n": 87,
+    "identity": "exact_match",
+    "flags": [],
+    "salesConflict": false,
+    "specConflict": false,
+    "alias": null,
+    "version": "01 毛绒雪兔",
+    "collected": "2026-11-19",
+    "itemId": "1005900937471",
+    "fields": {
+      "filingName": "花知晓邦尼花园系列冻干腮红01毛绒雪兔",
+      "filingNumber": "沪G妆网备字2025021978",
+      "filingDate": "2025-12-31",
+      "dosage_form": "块状,冻干",
+      "application_site": "面部",
+      "usage_method": "驻留"
+    },
+    "variants": [
+      {
+        "number": "沪G妆网备字2025021978",
+        "code": "01",
+        "shade": "毛绒雪兔",
+        "main": true
+      }
+    ],
+    "claims": [],
+    "ingredientRows": 0
+  },
+  "catalog-088": {
+    "n": 88,
+    "identity": "exact_match",
+    "flags": [
+      "标题快照有差异，不能确定具体选项"
+    ],
+    "salesConflict": false,
+    "specConflict": false,
+    "alias": null,
+    "version": "#602 大辣椒 CHILI",
+    "collected": "2026-11-19",
+    "itemId": "761678190859",
+    "fields": {
+      "filingName": "魅可新经典哑光唇膏602",
+      "filingNumber": "国妆网备进字（沪）2023007455",
+      "filingDate": "2023-12-01",
+      "responsible_entity": "雅诗兰黛(上海)商贸有限公司",
+      "dosage_form": "蜡基",
+      "application_site": "口唇",
+      "usage_method": "驻留"
+    },
+    "variants": [
+      {
+        "number": "国妆网备进字（沪）2023007455",
+        "code": "602",
+        "shade": "大辣椒 CHILI",
+        "main": true
+      }
+    ],
+    "claims": [
+      {
+        "id": "ysp-p088-ev-01",
+        "type": "人体功效评价",
+        "topic": "保湿",
+        "participants": 43
+      }
+    ],
+    "ingredientRows": 0
+  },
+  "catalog-089": {
+    "n": 89,
+    "identity": "exact_match",
+    "flags": [],
+    "salesConflict": false,
+    "specConflict": false,
+    "alias": null,
+    "version": "316 DEVOTED TO CHILI 雾辣辣",
+    "collected": "2026-11-19",
+    "itemId": "595237863327",
+    "fields": {
+      "filingName": "魅可新丝缎柔雾唇膏316",
+      "filingNumber": "国妆网备进字（沪）2025005933",
+      "filingDate": "2025-10-24",
+      "responsible_entity": "雅诗兰黛(上海)商贸有限公司",
+      "dosage_form": "蜡基",
+      "application_site": "口唇",
+      "usage_method": "驻留"
+    },
+    "variants": [
+      {
+        "number": "国妆网备进字（沪）2025005933",
+        "code": "316",
+        "shade": "DEVOTED TO CHILI 雾辣辣",
+        "main": true
+      }
+    ],
+    "claims": [
+      {
+        "id": "ysp-p089-ev-01",
+        "type": "消费者使用测试",
+        "topic": "保湿",
+        "participants": 101
+      }
+    ],
+    "ingredientRows": 0
+  },
+  "catalog-090": {
+    "n": 90,
+    "identity": "exact_match",
+    "flags": [
+      "标题快照有差异，不能确定具体选项"
+    ],
+    "salesConflict": false,
+    "specConflict": false,
+    "alias": null,
+    "version": "973 PINK ROSES 冷玫瑰",
+    "collected": "2026-11-19",
+    "itemId": "620260695087",
+    "fields": {
+      "filingName": "魅可新丝缎柔雾液体唇膏973",
+      "filingNumber": "国妆网备进字（沪）2025005924",
+      "filingDate": "2025-11-11",
+      "responsible_entity": "雅诗兰黛(上海)商贸有限公司",
+      "dosage_form": "膏霜乳",
+      "application_site": "面部,口唇",
+      "usage_method": "驻留"
+    },
+    "variants": [
+      {
+        "number": "国妆网备进字（沪）2025005924",
+        "code": "973",
+        "shade": "PINK ROSES 冷玫瑰",
+        "main": true
+      }
+    ],
+    "claims": [
+      {
+        "id": "ysp-p090-ev-01",
+        "type": "研究数据",
+        "topic": "保湿",
+        "participants": null
+      }
+    ],
+    "ingredientRows": 0
+  },
+  "catalog-091": {
+    "n": 91,
+    "identity": "exact_match",
+    "flags": [
+      "店名写法不同，未重新确认",
+      "样品色号不同"
+    ],
+    "salesConflict": false,
+    "specConflict": false,
+    "alias": null,
+    "version": "720 缎光檀绯裸(ROUGE DIOR SATIN 720)",
+    "collected": "2026-11-19",
+    "itemId": "618488552961",
+    "fields": {
+      "filingName": "克丽丝汀迪奥迪奥烈艳蓝金唇膏 缎光 720",
+      "filingNumber": "国妆网备进字（沪）2023006723",
+      "filingDate": "2023-09-22",
+      "responsible_entity": "路威酩轩香水化妆品(上海)有限公司",
+      "dosage_form": "蜡基",
+      "application_site": "口唇",
+      "usage_method": "驻留"
+    },
+    "variants": [
+      {
+        "number": "国妆网备进字（沪）2023006723",
+        "code": "720",
+        "shade": "缎光檀绯裸",
+        "main": true
+      }
+    ],
+    "claims": [],
+    "ingredientRows": 0
+  },
+  "catalog-092": {
+    "n": 92,
+    "identity": "exact_match",
+    "flags": [
+      "备案未匹配"
+    ],
+    "salesConflict": false,
+    "specConflict": false,
+    "alias": null,
+    "version": "06 黑色甜心(黑蜜变色唇膏)",
+    "collected": "2026-11-19",
+    "itemId": "736041352266",
+    "fields": {},
+    "variants": [],
+    "claims": [],
+    "ingredientRows": 0
+  },
+  "catalog-093": {
+    "n": 93,
+    "identity": "exact_match",
+    "flags": [
+      "截图 4g 与表格 4.6g 不一致",
+      "出口资料"
+    ],
+    "salesConflict": false,
+    "specConflict": true,
+    "alias": null,
+    "version": "#LAYDOWN 乌龙奶茶(乌龙奶茶色LAYDOWN)",
+    "collected": "2026-11-19",
+    "itemId": "647673427036",
+    "fields": {},
+    "variants": [],
+    "claims": [],
+    "ingredientRows": 0
+  },
+  "catalog-094": {
+    "n": 94,
+    "identity": "exact_match",
+    "flags": [
+      "不同价格快照"
+    ],
+    "salesConflict": false,
+    "specConflict": false,
+    "alias": null,
+    "version": "#30 MELTING SMORE 浮光裸(3CE glazy lip glow #30 MELTING SMORE)",
+    "collected": "2026-11-19",
+    "itemId": "874514033140",
+    "fields": {
+      "filingName": "三熹玉釉光唇膏 30融巧乌龙色",
+      "filingNumber": "国妆网备进字（沪）2024007350",
+      "filingDate": "2024-11-25",
+      "responsible_entity": "欧莱雅(中国)有限公司",
+      "dosage_form": "蜡基",
+      "application_site": "面部,口唇",
+      "usage_method": "驻留"
+    },
+    "variants": [
+      {
+        "number": "国妆网备进字（沪）2024007350",
+        "code": "30",
+        "shade": "浮光裸(融巧乌龙色)",
+        "main": true
+      }
+    ],
+    "claims": [
+      {
+        "id": "ysp-p094-ev-01",
+        "type": "消费者使用测试",
+        "topic": "保湿",
+        "participants": 62
+      },
+      {
+        "id": "ysp-p094-ev-02",
+        "type": "消费者使用测试",
+        "topic": "宣称量化指标的（时间、统计数据等）",
+        "participants": 62
+      }
+    ],
+    "ingredientRows": 0
+  },
+  "catalog-095": {
+    "n": 95,
+    "identity": "exact_match",
+    "flags": [
+      "店名写法不同，未重新确认",
+      "707 样品不适用 703"
+    ],
+    "salesConflict": false,
+    "specConflict": false,
+    "alias": null,
+    "version": "703 柔情肉桂(滋润质地)",
+    "collected": "2026-11-19",
+    "itemId": "735116220520",
+    "fields": {
+      "filingName": "完美日记第三代仿生膜精华口红(滋润质地)703",
+      "filingNumber": "粤G妆网备字2025272944",
+      "filingDate": "2025-08-05",
+      "dosage_form": "蜡基",
+      "application_site": "口唇",
+      "usage_method": "驻留"
+    },
+    "variants": [
+      {
+        "number": "粤G妆网备字2025272944",
+        "code": "703",
+        "shade": "柔情肉桂(滋润质地)",
+        "main": true
+      }
+    ],
+    "claims": [],
+    "ingredientRows": 0
+  },
+  "catalog-096": {
+    "n": 96,
+    "identity": "exact_match",
+    "flags": [
+      "同页选项或名称待区分",
+      "采集图重复，未采用"
+    ],
+    "salesConflict": false,
+    "specConflict": false,
+    "alias": null,
+    "version": "L501 冰藕玉(花西子玉养精华口红L501冰藕玉)",
+    "collected": "2026-11-19",
+    "itemId": "588946546497",
+    "fields": {
+      "filingName": "花西子玉养精华口红L501冰藕玉",
+      "filingNumber": "浙G妆网备字2024012840",
+      "filingDate": "2024-07-24",
+      "manufacturer": "上海臻臣化妆品有限公司、苏州蓓希颜科技有限公司",
+      "dosage_form": "蜡基",
+      "application_site": "口唇",
+      "usage_method": "驻留"
+    },
+    "variants": [
+      {
+        "number": "浙G妆网备字2024012840",
+        "code": "L501",
+        "shade": "冰藕玉",
+        "main": true
+      }
+    ],
+    "claims": [
+      {
+        "id": "ysp-p096-ev-01",
+        "type": "人体功效评价",
+        "topic": "保湿",
+        "participants": 34
+      },
+      {
+        "id": "ysp-p096-ev-02",
+        "type": "人体功效评价",
+        "topic": "修护",
+        "participants": 31
+      },
+      {
+        "id": "ysp-p096-ev-04",
+        "type": "消费者使用测试",
+        "topic": "宣称温和（无刺激）",
+        "participants": 31
+      },
+      {
+        "id": "ysp-p096-ev-05",
+        "type": "混合摘要",
+        "topic": "宣称量化指标的（时间、统计数据等）",
+        "participants": 34
+      },
+      {
+        "id": "ysp-p096-ev-06",
+        "type": "混合摘要",
+        "topic": "抗皱",
+        "participants": 31
+      },
+      {
+        "id": "ysp-p096-ev-07",
+        "type": "人体功效评价",
+        "topic": "滋养",
+        "participants": 31
+      },
+      {
+        "id": "ysp-p096-ev-09",
+        "type": "消费者使用测试",
+        "topic": "舒缓",
+        "participants": 31
+      }
+    ],
+    "ingredientRows": 0
+  },
+  "catalog-097": {
+    "n": 97,
+    "identity": "exact_match",
+    "flags": [],
+    "salesConflict": false,
+    "specConflict": false,
+    "alias": null,
+    "version": "#277 阿拉贡红茶(ARAGON 277)",
+    "collected": "2026-11-19",
+    "itemId": "722111870373",
+    "fields": {
+      "filingName": "NARS 水光绚色细管唇膏 阿拉贡红茶 277",
+      "filingNumber": "国妆网备进字（沪）2026000149",
+      "filingDate": "2026-05-08",
+      "responsible_entity": "资生堂(中国)投资有限公司",
+      "dosage_form": "蜡基",
+      "application_site": "口唇",
+      "usage_method": "驻留"
+    },
+    "variants": [
+      {
+        "number": "国妆网备进字（沪）2026000149",
+        "code": "277",
+        "shade": "阿拉贡红茶 ARAGON",
+        "main": true
+      }
+    ],
+    "claims": [
+      {
+        "id": "ysp-p097-ev-01",
+        "type": "人体功效评价",
+        "topic": "保湿",
+        "participants": 34
+      },
+      {
+        "id": "ysp-p097-ev-02",
+        "type": "人体功效评价",
+        "topic": "宣称量化指标的（时间、统计数据等）",
+        "participants": 34
+      }
+    ],
+    "ingredientRows": 0
+  },
+  "catalog-098": {
+    "n": 98,
+    "identity": "exact_match",
+    "flags": [],
+    "salesConflict": false,
+    "specConflict": false,
+    "alias": null,
+    "version": "S01 无花果生巧",
+    "collected": "2026-11-19",
+    "itemId": "737295425116",
+    "fields": {
+      "filingName": "橘朵缎光唇粉霜 S01",
+      "filingNumber": "沪G妆网备字2026010078",
+      "filingDate": "2026-07-18",
+      "manufacturer": "上海欧润化妆品有限公司",
+      "dosage_form": "膏霜乳",
+      "application_site": "口唇",
+      "usage_method": "驻留"
+    },
+    "variants": [
+      {
+        "number": "沪G妆网备字2026010078",
+        "code": "S01",
+        "shade": "无花果生巧",
+        "main": true
+      }
+    ],
+    "claims": [],
+    "ingredientRows": 0
+  },
+  "catalog-099": {
+    "n": 99,
+    "identity": "exact_match",
+    "flags": [],
+    "salesConflict": false,
+    "specConflict": false,
+    "alias": null,
+    "version": "P02 豆沙泥",
+    "collected": "2026-11-19",
+    "itemId": "644045096581",
+    "fields": {
+      "filingName": "橘朵新款唇泥 P02",
+      "filingNumber": "沪G妆网备字2024015978",
+      "filingDate": "2024-07-15",
+      "manufacturer": "宁波爱诗化妆品有限公司",
+      "dosage_form": "泥",
+      "application_site": "口唇",
+      "usage_method": "驻留"
+    },
+    "variants": [
+      {
+        "number": "沪G妆网备字2024015978",
+        "code": "P02",
+        "shade": "豆沙泥",
+        "main": true
+      }
+    ],
+    "claims": [],
+    "ingredientRows": 0
+  },
+  "catalog-100": {
+    "n": 100,
+    "identity": "exact_match",
+    "flags": [
+      "标题快照有差异，不能确定具体选项"
+    ],
+    "salesConflict": false,
+    "specConflict": false,
+    "alias": null,
+    "version": "【G03欢愉桃】清甜芭乐色",
+    "collected": "2026-11-19",
+    "itemId": "1056609217116",
+    "fields": {
+      "filingName": "卡姿兰晶透固体唇膏笔G03",
+      "filingNumber": "粤G妆网备字2025415220",
+      "filingDate": "2025-12-26",
+      "manufacturer": "广州卡迪莲化妆品科技有限公司(曾用名:广州卡迪莲化妆品有限公司)",
+      "dosage_form": "蜡基",
+      "application_site": "口唇",
+      "usage_method": "驻留"
+    },
+    "variants": [
+      {
+        "number": "粤G妆网备字2025415220",
+        "code": null,
+        "shade": "【G03欢愉桃】清甜芭乐色",
+        "main": true
+      }
+    ],
+    "claims": [
+      {
+        "id": "ysp-p100-ev-01",
+        "type": "人体功效评价",
+        "topic": "保湿",
+        "participants": 33
+      },
+      {
+        "id": "ysp-p100-ev-02",
+        "type": "消费者使用测试",
+        "topic": "宣称温和",
+        "participants": 33
+      },
+      {
+        "id": "ysp-p100-ev-03",
+        "type": "消费者使用测试",
+        "topic": "宣称量化指标",
+        "participants": 33
+      },
+      {
+        "id": "ysp-p100-ev-04",
+        "type": "消费者使用测试",
+        "topic": "抗皱",
+        "participants": 33
+      },
+      {
+        "id": "ysp-p100-ev-05",
+        "type": "消费者使用测试",
+        "topic": "美容修饰",
+        "participants": 33
+      },
+      {
+        "id": "ysp-p100-ev-06",
+        "type": "消费者使用测试",
+        "topic": "舒缓",
+        "participants": 33
+      }
+    ],
+    "ingredientRows": 0
+  },
+  "catalog-101": {
+    "n": 101,
+    "identity": "exact_match",
+    "flags": [],
+    "salesConflict": false,
+    "specConflict": false,
+    "alias": null,
+    "version": "B02 玛丽珍",
+    "collected": "2026-11-19",
+    "itemId": "730936761531",
+    "fields": {
+      "filingName": "花知晓天鹅芭蕾系列成膜镜面固体唇釉B02玛丽珍",
+      "filingNumber": "沪G妆网备字2023016682",
+      "filingDate": "2023-08-16",
+      "manufacturer": "上海臻臣化妆品有限公司",
+      "dosage_form": "蜡基",
+      "application_site": "口唇",
+      "usage_method": "驻留"
+    },
+    "variants": [
+      {
+        "number": "沪G妆网备字2023016682",
+        "code": null,
+        "shade": "B02 玛丽珍",
+        "main": true
+      }
+    ],
+    "claims": [],
+    "ingredientRows": 0
+  },
+  "catalog-102": {
+    "n": 102,
+    "identity": "exact_match",
+    "flags": [
+      "不同价格快照"
+    ],
+    "salesConflict": false,
+    "specConflict": false,
+    "alias": null,
+    "version": "543 POSH PIT 奶茶烤栗",
+    "collected": "2026-11-19",
+    "itemId": "653190375393",
+    "fields": {
+      "filingName": "魅可水漾晶亮唇膏543",
+      "filingNumber": "国妆网备进字（沪）2025000433",
+      "filingDate": "2025-02-14",
+      "responsible_entity": "雅诗兰黛(上海)商贸有限公司",
+      "dosage_form": "蜡基",
+      "application_site": "口唇",
+      "usage_method": "驻留"
+    },
+    "variants": [
+      {
+        "number": "国妆网备进字（沪）2025000433",
+        "code": null,
+        "shade": "543 POSH PIT 奶茶烤栗",
+        "main": true
+      }
+    ],
+    "claims": [
+      {
+        "id": "ysp-p102-ev-01",
+        "type": "文献资料",
+        "topic": "保湿",
+        "participants": null
+      }
+    ],
+    "ingredientRows": 0
+  },
+  "catalog-103": {
+    "n": 103,
+    "identity": "exact_match",
+    "flags": [],
+    "salesConflict": false,
+    "specConflict": false,
+    "alias": null,
+    "version": "#SALTY CINNAMON「海盐肉桂色」",
+    "collected": "2026-11-19",
+    "itemId": "1027688916785",
+    "fields": {
+      "filingName": "三熹玉柔焦哑光口红 海盐肉桂色",
+      "filingNumber": "国妆网备进字（沪）2023002109",
+      "filingDate": "2023-04-02",
+      "responsible_entity": "欧莱雅(中国)有限公司",
+      "application_site": "口唇",
+      "usage_method": "驻留"
+    },
+    "variants": [
+      {
+        "number": "国妆网备进字（沪）2023002109",
+        "code": null,
+        "shade": "#SALTY CINNAMON「海盐肉桂色」",
+        "main": true
+      }
+    ],
+    "claims": [
+      {
+        "id": "ysp-p103-ev-01",
+        "type": "研究数据",
+        "topic": "保湿",
+        "participants": null
+      }
+    ],
+    "ingredientRows": 0
+  },
+  "catalog-104": {
+    "n": 104,
+    "identity": "exact_match",
+    "flags": [
+      "同页选项或名称待区分",
+      "不同价格快照"
+    ],
+    "salesConflict": false,
+    "specConflict": false,
+    "alias": null,
+    "version": "#A02 高光修容盘",
+    "collected": "2026-11-19",
+    "itemId": "609588171364",
+    "fields": {
+      "filingName": "彩棠浮光掠影高光修容盘A02月晖清",
+      "filingNumber": "浙G妆网备字2025003779",
+      "filingDate": "2025-03-10",
+      "manufacturer": "浙江比优媞化妆品有限公司",
+      "dosage_form": "块状",
+      "application_site": "面部,眼部",
+      "usage_method": "驻留"
+    },
+    "variants": [
+      {
+        "number": "浙G妆网备字2025003779",
+        "code": null,
+        "shade": "#A02 高光修容盘",
+        "main": true
+      }
+    ],
+    "claims": [],
+    "ingredientRows": 0
+  },
+  "catalog-105": {
+    "n": 105,
+    "identity": "exact_match",
+    "flags": [],
+    "salesConflict": false,
+    "specConflict": false,
+    "alias": null,
+    "version": "#02树影盘",
+    "collected": "2026-11-19",
+    "itemId": "675551302593",
+    "fields": {
+      "filingName": "橘朵高光修容综合盘02",
+      "filingNumber": "沪G妆网备字2023004689",
+      "filingDate": "2023-04-19",
+      "manufacturer": "丽鑫生技化妆品(上海)有限公司",
+      "dosage_form": "膏霜乳,块状",
+      "application_site": "面部",
+      "usage_method": "驻留"
+    },
+    "variants": [
+      {
+        "number": "沪G妆网备字2023004689",
+        "code": null,
+        "shade": "#02树影盘",
+        "main": true
+      }
+    ],
+    "claims": [],
+    "ingredientRows": 0
+  },
+  "catalog-106": {
+    "n": 106,
+    "identity": "exact_match",
+    "flags": [],
+    "salesConflict": false,
+    "specConflict": false,
+    "alias": null,
+    "version": "01 扶光蝶影",
+    "collected": "2026-11-19",
+    "itemId": "935413896357",
+    "fields": {
+      "filingName": "花西子蝶翼清影修容盘01扶光蝶影",
+      "filingNumber": "浙G妆网备字2025004760",
+      "filingDate": "2025-03-27",
+      "manufacturer": "上海臻信生物科技有限公司",
+      "dosage_form": "块状",
+      "application_site": "面部,眼部",
+      "usage_method": "驻留"
+    },
+    "variants": [
+      {
+        "number": "浙G妆网备字2025004760",
+        "code": null,
+        "shade": "01 扶光蝶影",
+        "main": true
+      }
+    ],
+    "claims": [
+      {
+        "id": "ysp-p106-ev-02",
+        "type": "消费者使用测试",
+        "topic": "宣称量化指标",
+        "participants": 30
+      },
+      {
+        "id": "ysp-p106-ev-03",
+        "type": "消费者使用测试",
+        "topic": "控油",
+        "participants": 30
+      },
+      {
+        "id": "ysp-p106-ev-04",
+        "type": "消费者使用测试",
+        "topic": "美容修饰",
+        "participants": 31
+      }
+    ],
+    "ingredientRows": 0
+  },
+  "catalog-107": {
+    "n": 107,
+    "identity": "exact_match",
+    "flags": [],
+    "salesConflict": false,
+    "specConflict": false,
+    "alias": null,
+    "version": "高光修容盘",
+    "collected": "2026-11-19",
+    "itemId": "1096467048332",
+    "fields": {
+      "filingName": "花知晓巧克力系列高光修容盘",
+      "filingNumber": "沪G妆网备字2022021383",
+      "filingDate": "2022-11-29",
+      "manufacturer": "上海臻信生物科技有限公司",
+      "dosage_form": "块状",
+      "application_site": "面部",
+      "usage_method": "驻留"
+    },
+    "variants": [
+      {
+        "number": "沪G妆网备字2022021383",
+        "code": null,
+        "shade": "高光修容盘",
+        "main": true
+      }
+    ],
+    "claims": [],
+    "ingredientRows": 0
+  },
+  "catalog-108": {
+    "n": 108,
+    "identity": "exact_match",
+    "flags": [],
+    "salesConflict": false,
+    "specConflict": false,
+    "alias": null,
+    "version": "小金盒",
+    "collected": "2026-11-19",
+    "itemId": "1063617091783",
+    "fields": {
+      "filingName": "魅可定制无瑕高光修容盘",
+      "filingNumber": "沪G妆网备字2026004803",
+      "filingDate": "2026-04-14",
+      "manufacturer": "上海臻信生物科技有限公司",
+      "dosage_form": "块状",
+      "application_site": "面部,眼部",
+      "usage_method": "驻留"
+    },
+    "variants": [
+      {
+        "number": "沪G妆网备字2026004803",
+        "code": null,
+        "shade": "小金盒",
+        "main": true
+      }
+    ],
+    "claims": [],
+    "ingredientRows": 0
+  },
+  "catalog-109": {
+    "n": 109,
+    "identity": "exact_match",
+    "flags": [
+      "同页选项或名称待区分"
+    ],
+    "salesConflict": false,
+    "specConflict": false,
+    "alias": null,
+    "version": "#01经典色号",
+    "collected": "2026-11-19",
+    "itemId": "653225360063",
+    "fields": {
+      "filingName": "彩棠柔影沁纱双质高光盘(膏粉一体)",
+      "filingNumber": "浙G妆网备字2023005169",
+      "filingDate": "2023-04-11",
+      "manufacturer": "科玛化妆品(无锡)有限公司",
+      "dosage_form": "粉剂,蜡基",
+      "application_site": "面部,眼部",
+      "usage_method": "驻留"
+    },
+    "variants": [
+      {
+        "number": "浙G妆网备字2023005169",
+        "code": null,
+        "shade": "#01经典色号",
+        "main": true
+      }
+    ],
+    "claims": [],
+    "ingredientRows": 0
+  },
+  "catalog-110": {
+    "n": 110,
+    "identity": "exact_match",
+    "flags": [
+      "采集净含量不同"
+    ],
+    "salesConflict": false,
+    "specConflict": true,
+    "alias": null,
+    "version": "#02 暖黄皮/自然肤色",
+    "collected": "2026-11-19",
+    "itemId": "1042710642772",
+    "fields": {},
+    "variants": [],
+    "claims": [],
+    "ingredientRows": 0
+  },
+  "catalog-111": {
+    "n": 111,
+    "identity": "exact_match",
+    "flags": [],
+    "salesConflict": false,
+    "specConflict": false,
+    "alias": null,
+    "version": "经典1# 粉饼+修容刷 新包装",
+    "collected": "2026-11-19",
+    "itemId": "538468410513",
+    "fields": {
+      "filingName": "too cool for school美术课立体修容粉饼[经典]",
+      "filingNumber": "国妆网备进字（沪）2026006024",
+      "filingDate": "2026-10-23",
+      "registrant": "图酷缶斯库公司",
+      "responsible_entity": "上海瑞旭绿循技术服务有限公司",
+      "application_site": "面部",
+      "usage_method": "驻留"
+    },
+    "variants": [
+      {
+        "number": "国妆网备进字（沪）2026006024",
+        "code": null,
+        "shade": "经典1# 粉饼+修容刷 新包装",
+        "main": true
+      }
+    ],
+    "claims": [],
+    "ingredientRows": 0
+  }
+}

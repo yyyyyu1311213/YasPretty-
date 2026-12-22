@@ -8,6 +8,7 @@ const { formatKnowledgeContext, isCurrentEntry } = require('../knowledge/beauty-
 
 const { PLAN_STEPS, matchesHardConditions: productMatchesHardConditions, primaryIds,
   totalCents, fitsBudget, validatePlanBusiness, modelCandidateSnapshot } = require('./makeup-plan-rules.cjs')
+const { applicable, candidateContext } = require('../../src/data/product-policy.js')
 const BASE_CATEGORIES = new Set(PLAN_STEPS.base.products)
 const EYE_CATEGORIES = new Set(PLAN_STEPS['eyes-brows'].products)
 
@@ -20,11 +21,11 @@ function scoreCandidate(product, profile, request) {
   const matchedConditions = []
   const tradeoffs = []
 
-  if (profile.skinType !== 'unknown' && product.skins.includes(profile.skinType)) {
+  if (applicable(product,'skins') && profile.skinType !== 'unknown' && product.skins.includes(profile.skinType)) {
     score += 20
     matchedConditions.push(`适合自述肤质：${profile.skinType}`)
   }
-  if (profile.finishPreferences.includes(product.finish)) {
+  if (applicable(product,'finish') && profile.finishPreferences.includes(product.finish)) {
     score += 16
     matchedConditions.push(`符合妆效偏好：${product.finish}`)
   }
@@ -34,10 +35,11 @@ function scoreCandidate(product, profile, request) {
   } else if (request.scene) {
     tradeoffs.push(`资料未标注“${request.scene}”场景，需自行观察持妆表现`)
   }
-  if (request.wearHours && product.wear >= request.wearHours) {
+  const hasWear = applicable(product,'wear') && Number.isFinite(product.wear)
+  if (hasWear && request.wearHours && product.wear >= request.wearHours) {
     score += 7
     matchedConditions.push(`参考持妆 ${product.wear} 小时，达到 ${request.wearHours} 小时目标`)
-  } else if (request.wearHours) {
+  } else if (hasWear && request.wearHours) {
     tradeoffs.push(`参考持妆 ${product.wear} 小时，低于 ${request.wearHours} 小时目标`)
   }
   if (profile.budgetTotal > 0) {
@@ -45,7 +47,7 @@ function scoreCandidate(product, profile, request) {
     score += Math.round(budgetRatio * 5)
     matchedConditions.push(`单件历史参考价 ${product.price} 元，整套另行合计校验`)
   }
-  if (product.shadeRecommendationReady !== false && profile.undertone !== 'unknown' && product.shades.some((shade) => shade.tone === profile.undertone)) {
+  if (product.shadeRecommendationReady === true && profile.undertone !== 'unknown' && product.shades.some((shade) => shade.tone === profile.undertone)) {
     score += 5
     matchedConditions.push(`有${profile.undertone}代表色号`)
   }
@@ -53,6 +55,9 @@ function scoreCandidate(product, profile, request) {
   if (product.rating && product.rating >= 4.5) tradeoffs.push('页面评分为编辑示例维度，不代表真实用户统计')
 
   return {
+    ...candidateContext(product, unique(matchedConditions).slice(0, 8)),
+    excludedConditions: profile.excludedBrands.map(b=>'排除品牌 '+b),
+    unmatchedConditions: hasWear && request.wearHours && product.wear<request.wearHours ? ['参考时长低于目标'] : [],
     score: Math.min(100, Math.max(0, score)),
     matchedConditions: unique(matchedConditions).slice(0, 8),
     tradeoffs: unique(tradeoffs).slice(0, 8),
@@ -134,7 +139,7 @@ function buildSteps(selection) {
       colorDirection: profile.undertone === 'unknown' ? '先在自然光下比较明度和冷暖，不把文字建议当作最终试色。' : `${profile.undertone}方向，先试最接近肤色的一枚代表色号。`,
       primaryProductId: base?.id || null,
       alternativeProductIds: candidates.filter(({ product }) => BASE_CATEGORIES.has(product.category) && product.id !== base?.id).slice(0, 2).map(({ product }) => product.id),
-      reasons: base ? unique(['确定性筛选通过预算、排除品牌和肤质等硬条件', ...baseReasons]).slice(0, 5) : [noProduct],
+      reasons: base ? unique(['已检查预算和排除品牌，肤质方向参考站内编辑记录', ...baseReasons]).slice(0, 5) : [noProduct],
       cautions: base?.cautions?.slice(0, 2) || ['目前没有能对应上的底妆选择，先在自然光下少量试用，确认颜色和妆效后再扩大范围。'],
     },
     {

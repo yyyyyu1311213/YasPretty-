@@ -19,6 +19,16 @@
 
 /**
  * @typedef {object} CandidateEvidence
+ * @property {string} [variantId]
+ * @property {string[]} [unmatchedConditions]
+ * @property {string[]} [unknownConditions]
+ * @property {string[]} [excludedConditions]
+ * @property {string[]} [applicableAttributes]
+ * @property {string[]} [attributeEvidenceIds]
+ * @property {string[]} [knowledgeEvidenceIds]
+ * @property {{amount:number,currency:string,verifiedAt:string|null,sourceId:string,status:string}|null} [priceRecord]
+ * @property {boolean} [eligibility]
+ * @property {string[]} [limitations]
  * @property {string} productId
  * @property {number} score 确定性规则匹配分，0–100，不是产品评分或用户评价。
  * @property {string[]} matchedConditions 无匹配说明时为 []。

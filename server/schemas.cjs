@@ -1,6 +1,5 @@
 const { moneyCents, validStepStructure, PLAN_STEPS } = require('./services/makeup-plan-rules.cjs')
 const { z } = require('zod')
-
 const profileSchema = z.object({
   skin: z.string().trim().max(20).optional(),
   finish: z.string().trim().max(20).optional(),
@@ -272,6 +271,21 @@ const planStepSchema = z.object({
 }).strict()
 
 const candidateEvidenceSchema = z.object({
+  variantId: z.string().max(180).optional(),
+  unmatchedConditions: z.array(z.string().max(160)).max(12).optional(),
+  excludedConditions: z.array(z.string().max(160)).max(12).optional(),
+  applicableAttributes: z.array(z.string().max(60)).max(30).optional(),
+  unknownConditions: z.array(z.string().max(60)).max(30).optional(),
+  attributeEvidenceIds: z.array(z.string().max(180)).max(12).optional(),
+  knowledgeEvidenceIds: z.array(z.string().max(180)).max(12).optional(),
+  priceRecord: z.object({
+    productId:z.string().max(120),variantId:z.string().max(180),sku:z.string().nullable(),amount:z.number().finite().nonnegative(),
+    currency:z.string().length(3),priceType:z.literal('historical_reference'),verifiedAt:z.string().date().nullable(),
+    sourceId:z.string().max(180),evidenceIds:z.array(z.string().max(180)).max(4),status:z.enum(['pending','recorded']),
+    limitations:z.array(z.string().max(160)).max(4),
+  }).strict().nullable().optional(),
+  eligibility: z.boolean().optional(),
+  limitations: z.array(z.string().max(200)).max(8).optional(),
   productId: z.string().trim().min(1).max(120),
   score: z.number().finite().min(0).max(100),
   matchedConditions: z.array(z.string().trim().min(1).max(160)).max(8),

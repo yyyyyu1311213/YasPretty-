@@ -1,3 +1,4 @@
+import { candidateContext, eligible as canUse } from '../../data/product-policy'
 import { buildFaceMakeupReport } from './faceMakeupReport'
 
 // Match tools to application techniques. No skin-tone, budget or efficacy inference.
@@ -10,9 +11,7 @@ export function matchFaceProducts(step, feature, products) {
   if (!feature || (feature.source === 'user' && feature.limited)) return []
   const wanted = step.id === 'eyes' && feature.code === 'elongated'
     ? ['睫毛膏', '眼影', '眼线'] : categories[step.id] || []
-  const eligible = products.filter((p) => p.recommendationReady === true
-    && p.factVerificationStatus === 'verified'
-    && p.publicStatus?.startsWith('public_') && p.informationSources?.length)
+  const eligible = products.filter(p => canUse(p,'visual'))
   const uses = {
     '眉妆': [['眉笔','顺着眉毛生长方向，短笔触补空隙。'],['眉粉','眉头用刷上余粉轻扫，边缘更柔和。'],['染眉膏','轻擦刷头余量，再顺毛梳理眉色。']],
     '眼线': [['','从睫毛根部断续落笔，再把空隙连接起来。']],
@@ -29,7 +28,7 @@ export function matchFaceProducts(step, feature, products) {
       if (!slot) continue
       const product = eligible.find(p => p.category === category && !matches.some(m => m.product.id === p.id)
         && (!slot[0] || [p.name, ...(p.cardTags || [])].some(v => v?.includes(slot[0]))))
-      if (product) matches.push({ product, reason: slot[1] })
+      if (product) matches.push({ product, reason: slot[1], evidence:candidateContext(product,['手法所需品类为'+category]) })
       if (matches.length === 3) return matches
     }
   }

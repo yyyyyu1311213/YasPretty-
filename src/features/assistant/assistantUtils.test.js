@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { products } from '../../data/products'
+import { publicProducts as products } from '../../data/public-catalog'
 import {
   cleanErrorMessage,
   extractProfile,

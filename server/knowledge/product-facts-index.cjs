@@ -1,5 +1,6 @@
 const { productFactRecords, controlledProductLink } = require('./product-facts-adapter.cjs')
-const { factRecordSchema, fieldLabels, assistantProductSourceSchema } = require('./product-facts-schema.cjs')
+const { factRecordSchema, fieldLabels: base, archiveLabels, assistantProductSourceSchema } = require('./product-facts-schema.cjs')
+const fieldLabels = { ...base, ...archiveLabels }
 const { resolveProductVariant, projectProductFacts } = require('./product-evidence.cjs')
 
 function createProductFactsIndex(products, verificationRecords = {}, supplementalRecords = []) {
@@ -11,6 +12,22 @@ function createProductFactsIndex(products, verificationRecords = {}, supplementa
     records.get(record.productId).push(record)
   }
   const index = {
+    variants(productId) {
+      const p = catalog.get(productId)
+      return (p?.archive?.variants || []).map(v=>{
+        const variantId=productId+':'+v.number
+        const sourceId=productId+':archive'
+        const shadeId=variantId+':shade'
+        return { ...v, productId,variantId,filingNumber:v.number,sku:null,model:null,
+          officialProductName:null,versionName:v.main ? p.archive.fields.filingName : v.shade,
+          specification:null,netContent:null,saleUnit:null,packagingContents:null,refill:null,setContents:null,
+          shadeIds:v.code || v.shade ? [shadeId] : [],priceRecords:[],evidenceIds:[sourceId],
+          shadeRecord:v.code || v.shade ? {shadeId,productId,variantId,officialShadeCode:v.code,officialShadeName:v.shade,
+            sku:null,colorFamily:null,undertone:null,depth:null,finish:null,evidenceIds:[sourceId],verificationStatus:'pending',
+            recommendationReady:false,limitations:['采集变体不能证明在售色号或适配。']} : null,
+          status:'pending', sourceId, recommendationReady:false }
+      })
+    },
     resolveProductVariant(productId, selector = {}) {
       const product = catalog.get(productId)
       if (!product) return null

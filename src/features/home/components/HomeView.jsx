@@ -1,5 +1,6 @@
 import { lazy, Suspense, useState } from 'react'
 import { ChevronRight, ScanFace, Search } from 'lucide-react'
+import { eligible } from '../../../data/product-policy'
 import { quickFilters } from '../../../data/products'
 import { getCatalogProducts } from '../../catalog/catalogService'
 import StrokeText from '../../../components/visual/StrokeText'
@@ -15,7 +16,7 @@ const featuredCategories = ['粉底液', '气垫', '遮瑕', '散粉', '眼影',
 export default function HomeView({ EnhancementBoundary, openingReady, hidden = false, onSearch, onQuickFilter, onViewCategory, onApplyGuideFilter, onNavigate, onOpenProduct, collection, onFavorite, onRemoveFavorite }) {
   const [keyword, setKeyword] = useState('')
   const featured = featuredCategories.map((category) => [...products]
-    .filter((product) => product.category === category)
+    .filter((product) => product.category === category && eligible(product,'recommend'))
     .sort((a, b) => (b.rating || 0) - (a.rating || 0))[0])
     .filter(Boolean)
   return (

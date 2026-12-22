@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { Suspense } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
-import { products, quickFilters } from '../../../data/products'
+import { publicProducts as products, quickFilters } from '../../../data/products'
 import HomeView from './HomeView'
 import GuideView from '../../guide-culture/components/GuideView'
 

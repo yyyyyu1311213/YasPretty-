@@ -4,7 +4,7 @@ import { formatAssistantProductMeta } from '../assistantUtils'
 export default function AssistantProduct({ product, profile, onOpenProduct, factOnly = false }) {
   return (
     <button className="xiaoy-product" onClick={() => onOpenProduct(product)}>
-      <img src={product.image} alt={`${product.brand} ${product.name}`} />
+      {product.image && <img src={product.image} alt={`${product.brand} ${product.name}`} />}
       <span className="xiaoy-product-copy">
         <small>{product.brand}</small>
         <b>{product.name}</b>

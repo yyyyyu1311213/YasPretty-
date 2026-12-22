@@ -26,7 +26,7 @@ function productNameVariants(product) {
   const name = String(product.name || '')
   // Permit the Chinese portion of a bilingual controlled name, preserving version text.
   const chinese = name.replace(/[a-zA-Z\s]+/g, '')
-  return [...new Set([name, ...(chinese && chinese !== name && /\p{Script=Han}/u.test(chinese) ? [chinese] : [])])]
+  return [...new Set([name, ...(product.archive?.alias ? [product.archive.alias] : []), ...(chinese && chinese !== name && /\p{Script=Han}/u.test(chinese) ? [chinese] : [])])]
 }
 const referencePattern = /后一款|前一款|第[一二三123](?:款|个)|上一款|这款|那款|这个|它/
 const genericName = /^(?:底妆|粉底液?|气垫|遮瑕液?|散粉|素颜霜|隔离|有色面霜|眉妆|眉笔|眉粉|眉胶|腮红|睫毛膏|眼影|眼线|口红|唇膏|唇妆|修容)$/
@@ -97,16 +97,20 @@ function resolveRecentChoice(query, products, messages) {
 }
 
 function namedProducts(query, products) {
-  // A brand qualifies its own noun phrase, never a different item in a comparison.
+  // A shared brand can disambiguate a repeated name only when the first item
+  // is explicitly branded and the second phrase has no brand of its own.
   const clauses = String(query || '').split(/和|与|以及|对比|比较|[、，,；;。？！?!\n]|\bvs\.?\b/i)
   let offset = 0
+  let previousBrand = null
   const hits = clauses.flatMap((clause) => {
     const text = normalize(clause)
     const compact = withoutCategory(text)
     const brands = products.filter((p) => mentionsBrand(text, p))
     const clauseOffset = offset
     offset += text.length + 1
-    return products.flatMap((product) => {
+    const exact = /对比|比较|区别|哪个好|哪个更/.test(query)
+      ? products.filter(p=>text.includes(normalize(p.name)) && !genericName.test(normalize(p.name)) && (!brands.length || mentionsBrand(text,p))) : []
+    const matches = (exact.length ? exact : products).flatMap((product) => {
       const name = normalize(product.name)
       const branded = mentionsBrand(text, product)
       if (brands.length && !branded) return []
@@ -128,6 +132,14 @@ function namedProducts(query, products) {
       if (index < 0 || (!branded && genericName.test(matched || name))) return []
       return [{ product, index: clauseOffset + index, clauseOffset, matched }]
     })
+    const inherited=previousBrand
+    previousBrand=brands.length && matches.length===1 ? matches[0].product.brand : null
+    if (inherited && !brands.length && matches.length>1 && /对比|比较|区别|哪个好|哪个更/.test(query)
+      && matches.every(m=>m.product.name===matches[0].product.name)) {
+      const sameBrand=matches.filter(m=>m.product.brand===inherited)
+      if (sameBrand.length===1) return sameBrand
+    }
+    return matches
   })
   // A short name embedded in a longer version name is not a second product.
   return hits.filter((hit) => !hits.some((other) => other !== hit

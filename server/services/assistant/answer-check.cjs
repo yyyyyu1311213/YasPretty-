@@ -52,7 +52,8 @@ function checkAnswer({ answer, answerMode, sources, evidence, intent, query, pro
   let status = evidence.status || (answerMode === 'clarification' ? 'clarification' : 'answered')
   let missing = evidence.missing || (answerMode === 'clarification' ? ['需要补充明确的对象或条件。'] : [])
   if (status === 'answered' && missing.length) status = 'partial'
-  if (intent === 'catalog_recommendation' && !productIds.length && answerMode !== 'clarification') {
+  const declined = require('../../../src/data/product-policy.js').declinesRecommendation(query)
+  if (intent === 'catalog_recommendation' && !declined && !productIds.length && answerMode !== 'clarification') {
     status = 'unavailable'; missing = ['没有找到同时符合当前条件的选择，可以调整条件后再试。']
   }
   return { answer, answerMode, sources, evidence, repaired, issues,

@@ -106,7 +106,7 @@ function planInput(query, profile, conditions = {}) {
       skinTypeSource: profile.skin ? 'self_reported' : 'unknown',
       undertone: ['冷调', '暖调', '中性调'].includes(profile.tone) ? profile.tone : 'unknown',
       finishPreferences: [profile.finish || '自然光泽'], concerns: [], budgetTotal: conditions.budget ?? profile.budget ?? 0,
-      skillLevel: '新手', excludedBrands: conditions.excludedBrands || [], sensitivities: [], city: profile.city || '',
+      skillLevel: '新手', excludedBrands: conditions.excludedBrands || [], sensitivities: require('../../../src/data/product-policy.js').ingredientExclusion(query) ? ['成分排除需核对完整配方'] : [], city: profile.city || '',
     },
     makeupRequest: {
       scene: profile.scene || query.match(/面试|通勤|约会|拍照|夏季|秋冬|长时间带妆|答辩/)?.[0] || '日常',

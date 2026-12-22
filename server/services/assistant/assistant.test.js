@@ -823,7 +823,7 @@ describe('AI-R01 server orchestration', () => {
     expect(router.intentRouter('推荐一款修容粉', products)).toBe('catalog_recommendation')
   })
   it('keeps a male eyebrow product request on the verified catalog path after the user chooses that route', async () => {
-    const brow = { ...products[0], id: 'brow', name: '自然眉笔', category: '眉妆', skins: [], price: 60 }
+    const brow = { ...products[0], id: 'brow', name: '自然眉粉', category: '眉妆', skins: [], price: 60 }
     const api = service.createAssistantService({ products: [...products, brow], zhipuProvider: { ...provider(), configured: false } })
     const query = '推荐适合男生的眉粉'
     const result = await api.answer({ query, messages: [{ id: 'welcome', role: 'assistant', content: '先说需求' }] })

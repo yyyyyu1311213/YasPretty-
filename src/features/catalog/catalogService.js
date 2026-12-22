@@ -1,4 +1,4 @@
-import { products } from '../../data/products'
+import { publicProducts as products } from '../../data/products'
 
 // Keep the controlled data and object identities; do not duplicate product facts.
 export function getCatalogProducts() {

@@ -197,7 +197,7 @@ describe('YasPretty API gateway', () => {
   it('validates every catalog record against the stage 3 evidence fields', () => {
     expect(products).toHaveLength(111)
     products.forEach((item) => expect(productRecordSchema.parse(item)).toMatchObject({ id: item.id }))
-    expect(products.filter((item) => item.factVerificationStatus === 'verified')).toHaveLength(111)
+    expect(products.filter(item => item.factVerificationStatus !== 'verified').map(item=>item.id)).toEqual(['catalog-037'])
     expect(products.filter((item) => item.verificationStatus === 'verified')).toHaveLength(0)
     expect(products.every((item) => item.image === `/products/${item.id}/cover.webp`)).toBe(true)
     const pendingOriginalSources = products.filter((item) => !item.imageSource.sourcePageUrl)
@@ -206,7 +206,7 @@ describe('YasPretty API gateway', () => {
     expect(pendingOriginalSources.every((item) => item.publicStatus === 'blocked_missing_original_image_source')).toBe(true)
     expect(products.filter((item) => item.imageSource.sourcePageUrl).every((item) => item.imageSource.publicUseDecision === 'public_with_source_notice')).toBe(true)
     expect(products.filter((item) => item.imageSource.sourcePageUrl && !item.id.startsWith('catalog-')).every((item) => item.publicStatus === 'public_with_source_notice_pending_authorization')).toBe(true)
-    expect(products.filter((item) => item.id.startsWith('catalog-')).every((item) => item.publicStatus === 'public_with_source_notice_authorization_pending' && item.recommendationReady === true)).toBe(true)
+    expect(products.filter((item) => item.id.startsWith('catalog-')).every((item) => item.publicStatus === 'public_with_source_notice_authorization_pending' && item.recommendationReady === (item.id!=='catalog-037'))).toBe(true)
   })
 
   it('AI-R02 returns specification gaps locally without forcing a provider call', async () => {
@@ -520,7 +520,7 @@ describe('YasPretty API gateway', () => {
     ]))
   })
 
-  it('answers acne questions with care, curated concealer cards and a doctor referral boundary', async () => {
+  it('answers acne questions with care, no unsolicited cards and a doctor referral boundary', async () => {
     const zhipu = mockZhipu({ chat: vi.fn(async () => { throw new Error('upstream unavailable') }) })
     const app = await createApp({ zhipu, products })
     const response = await app.inject({
@@ -533,8 +533,7 @@ describe('YasPretty API gateway', () => {
     const body = response.json()
     expect(body.intent).toBe('beauty_knowledge')
     expect(body.answer).toContain('先别急')
-    expect(body.answer).toContain('[[PRODUCT:nars-radiant-creamy]]')
-    expect(body.answer).toContain('[[PRODUCT:tarte-shape-tape]]')
+    expect(body.answer).not.toContain('[[PRODUCT:')
     expect(body.answer).toContain('不能治疗痘痘')
     expect(body.answer).toContain('皮肤科医生')
     expect(body.answer).toContain('本次回答不构成医疗诊断')

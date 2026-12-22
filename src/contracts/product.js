@@ -99,6 +99,10 @@
 
 /**
  * @typedef {object} Product
+ * @property {'product.v2'} schemaVersion
+ * @property {{n:number,identity:string,flags:string[],salesConflict:boolean,specConflict:boolean,alias:string|null,version:string|null,collected:string,itemId:string|null,fields:Record<string,string>,variants:Array<{number:string,code:string|null,shade:string|null,main:boolean}>,claims:Array<{id:string,type:string,topic:string,participants:number|null}>,ingredientRows:number}} archive 离线清洗的有限摘要，不能推断当前 SKU。
+ * @property {Record<string,string>} parameters 历史页面参数标注
+ * @property {boolean} sensitiveExcluded 参数明确排除敏感肌时为真
  * @property {string} id 稳定站内 ID，供方案和消息引用。
  * @property {string} brand
  * @property {string} name
@@ -109,7 +113,7 @@
  * @property {string} priceLabel 仅供展示；不能解析此文本用于预算筛选或价格计算。
  * @property {string} priceCurrency 三字符货币代码，当前为 CNY。
  * @property {string | null} priceVerifiedAt YYYY-MM-DD 核验日期；未知时为 null，不是更新时间戳。
- * @property {string} image 当前展示封面的本地路径。
+ * @property {string|null} image 当前展示封面的本地路径，图片受限时为空。
  * @property {ProductImage[]} [images] 部分旧记录保留的色号图片；不代表全部已核验。
  * @property {string[]} skins
  * @property {string} finish

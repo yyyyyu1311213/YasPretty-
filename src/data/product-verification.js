@@ -1,3 +1,4 @@
+import { directItem } from './product-policy.js'
 import { evidenceSync, generatedProductEvidence } from './product-verification.generated.js'
 import { expansionEvidenceSync, expansionVerificationRecords } from './product-expansion.js'
 import { reviewedProductShades } from './product-shade-verification.js'
@@ -5,7 +6,7 @@ import { reviewedProductFacts } from './product-verification.reviewed.js'
 
 const knownIssues = {
   'suqqu-the-liquid': ['现有企业资质文件名指向 SHISEIDO 产品，与本产品不一致，不能作为通过证据。'],
-  'fenty-pro-filtr': ['人工核验表记录品牌为 FENTY BEAUTY、店铺为 FANBEAUTY官方旗舰店；网页按表内已完成状态展示，拼写原样保留。新封面由项目负责人提供，但附件只显示 Fan\'s Red Carpet，原始网页来源和品牌归属仍待补证。'],
+  'fenty-pro-filtr': ["111 款人工核验表第 34 行与店铺记录已统一为 FANBEAUTY。参数截图标示 Fan's Red Carpet，封面原始网页仍待补证。"],
 }
 
 const legacyProductVerificationRecords = Object.fromEntries(
@@ -19,9 +20,9 @@ const legacyProductVerificationRecords = Object.fromEntries(
       officialMarkerType: reviewedProductFacts[productId]?.officialMarkerType || null,
       storeUrl: null,
       productUrl: reviewedProductFacts[productId]?.productUrl || null,
-      status: reviewedProductFacts[productId]?.reviewStatus || 'pending',
-      verifiedAt: reviewedProductFacts[productId]?.verifiedAt || null,
-      note: reviewedProductFacts[productId] ? '链接、店铺身份和对应商品已在人工核验表中标记为已完成；价格以实际结算页为准。' : '尚未取得可复核的淘宝或天猫品牌官方旗舰店商品链接。',
+      status: reviewedProductFacts[productId]?.productUrl ? reviewedProductFacts[productId].reviewStatus : 'pending',
+      verifiedAt: reviewedProductFacts[productId]?.productUrl ? reviewedProductFacts[productId].verifiedAt : null,
+      note: reviewedProductFacts[productId]?.productUrl ? '链接、店铺身份和对应商品已在人工核验表中标记为已完成；价格以实际结算页为准。' : '尚未取得可复核的淘宝或天猫品牌官方旗舰店商品链接。',
     },
     reviewedFacts: reviewedProductFacts[productId] || null,
     reviewedShades: reviewedProductShades[productId] ? {
@@ -43,16 +44,7 @@ export function getProductVerification(productId) {
 }
 
 export function isAllowedOfficialProductUrl(value) {
-  if (!value) return false
-  try {
-    const url = new URL(value)
-    const isTmallProduct = url.hostname === 'detail.tmall.com' || url.hostname.endsWith('.detail.tmall.com')
-    const isTaobaoProduct = url.hostname === 'item.taobao.com'
-    const isTaobaoShortLink = url.hostname === 'e.tb.cn' && /^\/h\.[A-Za-z0-9]+$/.test(url.pathname) && url.searchParams.has('tk')
-    return url.protocol === 'https:' && (((isTmallProduct || isTaobaoProduct) && url.searchParams.has('id')) || isTaobaoShortLink)
-  } catch {
-    return false
-  }
+  return Boolean(value && directItem(value)===value)
 }
 
 export function buildProductAssessment(product) {

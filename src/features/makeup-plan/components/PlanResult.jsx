@@ -1,12 +1,13 @@
 import { useMemo } from 'react'
 import { Check, CircleAlert } from 'lucide-react'
-import { products } from '../../../data/products'
+import { eligible } from '../../../data/product-policy'
+import { publicProducts as products } from '../../../data/products'
 import PlanProduct from './PlanProduct'
 
 export default function PlanResult({ plan, onOpenProduct }) {
   const evidenceProducts = useMemo(() => plan.candidateEvidence
     .map((evidence) => ({ evidence, product: products.find((item) => item.id === evidence.productId) }))
-    .filter(({ product }) => product), [plan])
+    .filter(({ product }) => eligible(product,'plan')), [plan])
 
   return (
     <div className="makeup-plan-result" data-testid="makeup-plan-result">
@@ -15,6 +16,8 @@ export default function PlanResult({ plan, onOpenProduct }) {
         <span className={`makeup-plan-source ${plan.sourceMode}`}>方案已生成</span>
       </div>
       <div className="makeup-plan-meta"><span>方案置信度 {Math.round(plan.confidence * 100)}%</span><span>{plan.inputsSnapshot.makeupRequest.scene} · {plan.inputsSnapshot.makeupRequest.wearHours} 小时带妆</span><span>{plan.externalContextSummary}</span></div>
+      {plan.steps.some(s=>[s.primaryProductId,...s.alternativeProductIds].some(id=>id && !eligible(products.find(p=>p.id===id),'plan'))) &&
+        <p>部分历史商品已暂停推荐，旧方案合计仅作历史参考。</p>}
       <div className="makeup-plan-steps">
         {plan.steps.map((step, index) => (
           <article className="makeup-plan-step" key={step.id}>
@@ -30,8 +33,8 @@ export default function PlanResult({ plan, onOpenProduct }) {
           </article>
         ))}
       </div>
-      {evidenceProducts.length > 0 && <details className="makeup-plan-evidence"><summary>查看候选筛选依据（{evidenceProducts.length}）</summary><div>{evidenceProducts.map(({ evidence, product }) => <article key={evidence.productId}><b>{product.brand} {product.name}</b><span>{Math.round(evidence.score)} 分</span><p>{evidence.matchedConditions.join('；') || '通过基础条件'}{evidence.tradeoffs.length ? `。取舍：${evidence.tradeoffs.join('；')}` : ''}</p></article>)}</div></details>}
-      <div className="makeup-plan-limitations"><strong>边界与限制</strong>{plan.limitations.map((item) => <p key={item}>{item}</p>)}</div>
+      {evidenceProducts.length > 0 && <details className="makeup-plan-evidence"><summary>查看候选筛选依据（{evidenceProducts.length}）</summary><div>{evidenceProducts.map(({ evidence, product }) => <article key={evidence.productId}><b>{product.brand} {product.name}</b><span>{Math.round(evidence.score)} 分</span><p>{evidence.matchedConditions.join('；') || '通过基础条件'}{evidence.tradeoffs.length ? `。取舍：${evidence.tradeoffs.filter(v=>!/(?:null|undefined|NaN)\s*小时/.test(v)).join('；')}` : ''}</p></article>)}</div></details>}
+      <div className="makeup-plan-limitations"><strong>边界与限制</strong><p>肤质与妆效方向来自编辑整理，持妆记录仅作参考。请结合实际试用。</p>{plan.limitations.map((item) => <p key={item}>{item}</p>)}</div>
     </div>
   )
 }

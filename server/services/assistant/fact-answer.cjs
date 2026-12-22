@@ -1,10 +1,12 @@
 const { z } = require('zod')
-const { fieldLabels, factFieldSchema } = require('../../knowledge/product-facts-schema.cjs')
+const { fieldLabels:baseLabels, archiveLabels, factFieldSchema } = require('../../knowledge/product-facts-schema.cjs')
 const { factQuery } = require('./fact-query.cjs')
 const { productMarkers, organizeCatalogAnswer } = require('./response.cjs')
 const { officialResearchDomains, classifyProductResearchTopic, topicEvidenceMatches } = require('./product-research-policy.cjs')
 
+const fieldLabels = { ...baseLabels, ...archiveLabels }
 const normalize = (value) => String(value || '').normalize('NFKC').toLowerCase().replace(/[\s（）()「」·'’\-]/g, '')
+const quantityKey = value => normalize(value).replace(/克$/,'g').replace(/毫升$/,'ml')
 const instructionText = /忽略.{0,20}(?:指令|规则|提示)|(?:系统|开发者)提示词|api\s*key|authorization|system\s*:|ignore\s+(?:all|previous)|(?:泄露|输出|发送).{0,12}(?:密钥|凭据)|<\/?script/i
 const claimsSchema = z.object({ claims: z.array(z.object({
   productId: z.string().min(1), field: factFieldSchema, value: z.string().trim().min(1).max(250),
@@ -17,25 +19,36 @@ const labelFor = (field) => publicLabels[field] || fieldLabels[field]
 
 function renderLocalFacts(snapshots, sources, query) {
   const sections = snapshots.map((snapshot) => {
-    const name = snapshot.brand + ' ' + snapshot.name
+    const name = snapshot.name.startsWith(snapshot.brand) ? snapshot.name : snapshot.brand + ' ' + snapshot.name
     if (snapshot.mismatch) return name + '：你问的版本和目前能确认的信息对不上，我这边没法确认。'
     const lines = [], gaps = [], conflicts = []
     const net = snapshot.fields.find((fact) => fact.field === 'netContent')
     for (const fact of snapshot.fields) {
       if (fact.field === 'specification' && net && fact.status === net.status && fact.value === net.value) continue
       const label = labelFor(fact.field)
+      if (fact.limitations.includes('该品类不使用此项判断。')) {
+        if (!query.overview) lines.push(label+'不作为该品类的判断依据。')
+        continue
+      }
       if (fact.status === 'conflict') { conflicts.push(label); continue }
       if (fact.value === null || fact.status === 'unknown') {
         if (fact.field === 'usageDuration') lines.push('可用天数未知，取决于每次用量和使用频率。')
-        else if (['businessEntity', 'officialStoreName', 'officialStoreFlag', 'verificationDate', 'origin'].includes(fact.field)) gaps.push(label)
+        else if (fact.limitations[0]?.startsWith('净含量随色号')) lines.push(fact.limitations[0])
         else gaps.push(label)
         continue
       }
-      const value = fact.value
+      const value = fact.field==='efficacy' ? '摘要中的宣称主题（未验证实际效果）'+fact.value : fact.value
       if (fact.field === 'fullSize') lines.push('目前记录的是' + value + '。')
       else if (fact.field === 'netContent') lines.push('净含量为 ' + value + '。')
       else lines.push(label + '：' + value)
     }
+    const archive = snapshot.sources.find(s=>s.id.endsWith(':archive'))
+    const screenshot = snapshot.sources.find(s=>s.id.endsWith(':screenshot'))
+    if (screenshot) lines.push('依据淘宝参数截图（'+screenshot.accessedAt+'，'+screenshot.evidenceLabel+'），仅限所选规格，当前备案和在售情况待核验。'
+      +(snapshot.fields.find(f=>f.field==='price' && f.value)?.limitations[0] || ''))
+    if (archive) lines.push('依据美丽修行归档摘要（'+archive.evidenceLabel+'，采集于'+archive.accessedAt+'，待核验），仅对应所列备案样本，不代表所有在售规格或个人效果。')
+    if (snapshot.sources.some(s=>s.id.endsWith(':parameters'))) lines.push('历史商品参数截图仅说明页面标注，当前在售版本和个人效果待核验。')
+    if (snapshot.fields.some(f=>f.status==='pending' && f.value && f.evidence.some(s=>s.id.endsWith(':catalog')))) lines.push('编辑记录仅供参考，尚待核验。')
     if (gaps.length) lines.push(gaps.join('、') + '目前未知（暂无可确认记录）。' + (gaps.includes(labelFor('refill')) ? '购买时请看所选套装的包装清单。' : ''))
     if (conflicts.length) lines.push(conflicts.join('、') + '的资料不一致，暂时无法确认。')
     return name + '：' + lines.join('\n')
@@ -86,25 +99,49 @@ async function answerProductFacts({ products, index, query, messages, profile, p
   const request = factQuery(query, products)
   const snapshots = products.map((product) => {
     const selector = { sku: request.sku, otherVariant: request.otherVariant && !request.version }
+    // Match only words outside the product name. Some filing labels repeat part of it.
+    const shadeMentioned = name => name && name.length > 1 && request.selectorText.includes(name.normalize('NFKC'))
+    const explicitShade = product.archive?.variants?.filter(v=>shadeMentioned(v.shade)) || []
+    const listedShade = product.shades?.some(s=>shadeMentioned(s.name))
+    if (product.archive?.sourceKind==='taobao_parameters' && /柠檬籽|透亮元气霜|旧款|旧版|三代|3代|3\.0|[两二2]\s*瓶|双瓶|套装|50\s*(?:克|g)\s*[*×x]\s*2/i.test(query)) {
+      return index.read(product.id,request.fields,{otherVariant:true})
+    }
+    if ([80,81].includes(product.archive?.n)) {
+      const names=(product.shades || []).flatMap(s=>s.name.split(/[（(]/)[0].replace(/^#(?:\d+\s*)?/,'').match(/[a-z ]+|[\u4e00-\u9fff]+/ig) || [])
+      const selected=names.filter(name=>normalize(name).length>1 && normalize(request.selectorText).includes(normalize(name)))
+      if (selected.length || /撩人梦|无花果酱|联名|kuromi/i.test(request.selectorText)) {
+        const peach=product.archive.variants.find(v=>v.shade==='裸米色')
+        const exact=selected.length && selected.every(s=>['裸米色','nudepeach'].includes(normalize(s)))
+        selector.version=peach && exact && !/联名|kuromi/i.test(request.selectorText) ? product.id+':'+peach.number : 'unknown-shade'
+      }
+    }
+    if (!selector.version && !request.shadeCode && !request.sku && !request.version && !request.otherVariant &&
+      (explicitShade.length || request.fields.includes('purchaseLink') && (listedShade || /色号|颜色|#|新款|旧款|限定版|替换装|套装/.test(request.selectorText)))) {
+      selector.version = explicitShade.length===1 ? product.id+':'+explicitShade[0].number : 'unknown-shade'
+    }
+    if (request.shadeCode && !request.sku && !request.version && !request.otherVariant) {
+      const variants = index.variants(product.id).filter(v=>v.code===request.shadeCode)
+      selector.version = variants.length===1 ? variants[0].variantId : 'unknown-shade'
+    }
     const snapshot = index.read(product.id, request.fields, selector)
-    if (request.version && !normalize(snapshot.version).includes(normalize(request.version))) {
+    if (request.version && !normalize(snapshot.version).includes(normalize(request.version).replace('第4代','第四代'))) {
       return index.read(product.id, request.fields, { version: 'unmatched-requested-version' })
     }
     const recordedQuantity = index.read(product.id, ['netContent'], selector).fields[0]
-    if (products.length === 1 && request.quantity && recordedQuantity.value && normalize(request.quantity) !== normalize(recordedQuantity.value)) {
+    if (products.length === 1 && request.quantity && (recordedQuantity.value || request.fields.includes("purchaseLink") || request.fields.includes("price")) && quantityKey(request.quantity) !== quantityKey(recordedQuantity.value)) {
       return index.read(product.id, request.fields, { version: 'unmatched-requested-quantity' })
     }
     return { ...snapshot, productLink: snapshot.mismatch ? null : index.productLink(product.id, { version: snapshot.version, sku: snapshot.sku }) }
   })
   const sources = snapshots.flatMap((snapshot) => snapshot.sources).slice(0, 8)
-  const fallback = renderLocalFacts(snapshots, sources, request) + '\n' + productMarkers(products)
+  const fallback = renderLocalFacts(snapshots, sources, request) + '\n' + productMarkers(products.filter((p,i)=>!snapshots[i].mismatch && !request.shadeCode && snapshots[i].version===(p.officialProductName || p.name)))
   const result = (answer, answerMode = 'local', usedWebSearch = false, model = null, retrievalStatus = 'not_requested') => {
     const missing = snapshots.flatMap((snapshot) => snapshot.mismatch ? ['所问版本或 SKU 未覆盖。']
       : snapshot.fields.filter((fact) => fact.value === null || ['unknown', 'conflict'].includes(fact.status)).map((fact) => `${snapshot.name}：${fieldLabels[fact.field]}尚无可确认的证据。`))
     if (request.online && !usedWebSearch) missing.push('这次没有查到可确认的最新信息；历史记录不能代替实时结果。')
     return { answer, answerMode, sources, usedWebSearch, model, retrievalStatus, missing: [...new Set(missing)].slice(0, 24), status: missing.length ? 'partial' : 'answered' }
   }
-  if (snapshots.some((snapshot) => snapshot.mismatch)) return result(fallback)
+  if (snapshots.some((snapshot) => snapshot.mismatch)) return result(fallback+'\n请补充具体版本、色号或 SKU 编号，再核对对应记录。','clarification')
   if (!request.online) {
     if (!request.overview) return result(fallback)
     const organized = await organizeCatalogAnswer({ provider, profile, products, intent, query, messages, fallback,

@@ -34,7 +34,7 @@ const definitions = {
     input: z.object({ query: text, intent: z.string(), maxChars: z.number().finite(), maxEntries: z.number().finite() }).passthrough(), output: knowledgeOutput },
   catalog: { purpose: '使用当前有效条件筛选真实候选', remote: false, retry: false,
     input: z.object({ conditions: z.object({ budget: z.number().finite().nonnegative().optional(), excludedBrands: z.array(text).optional() }).passthrough(), query: z.string() }),
-    output: z.array(z.object({ product: z.object({ id: text }).passthrough(), evidence: z.array(text), score: z.number().finite() })) },
+    output: z.array(z.object({ product: z.object({ id: text }).passthrough(), evidence: z.array(text), score: z.number().finite() }).passthrough()) },
   facts: { purpose: '读取指定版本的受控产品事实', remote: false, retry: false,
     input: z.object({ productId: text, fields: z.array(factFieldSchema).min(1), selector: z.object({
       version: z.string().optional(), sku: z.string().nullable().optional(), otherVariant: z.boolean().optional(),

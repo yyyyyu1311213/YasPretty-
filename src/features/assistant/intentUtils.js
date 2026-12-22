@@ -1,4 +1,4 @@
-import { products } from '../../data/products'
+import { publicProducts as products } from '../../data/public-catalog'
 
 // Browser fallback only. Online sends always reach the server intentRouter first.
 function detectIntent(text, profile = {}) {
@@ -54,11 +54,20 @@ function findMentionedProducts(text) {
   const normalize = (value) => value.toLowerCase().replace(/[\s（）()]/g, '')
   const lower = normalize(text)
   const withoutCategory = (value) => value.replace(/粉底液|遮瑕液|遮瑕蜜|散粉|气垫/g, '')
+  if (/比较|对比|区别|哪个好|哪个更/.test(text)) {
+    const clauses = text.split(/和|与|以及|对比|比较|[、，,；;。？！?!]/)
+    const named = clauses.flatMap(part=>{
+      const matches=products.filter(p=>normalize(part).includes(normalize(p.name)) && p.name.length>3)
+      const brands=matches.filter(p=>normalize(part).includes(normalize(p.brand)))
+      return brands.length ? brands : matches
+    })
+    if (named.length>=2) return [...new Set(named)]
+  }
   return products.filter((product) => {
     const brand = normalize(product.brand)
     const name = normalize(product.name)
     const compactName = withoutCategory(name)
-    return lower.includes(brand) || lower.includes(name) || (compactName.length > 2 && withoutCategory(lower).includes(compactName))
+    return lower.includes(brand) || lower.includes(name) || product.archive?.alias && lower.includes(normalize(product.archive.alias)) || (compactName.length > 2 && withoutCategory(lower).includes(compactName))
   })
 }
 

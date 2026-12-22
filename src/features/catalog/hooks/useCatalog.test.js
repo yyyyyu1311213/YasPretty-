@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { useCatalog } from './useCatalog'
 import { emptyFilters } from '../catalogUtils'
-import { products } from '../../../data/products'
+import { publicProducts as products } from '../../../data/products'
 
 // State boundary harness; the browser suite separately drives real React and DOM.
 const lifecycle = vi.hoisted(() => ({ states: [], cursor: 0 }))

@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { ArrowUpRight, ChevronRight, Info, Palette, X } from 'lucide-react'
-import { products } from '../../../data/products'
+import { publicProducts as products } from '../../../data/products'
 import './MakeupTable.css'
 
 export const MAX_BLOOM_ITEMS = 5
@@ -100,7 +100,7 @@ export function getCategorySummary(group) {
 }
 
 function verificationLabel(product) {
-  return product.factVerificationStatus === 'verified' ? '事实已核验' : '资料待核验'
+  return product.factVerificationStatus === 'verified' && !product.archive?.specConflict ? '历史资料已记录' : '资料待核验'
 }
 
 function imageStatusLabel(product) {
@@ -109,7 +109,7 @@ function imageStatusLabel(product) {
 
 function ProductImage({ product, className = '', loading = 'lazy' }) {
   const [failed, setFailed] = useState(false)
-  if (failed) {
+  if (!product.image || failed) {
     return <span className={`makeup-table-image-fallback ${className}`} aria-label="产品图片暂不可用"><Palette size={22} /></span>
   }
   return <img className={className} src={product.image} alt={`${product.brand} ${product.name}`} loading={loading} onError={() => setFailed(true)} />

@@ -1,3 +1,4 @@
+const { eligible, hardAttributeGap, sensitiveConflict, applicable, ingredientExclusion, requestedForm, candidateContext } = require('../../../src/data/product-policy.js')
 const { AppError } = require('../../errors.cjs')
 const { brandMatches } = require('./brand-matching.cjs')
 
@@ -9,13 +10,14 @@ function selectRecommendations(products, conditions, query = '') {
     ? conditions.categories
     : conditions.category ? [conditions.category] : []
   return products.filter((p) => {
-    const needsSkinMatch = p.category !== '素颜霜'
-    return p.recommendationReady !== false
+    const needsSkinMatch = applicable(p,'skins')
+    return eligible(p,'recommend') && !hardAttributeGap(query) && !sensitiveConflict(p,conditions.sensitive || skinValues.includes('敏感肌') || /敏感肌/.test(query)) && !ingredientExclusion(query) && requestedForm(p,query)
     && (!conditions.brands?.length || conditions.brands.includes(p.brand))
     && (!conditions.productIds?.length || conditions.productIds.includes(p.id))
     && (!categories.length || categories.includes(p.category))
     && (!needsSkinMatch || !skinValues.length || skinValues.some((skin) => p.skins?.includes(skin)))
     && (!needsSkinMatch || !conditions.sensitive || p.skins?.includes('敏感肌'))
+    && !conditions.rejectedActions?.includes(p.category)
     && (!conditions.budget || Number.isFinite(p.price) && p.price <= conditions.budget)
     && !conditions.excludedBrands?.some((brand) => brandMatches(p.brand, brand))
     && !(/不(?:要|喜欢|想要)?哑光/.test(query) && p.finish === '哑光')
@@ -23,16 +25,18 @@ function selectRecommendations(products, conditions, query = '') {
     .map((product) => {
       const evidence = []
       const matchedSkins = skinValues.filter((skin) => product.skins?.includes(skin))
-      if (product.category !== '素颜霜') {
+      if (applicable(product,'skins')) {
         if (conditions.skinLabel && matchedSkins.length) evidence.push(`你选择的日常感受对应适用肤质记录包含${matchedSkins.join('、')}`)
         else if (conditions.skin) evidence.push(`适用肤质记录包含${conditions.skin}`)
       }
       if (conditions.budget) evidence.push('参考价在预算内')
       if (categories.length) evidence.push(`品类为${product.category}`)
-      if (/(?:持妆|脱妆|不脱妆|全天|一整天)/.test(query) && Number.isFinite(product.wear)) evidence.push(`已有记录的持妆时间约${product.wear}小时`)
-      if (conditions.finish && conditions.finish === product.finish) evidence.push(`符合${conditions.finish}偏好`)
+      if (/(?:持妆|脱妆|不脱妆|全天|一整天)/.test(query) && applicable(product,'wear') && Number.isFinite(product.wear)) evidence.push(`已有记录的持妆时间约${product.wear}小时`)
+      if (applicable(product,'finish') && conditions.finish && conditions.finish === product.finish) evidence.push(`符合${conditions.finish}偏好`)
       if (conditions.scene && product.scenes?.includes(conditions.scene)) evidence.push(`适合${conditions.scene}场景`)
-      return { product, evidence, score: evidence.length }
+      return { product, evidence, ...candidateContext(product, evidence),
+        excludedConditions:conditions.excludedBrands || [],
+        unmatchedConditions:conditions.finish && applicable(product,'finish') && product.finish && product.finish!=='待核验' && conditions.finish!==product.finish ? ['妆效偏好'] : [], score: evidence.length }
     }).sort((a, b) => b.score - a.score
       || (/(?:持妆|脱妆|不脱妆|全天|一整天)/.test(query) ? (Number(b.product.wear) || 0) - (Number(a.product.wear) || 0) : 0)).slice(0, 3)
 }

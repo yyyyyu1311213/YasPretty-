@@ -17,8 +17,8 @@ export const productExpansionSource = {
     "path": "产品核验信息/YasPretty-111款产品淘宝人工核验表.xlsx",
     "sheet": "淘宝人工核验",
     "range": "A41:S116",
-    "sha256": "0E43339CBE2E221FFA7F12E96A5FDD9A84B35BF6B56BEC3FF2AA42929857A8CA",
-    "bytes": 38928
+    "sha256": "6D0B072D83BD81F557AEB8DEDB33DE55E19F111AC4938B906B3D39934EC5DD9B",
+    "bytes": 38947
   },
   "imageManifest": {
     "path": "YasPretty产品图片/扩展产品来源清单-20261120.csv",
@@ -2613,16 +2613,26 @@ const existingExpansionRecords = [
 
 const expansionRecordCorrections = {
   'catalog-037': {
-    officialProductName: null,
+    officialProductName: '薇诺娜水光裸肌素颜霜',
+    marketplaceTitle: null, listPrice: null, specification: null, productUrl: null, priceNote: null,
     reviewStatus: 'identity_conflict',
-    dataIssues: ['参数截图实际对应“薇诺娜焕亮修颜防晒乳”，并非工作表目标“薇诺娜水光裸肌素颜霜”；截图版本与目标商品存在差异，保留人工核验表规格。'],
+    dataIssues: ['只收录薇诺娜水光裸肌素颜霜。焕亮修颜防晒乳的截图、价格、规格及购买入口不能用于素颜霜。'],
     image: { note: '包装文字可见“薇诺娜 水光裸肌素颜霜 Tone-Up Cream”；图片与产品名称映射来自图片来源清单。参数截图对应焕亮修颜防晒乳，截图版本差异保留说明。' },
   },
   'catalog-041': {
-    officialProductName: '丝芙兰元气霜',
-    reviewStatus: 'identity_conflict',
-    dataIssues: ['详情参数截图为第四代盈亮元气霜，工作表目标为柠檬籽元气霜；截图版本差异保留说明，商品规格按人工核验表展示。'],
-    image: { note: '图片来源记录及工作表商品名指向柠檬籽元气霜；详情参数截图显示第四代盈亮元气霜和多规格变体，版本与规格待复核。' },
+    productName: '丝芙兰盈亮元气霜（第四代）',
+    officialProductName: '丝芙兰盈亮元气霜（第四代，50g 单瓶）',
+    marketplaceTitle: '丝芙兰盈亮元气霜（第四代，50g 单瓶）',
+    specification: '50g', listPrice: 209, priceNote: '截图优惠前 209 元，平台补贴后 169 元，非实时价格。',
+    parameterFacts: Object.entries({
+      产地:'中国', 备案编号:'沪G妆网备字2026007150', 生产企业:'辉达生物医药（苏州）有限公司',
+      所选规格:'第四代 50g 单瓶', 价格记录:'优惠前 209 元，平台补贴后 169 元', 保质期:'3年',
+    }).map(([label,value])=>({
+      label, value,
+      evidencePath:'产品核验信息/商品详情页/41丝芙兰柠檬籽元气霜/参数信息.png',
+    })),
+    dataIssues: ['按淘宝参数截图选中第四代 50g 单瓶，旧备案和 3.0 版图片不沿用。'],
+    image: { note: '历史图为 3.0 版，停用。' },
   },
   'catalog-042': {
     officialProductName: 'WHITE HOLIC QUICK WHITENING CREAM（화이트홀릭 퀵 화이트닝 크림）',
@@ -2927,6 +2937,10 @@ const expansionRecordCorrections = {
     ],
   },
   'catalog-080': {
+    specification: null,
+    officialProductName: '3CE 单色腮红',
+    marketplaceTitle: '3CE单色腮红 反季桃裸粉高光修容膨胀收缩礼物',
+    dataIssues: ['按独立商品页和参数截图区分单色腮红与好脸色多用膏，净含量随色号变化。'],
     parameterFacts: [
       { label: '产地字段', value: '其他/other（截图未明确具体产地）', evidencePath: '产品核验信息/商品详情页/80 3CE单色腮红/参数信息.png' },
       { label: '商详标注质地类别', value: '粉状', evidencePath: '产品核验信息/商品详情页/80 3CE单色腮红/参数信息.png' },
@@ -2934,6 +2948,7 @@ const expansionRecordCorrections = {
     ],
   },
   'catalog-081': {
+    officialProductName: '3CE 好脸色多用膏',
     parameterFacts: [
       { label: '产地', value: '韩国', evidencePath: '产品核验信息/商品详情页/81 3CE好脸色多用膏/参数信息.png' },
       { label: '商详标注质地', value: '泥状', evidencePath: '产品核验信息/商品详情页/81 3CE好脸色多用膏/参数信息.png' },
@@ -3143,6 +3158,10 @@ export const productExpansionRecords = [...expansionAdditionalRecords, ...existi
   return {
     ...record,
     tableReviewStatus: record.reviewStatus,
+    ...(correction.productName || Object.hasOwn(correction,'marketplaceTitle') ? { tableSnapshot: {
+      productName:record.productName, marketplaceTitle:record.marketplaceTitle,
+      specification:record.specification, listPrice:record.listPrice, productUrl:record.productUrl,
+    }} : {}),
     ...correction,
     image: { ...record.image, ...correction.image, allowedUse: 'public_with_source_notice' },
   }
@@ -3177,7 +3196,8 @@ function getReviewedShades(record) {
   }
 
   // 色号区没有可读色号时，用中性的规格描述替代内部核验占位语，避免把“待核验”暴露给用户。
-  const name = extracted?.truncated || !baseCategories.includes(record.category) ? '多色号可选' : '单一规格'
+  const name = ['37','41'].includes(record.sequence) ? '色号待核验'
+    : extracted?.truncated || !baseCategories.includes(record.category) ? '多色号可选' : '单一规格'
   return [{
     name,
     tone: '待核验',
@@ -3218,6 +3238,7 @@ function getFinish(record) {
 }
 
 function getColorDisplay(record) {
+  if (['37','41'].includes(record.sequence)) return '色号待核验'
   const extracted = getExtractedShadeEntry(record)
   if (extracted?.shades?.length) return extracted.shades.map((shade) => shade.name).join(' / ')
   if (extracted?.truncated) return '多色号可选；色号区截图未完整展示'
@@ -3511,6 +3532,7 @@ function deriveLoveReasons(record) {
       break
   }
 
+  if (!record.specification || record.sequence==='41') return reasons
   if (listed.length > 0) reasons.push(`页面列示 ${listed.length} 个${unit}可选，规格 ${record.specification}。`)
   else if (shades[0]?.name === '单一规格') reasons.push(`单一规格 ${record.specification}，不需要在色号之间比较。`)
   else reasons.push(`规格 ${record.specification}，具体色号以商品页展示为准。`)
@@ -3551,7 +3573,7 @@ export const expansionCatalogProducts = productExpansionRecords.map((record) => 
   shades: getReviewedShades(record), colorDisplay: getColorDisplay(record), note: '商品名称、规格与参考价格按人工核验表展示；妆效、色号适配、持妆和独立体验仅展示有截图依据的内容，其余待核验。', pros: deriveLoveReasons(record),
   cautions: getReviewedCautions(record), scenes: [], metrics: {},
   informationSources: [
-    { title: '商品资料记录：' + record.marketplaceTitle, url: null, publisher: record.officialStoreName, accessedAt: record.verifiedAt, supports: ['品牌', '产品名称', '店铺身份', '商品规格', '参考价格'] },
+    { title: (record.sequence==='41'?'淘宝参数截图：':'商品资料记录：') + record.marketplaceTitle, url: null, publisher: record.officialStoreName, accessedAt: record.verifiedAt, supports: ['品牌', '产品名称', '店铺身份', '商品规格', '参考价格'] },
     { title: '参数信息：' + record.productName, url: null, publisher: '商品详情页', accessedAt: record.verifiedAt, supports: (record.parameterFacts || []).map((fact) => fact.label) },
   ],
   imageSource: { url: record.image.sourcePageUrl, sourcePageUrl: record.image.sourcePageUrl, rightsholder: record.image.rightsholder || '权利方待核验', authorizationStatus: 'pending', acquiredAt: record.image.acquiredAt, sourcePriority: record.image.sourcePriority, publicUseDecision: 'public_with_source_notice', note: '图片来源已披露，公开展示且授权待核验；公开展示不表示已获得再利用授权。' },
@@ -3559,13 +3581,18 @@ export const expansionCatalogProducts = productExpansionRecords.map((record) => 
   onlineVerification: expansionOnlineVerificationRecords[record.id],
   recommendationReview: expansionRecommendationReviewRecords[record.id],
   ...getCardCopy(record),
+  ...(record.reviewStatus==='identity_conflict' ? {
+    recommendationReady:false, factVerificationStatus:'pending', priceVerifiedAt:null, priceLabel:'版本待核验',
+    informationSources:[], pros:[], cardNote:record.dataIssues[0], note:record.dataIssues[0],
+  } : {}),
+  ...(record.sequence==='41' ? {note:record.priceNote,cardFooter:'淘宝参数截图 · 历史记录'} : {}),
   editorialProfile: editorialSampleProfiles[record.id] || null,
 }))
 
 export const expansionVerificationRecords = Object.fromEntries(productExpansionRecords.map((record) => {
   const hasIdentityIssue = record.reviewStatus === 'identity_conflict'
   const tableVerified = record.tableReviewStatus === '已完成'
-  const verifiedCommerce = tableVerified && Boolean(record.productUrl)
+  const verifiedCommerce = tableVerified && !hasIdentityIssue && Boolean(record.productUrl)
   const commerceNote = verifiedCommerce
     ? '商品与店铺信息按人工核验表已完成状态保留；2026-11-20 在线复核未取得支持商品事实或店铺身份的可读直接页面，在线结论仍为待核验。'
     : tableVerified
@@ -3584,9 +3611,9 @@ export const expansionVerificationRecords = Object.fromEntries(productExpansionR
       officialMarkerType: record.officialMarkerType,
       storeUrl: null,
       productUrl: verifiedCommerce ? record.productUrl : null,
-      status: tableVerified ? 'verified' : 'pending',
+      status: tableVerified && !hasIdentityIssue ? 'verified' : 'pending',
       verifiedAt: record.verifiedAt,
-      note: commerceNote,
+      note: hasIdentityIssue ? '商品页对应防晒乳，不能用于目标素颜霜。' : commerceNote,
     },
     reviewedFacts: {
       sequence: record.sequence,

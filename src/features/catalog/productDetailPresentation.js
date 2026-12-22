@@ -1,6 +1,7 @@
 import originData from './data/productDetailOrigins.json'
 import { detailReasons, getDetailCautions } from './data/productDetailCopy'
 import { productExpansionRecords } from '../../data/product-expansion'
+import { unresolvedOrigin } from '../../data/product-policy'
 
 const origins = new Map(originData.records.map(record => [record.id, record]))
 const expansionRecords = new Map(productExpansionRecords.map(record => [record.id, record]))
@@ -17,15 +18,18 @@ export function hasDetailValue(value) {
  *   pros: string[], cautions: string[], scenes: string[], originRecord: object|null }}
  */
 export function getProductDetailPresentation(product, reviewed) {
-  const originRecord = origins.get(product.id)
+  const originRecord = product.archive?.sourceKind==='taobao_parameters' ? null : origins.get(product.id)
+  const restricted = product.archive?.salesConflict
+  const originPending = product.originPending || unresolvedOrigin(product,reviewed?.origin || product.madeIn)
+  const body = product.archive?.n===43
   return {
-    brandRegion: originRecord?.brandRegion || product.editorialProfile?.region || product.brandRegion || '暂无信息',
-    origin: originRecord?.origin || reviewed?.origin || product.madeIn || '暂无信息',
-    originNote: originRecord?.originNote || '',
+    brandRegion: origins.get(product.id)?.brandRegion || product.editorialProfile?.region || product.brandRegion || '暂无信息',
+    origin: originPending ? '待核验' : originRecord?.origin || reviewed?.origin || product.madeIn || '暂无信息',
+    originNote: originPending ? '现有记录无法确认对应版本的生产地。' : originRecord?.originNote || '',
     finish: hasDetailValue(product.finish) ? product.finish : null,
-    pros: detailReasons[product.id] || product.pros || [],
+    pros: restricted || body ? [product.cardNote] : detailReasons[product.id] || product.pros || [],
     cautions: getDetailCautions(product, expansionRecords.get(product.id)),
-    scenes: product.editorialProfile?.scenes || product.detailScenes || product.scenes || [],
+    scenes: restricted || body ? [] : product.editorialProfile?.scenes || product.detailScenes || product.scenes || [],
     originRecord: originRecord || null,
   }
 }

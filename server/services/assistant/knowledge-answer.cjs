@@ -94,12 +94,7 @@ async function answerKnowledge({ query, presentationQuery = query, intent, provi
     } catch { ordered = answerEntries }
   }
   if (!entries.every(isCurrentEntry)) return stale()
-  const relatedProducts = [...new Set(entries.flatMap((entry) => entry.suggestedProductIds || []))]
-    .map((id) => products.find((product) => product.id === id))
-    .filter(Boolean)
-  const productNote = relatedProducts.length
-    ? `\n\n可以顺手看看这些局部遮瑕（具体信息可打开详情；彩妆只能修饰，不治疗痘痘）：\n${relatedProducts.map((product) => `${product.brand} ${product.name} [[PRODUCT:${product.id}]]`).join('\n')}`
-    : ''
+  const productNote = require('./knowledge-products.cjs').matchTechnique(entries,presentationQuery,products).note
   return {
     answer: `${localKnowledgeAnswer(ordered, entries.every((entry) => faceFeatureEntries.has(entry.id)) ? '\n\n' : '')}${productNote}${missing.length ? `\n\n还有一部分信息我没法确认：${missing.join('；')}` : ''}${answerMode === 'knowledge' && !entries.every((entry) => faceFeatureEntries.has(entry.id)) ? '\n\n本次回答不构成医疗诊断。' : ''}`,
     answerMode, model: answerMode === 'model' ? provider.modelName || null : null,

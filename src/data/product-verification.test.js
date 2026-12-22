@@ -33,7 +33,7 @@ describe('product verification records', () => {
       expect(record.evidence.businessQualification.status).toBe('archived_internal')
       expect(record.reviewedFacts.source.sheet).toBe('淘宝人工核验')
       expect(record.reviewedFacts.reviewStatus).toBe('verified')
-      expect(record.commerce.status).toBe('verified')
+      expect(record.commerce.status).toBe(product.id==='fenty-pro-filtr' ? 'pending' : 'verified')
     })
     expansionProducts.forEach((product) => {
       const record = productVerificationRecords[product.id]
@@ -42,7 +42,7 @@ describe('product verification records', () => {
       expect(['verified', 'identity_conflict']).toContain(record.reviewedFacts.reviewStatus)
       expect(['verified', 'pending']).toContain(record.commerce.status)
       expect(record.issues.join('')).toContain('pending')
-      expect(product.recommendationReady).toBe(true)
+      expect(product.recommendationReady).toBe(product.id!=='catalog-037')
     })
     expect(evidenceSync.productCount).toBe(35)
     expect(evidenceSync.sourceRange).toBe('A6:S40')
@@ -81,10 +81,10 @@ describe('product verification records', () => {
     expect(expansionWorkbookHash.toLowerCase()).toBe(expansionEvidenceSync.sourceWorkbook.sha256.toLowerCase())
   })
 
-  it('only permits verified-shape HTTPS product or share links from Tmall or Taobao', () => {
+  it('only permits verified-shape HTTPS direct product links from Tmall or Taobao', () => {
     expect(isAllowedOfficialProductUrl('https://detail.tmall.com/item.htm?id=123')).toBe(true)
     expect(isAllowedOfficialProductUrl('https://item.taobao.com/item.htm?id=123')).toBe(true)
-    expect(isAllowedOfficialProductUrl('https://e.tb.cn/h.example123?tk=abc123')).toBe(true)
+    expect(isAllowedOfficialProductUrl('https://e.tb.cn/h.example123?tk=abc123')).toBe(false)
     expect(isAllowedOfficialProductUrl('https://e.tb.cn/h.example123')).toBe(false)
     expect(isAllowedOfficialProductUrl('https://e.tb.cn/')).toBe(false)
     expect(isAllowedOfficialProductUrl('https://example.com/item.htm?id=123')).toBe(false)
@@ -106,8 +106,8 @@ describe('product verification records', () => {
       const reviewed = productVerificationRecords[product.id].reviewedFacts
       expect(product.name).toBe(reviewed.productName)
       expect(product.price).toBe(reviewed.listPrice)
-      expect(product.priceVerifiedAt).toBe(reviewed.verifiedAt)
-      expect(product.factVerificationStatus).toBe('verified')
+      expect(product.priceVerifiedAt).toBe(product.id==='catalog-037' ? null : reviewed.verifiedAt)
+      expect(product.factVerificationStatus).toBe(product.id==='catalog-037' ? 'pending' : 'verified')
       expect(['verified', 'identity_conflict']).toContain(reviewed.reviewStatus)
     })
     expect(productVerificationRecords['suqqu-the-liquid'].reviewedFacts.origin).toBeNull()
@@ -155,11 +155,11 @@ describe('product verification records', () => {
     expect(productExpansionRecords.filter((record) => record.dataIssues?.length).map((record) => record.id)).toEqual(expect.arrayContaining([
       'catalog-037', 'catalog-041', 'catalog-086', 'catalog-093', 'catalog-096', 'catalog-104', 'catalog-109',
     ]))
-    expect(products.filter((product) => product.id.startsWith('catalog-')).every((product) => product.recommendationReady === true && product.rating === null && Object.keys(product.metrics).length === 0)).toBe(true)
+    expect(products.filter((product) => product.id.startsWith('catalog-')).every((product) => product.recommendationReady === (product.id!=='catalog-037') && product.rating === null && Object.keys(product.metrics).length === 0)).toBe(true)
     expect(expansionVerificationRecords['catalog-042'].commerce.status).toBe('verified')
     expect(expansionVerificationRecords['catalog-042'].reviewedFacts.reviewStatus).toBe('verified')
     expect(expansionVerificationRecords['catalog-042'].reviewedFacts.listPrice).toBe(61)
-    expect(expansionVerificationRecords['catalog-037'].commerce.status).toBe('verified')
+    expect(expansionVerificationRecords['catalog-037'].commerce.status).toBe('pending')
     expect(expansionVerificationRecords['catalog-041'].commerce.status).toBe('verified')
   })
 
@@ -207,10 +207,10 @@ describe('product verification records', () => {
       expect(product).toMatchObject({
         rating: null,
         metrics: {},
-        recommendationReady: true,
+        recommendationReady: productId!=='catalog-037',
         shadeRecommendationReady: false,
         imageAuthorizationStatus: 'pending',
-        factVerificationStatus: 'verified',
+        factVerificationStatus: productId==='catalog-037' ? 'pending' : 'verified',
       })
     })
 
@@ -267,14 +267,17 @@ describe('product verification records', () => {
     expect(byId['catalog-065'].madeIn).toContain('其他/other')
   })
 
-  it('inherits known brand regions from matching products in the first 35 records and keeps table prices', () => {
+  it('inherits known brand regions from matching products in the first 35 records and separates historical table prices from selected versions', () => {
     const byId = Object.fromEntries(products.map((product) => [product.id, product]))
     expect(byId['catalog-063'].brandRegion).toBe('美国')
     expect(byId['catalog-097'].brandRegion).toBe('美国')
     expect(byId['catalog-087'].brandRegion).toBe('中国')
     expect(byId['catalog-107'].brandRegion).toBe('中国')
-    expect(byId['catalog-037'].price).toBe(89)
-    expect(byId['catalog-041'].price).toBe(169)
+    expect(byId['catalog-037'].price).toBeNull()
+    expect(byId['catalog-041'].price).toBe(209)
+    expect(productExpansionRecords.find(r=>r.sequence==='37').tableSnapshot).toMatchObject({listPrice:89,specification:'30g'})
+    expect(productExpansionRecords.find(r=>r.sequence==='41').tableSnapshot.listPrice).toBe(169)
+    expect(productExpansionRecords.find(r=>r.sequence==='80').tableSnapshot.specification).toBe('5.5g')
   })
 
   it('keeps source-table specifications when screenshots show alternate variants', () => {
@@ -314,7 +317,7 @@ describe('product verification records', () => {
     })
 
     expect(productExpansionRecords.filter((record) => Number(record.sequence) >= 36).every((record) => record.image.authorizationStatus === 'pending')).toBe(true)
-    expect(products.filter((product) => product.id.startsWith('catalog-')).every((product) => product.recommendationReady === true && product.shadeRecommendationReady === false)).toBe(true)
+    expect(products.filter((product) => product.id.startsWith('catalog-')).every((product) => product.recommendationReady === (product.id!=='catalog-037') && product.shadeRecommendationReady === false)).toBe(true)
   })
 
   it('keeps all sequences unique and all 76 covers as actual WebP files', () => {

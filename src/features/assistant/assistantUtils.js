@@ -1,4 +1,5 @@
-import { products } from '../../data/products'
+import { applicable, eligible, hardAttributeGap, sensitiveConflict, requestedForm, ingredientExclusion } from '../../data/product-policy'
+import { publicProducts as products } from '../../data/public-catalog'
 import { legacyToForm, toPlanPayload } from '../makeup-plan/makeupPlanUtils'
 import { findMentionedProducts } from './intentUtils'
 import { extractRequestConditions } from './profileUtils'
@@ -75,20 +76,20 @@ function shadeSuggestion(shade) {
 export { extractProfile, skinRequestFromChoice } from './profileUtils'
 
 export function pickShade(product, profile) {
-  if (!product.shadeRecommendationReady) return { name: '参数色号待确认' }
+  if (!eligible(product,'shade')) return { name: '参数色号待确认' }
   return product.shades.find((shade) => profile.tone && shade.tone === profile.tone)
     || product.shades.find((shade) => /白皙|一白/.test(shade.lightness || shade.suitable || ''))
     || product.shades[0]
 }
 
 function scoreProduct(product, profile) {
-  let score = product.rating * 2 + Math.min(product.wear, 12) / 3
+  let score = product.rating * 2 + (applicable(product,'wear') && Number.isFinite(product.wear) ? Math.min(product.wear, 12) / 3 : 0)
   const skinValues = profile.skinValues?.length ? profile.skinValues : profile.skin ? [profile.skin] : []
-  if (skinValues.length) score += product.skins.some((skin) => skinValues.includes(skin)) ? 30 : -24
-  if (profile.finish) score += product.finish === profile.finish ? 20 : 0
+  if (applicable(product,'skins') && skinValues.length) score += product.skins.some((skin) => skinValues.includes(skin)) ? 30 : -24
+  if (applicable(product,'finish') && profile.finish) score += product.finish === profile.finish ? 20 : 0
   if (profile.scene) score += product.scenes.includes(profile.scene) ? 15 : 0
   if (profile.budget) score += product.price <= profile.budget ? 12 : -Math.min(18, (product.price - profile.budget) / 20)
-  if (profile.coverage) score += product.coverage === profile.coverage ? 10 : 0
+  if (applicable(product,'coverage') && profile.coverage) score += product.coverage === profile.coverage ? 10 : 0
   if (profile.category) score += product.category === profile.category ? 18 : -10
   return score
 }
@@ -102,12 +103,13 @@ export function recommendProducts(profile, text) {
   const mentioned = findMentionedProducts(text).filter((p) => !excludedBrands.some((brand) => brandMatches(brand, p.brand)))
   const skinValues = profile.skinValues?.length ? profile.skinValues : profile.skin ? [profile.skin] : []
   const pool = (mentioned.length ? mentioned : products).filter((product) => {
-    if (product.recommendationReady === false || excludedBrands.some((brand) => brandMatches(brand, product.brand))) return false
+    if (!eligible(product,'recommend') || hardAttributeGap(text) || sensitiveConflict(product,profile.sensitive || skinValues.includes('敏感肌')) || !requestedForm(product,text) || ingredientExclusion(text) || excludedBrands.some((brand) => brandMatches(brand, product.brand))) return false
     if (profile.category && product.category !== profile.category) return false
     if (!profile.category && /底妆|粉底/.test(text) && product.category !== '粉底液') return false
-    if (skinValues.length && !product.skins.some((skin) => skinValues.includes(skin))) return false
-    if (profile.sensitive && !product.skins.includes('敏感肌')) return false
+    if (applicable(product,'skins') && skinValues.length && !product.skins.some((skin) => skinValues.includes(skin))) return false
+    if (applicable(product,'skins') && profile.sensitive && !product.skins.includes('敏感肌')) return false
     if (/不(?:要|喜欢|想要)?哑光/.test(text) && product.finish === '哑光') return false
+    if (profile.rejectedActions?.includes(product.category)) return false
     if (profile.budget && (!Number.isFinite(product.price) || product.price > profile.budget)) return false
     return true
   })
@@ -127,6 +129,7 @@ export function localReply(text, profile, requestConditions = {}) {
 
   const mentioned = findMentionedProducts(text)
   const comparing = mentioned.length > 1 && !/推荐|想买|想选|排除|不要/.test(text) && !requestConditions.skinValues && !requestConditions.skinSkipped
+  if (comparing && (mentioned.length>3 || mentioned.some(p=>!eligible(p,'compare')))) return {text:'请核对商品名称和版本后再比较。',products:[]}
   const matches = comparing ? mentioned.slice(0, 3) : recommendProducts(profile, text)
   if (!matches.length) {
     if (profile.skinLabel && !profile.skinSkipped) {
@@ -145,7 +148,7 @@ export function localReply(text, profile, requestConditions = {}) {
     else if (profile.skin && product.skins.includes(profile.skin)) reasons.push(`适合${profile.skin}`)
     if (profile.finish && product.finish === profile.finish) reasons.push(`符合${profile.finish}偏好`)
     if (profile.scene && product.scenes.includes(profile.scene)) reasons.push(`适合${profile.scene}`)
-    if (profile.budget && product.price <= profile.budget) reasons.push('在预算内')
+    if (profile.budget && Number.isFinite(product.price) && product.price <= profile.budget) reasons.push('在预算内')
     if (!reasons.length) reasons.push(fallbackProductReason(product))
     return `${index + 1}. ${product.brand} ${product.name}：${shadeSuggestion(shade)}，${reasons.join('、')}。`
   })

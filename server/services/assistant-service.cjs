@@ -25,7 +25,6 @@ const { checkAnswer } = require('./assistant/answer-check.cjs')
 const { SHANGHAI_TIME_ZONE, buildDialogueDecision } = require('./assistant/dialogue-decision.cjs')
 const { createWeatherProvider } = require('../providers/weather-provider.cjs')
 const taskStateModule = import('../../src/features/assistant/task-state.js')
-
 const VISUAL_LABELS = {
   brow: { straight: '平直眉', curved: '弯眉', rising: '上扬眉' },
   eyes: { round: '偏圆眼型', almond: '杏仁眼', elongated: '细长眼型', elongatedUp: '细长上扬眼型' },
@@ -381,6 +380,7 @@ function continueWeatherLocationClarification(query, messages = []) {
 function createAssistantService({ zhipuProvider: provider, weatherProvider: providedWeatherProvider, makeupPlanService, products, verificationRecords = {}, clock = () => new Date(), traceSink, executionOptions = {} }) {
   const weatherProvider = providedWeatherProvider || createWeatherProvider()
   const weatherCache = new Map()
+  products = products.filter(p => require('../../src/data/product-policy.js').eligible(p))
   const plans = makeupPlanService || require('./makeup-plan-service.cjs').createMakeupPlanService({ zhipuProvider: provider, products, clock })
   const facts = createProductFactsIndex(products, verificationRecords)
   async function answerOne({ query, messages = [], profile = {}, taskState = null, visualAnalysis = null }, context = {}) {
@@ -626,7 +626,7 @@ function createAssistantService({ zhipuProvider: provider, weatherProvider: prov
         if (weatherContext?.ambiguousCity) return reply(weatherLocationClarification(weatherContext.ambiguousCity, weatherContext.candidates), 'clarification', [], false, null,
           { status: 'clarification', missing: ['需要国家或地区以区分同名城市。'] })
         allowedProducts = products.filter((p) => selectRecommendations([p], parameters.recommendation, query).length)
-        const result = await answerKnowledge({ query: knowledgeQuery, presentationQuery: `${knowledgeQuery}；${context.originalQuery || routedQuery}`, intent: 'beauty_knowledge', provider: zhipuProvider, budget: context.budget, products: context.suppressProducts ? [] : allowedProducts, retrieval: lookup(knowledgeQuery, 'beauty_knowledge', { maxChars: Math.min(3200, context.budget?.knowledgeChars ?? 3200), maxEntries: context.budget?.knowledgeEntries ?? 6 }) })
+        const result = await answerKnowledge({ query: knowledgeQuery, presentationQuery: context.separateRecommendations ? knowledgeQuery : `${knowledgeQuery}；${context.originalQuery || routedQuery}`, intent: 'beauty_knowledge', provider: zhipuProvider, budget: context.budget, products: context.suppressProducts ? [] : allowedProducts, retrieval: lookup(knowledgeQuery, 'beauty_knowledge', { maxChars: Math.min(3200, context.budget?.knowledgeChars ?? 3200), maxEntries: context.budget?.knowledgeEntries ?? 6 }) })
           const weatherAdvice = weatherRequested ? weatherMakeupAdvice(weatherContext, clock(), query) : ''
           const timeNote = timeLimitedMakeupNote(query)
         const weatherSources = weatherContext?._weather ? [{ kind: 'weather', title: `${weatherContext.city}天气`, url: weatherContext.sourceUrl,
@@ -701,6 +701,17 @@ function createAssistantService({ zhipuProvider: provider, weatherProvider: prov
         })
       }
       if (plan.path === 'catalog_recommendation') {
+        // A negative clause can be split off as a separate recommendation task.
+        if (require('../../src/data/product-policy.js').declinesRecommendation(query)) {
+          return reply('已跳过这项推荐。')
+        }
+        if (context.techniqueIds?.length) {
+          const whole=await extractParameters(context.originalQuery,{},products)
+          const conditions=parameters.recommendation
+          conditions.budget ??= whole.recommendation.budget
+          conditions.excludedBrands=[...new Set([...(conditions.excludedBrands || []),...whole.recommendation.excludedBrands])]
+        }
+        if (require('../../src/data/product-policy.js').hardAttributeGap(query)) return reply('缺少能证明该硬性要求的同版本资料，暂不推荐具体商品。')
         const baseCategories = ['粉底液', '气垫', '遮瑕', '散粉', '隔离', '有色面霜']
         const hasSkinCondition = Boolean(parameters.recommendation.skin || parameters.recommendation.skinValues?.length)
         const skippedSkin = parameters.recommendation.skinSkipped === true || guidance?.selections?.includes('skin-unknown') === true || guidance?.stopGuidance && !hasSkinCondition
@@ -717,7 +728,20 @@ function createAssistantService({ zhipuProvider: provider, weatherProvider: prov
           skinMetadataFallback = fallback.length > 0
           return fallback
         })
+        if (context.techniqueIds?.length && selection.length) {
+          const entries = knowledge.knowledgeEntries.filter(e=>context.techniqueIds.includes(e.id))
+          const { matches } = require('./assistant/knowledge-products.cjs').matchTechnique(entries,context.originalQuery || query,selection.map(x=>x.product))
+          for (const item of selection) {
+            const match=matches.find(m=>m.product.id===item.product.id)
+            if (!match) continue
+            item.knowledgeEvidenceIds=match.knowledgeEvidenceIds
+            item.evidence.push('可配合上面的'+item.product.category+'手法，实际效果需试用')
+          }
+        }
         allowedProducts = selection.map(({ product }) => product)
+        if (require('../../src/data/product-policy.js').ingredientExclusion(query)) {
+          return reply('现有成分记录不足以确认排除项，暂不推荐具体商品。请核对对应版本的完整成分表。')
+        }
         const unverifiedSkinCategories = skinMetadataFallback
           ? [...new Set(selection.map(({ product }) => product.category))]
           : []
@@ -756,6 +780,9 @@ function createAssistantService({ zhipuProvider: provider, weatherProvider: prov
       if (plan.path === 'product_fact' || plan.path === 'product_comparison') {
         if (isCatalogSizeQuestion(query)) return reply(`YasPretty 目前收录的都是${catalogSize}规格。具体包装是否附替换芯或赠品，要看所选套装的清单。`)
         const resolution = resolveProducts(query, products, messages)
+        if (plan.path==='product_comparison' && resolution.products.some(p=>!require('../../src/data/product-policy.js').eligible(p,'compare'))) {
+          return reply('所选商品版本或规格有冲突，暂不能可靠比较。请先核对版本。','clarification')
+        }
         allowedProducts = resolution.products
         const linkOnly = isPurchaseLinkRequest(question) && classifyProductResearchTopic(question) === 'purchase_link'
         const policyNote = linkOnly ? '购买入口只使用受控记录中已核验的淘宝或天猫对应品牌官方旗舰店直接商品链接。缺少合规记录时保留待核验，不以品牌官网商品页或其他店铺替代。' : ''
@@ -765,6 +792,7 @@ function createAssistantService({ zhipuProvider: provider, weatherProvider: prov
           return reply([prompt, policyNote].filter(Boolean).join('\n\n'), 'clarification')
         }
         const result = await answerProductFacts({ products: resolution.products, index: {
+          variants: id => facts.variants(id),
           productLink: (id, selector) => facts.productLink(id, selector),
           read: (productId, fields, selector = {}) => scope.sync('facts', definitions.facts, { productId, fields, selector }, () => facts.read(productId, fields, selector)),
         }, query: question, messages, profile: parameters.profile, provider: linkOnly ? null : zhipuProvider, intent })
@@ -823,7 +851,7 @@ function createAssistantService({ zhipuProvider: provider, weatherProvider: prov
           if (weatherContext?.missingCity) return reply('你方便告诉我所在城市吗？我先确认当地天气，再结合环境给你建议。', 'clarification', [], false, null,
             { status: 'clarification', missing: ['需要城市才能查询天气。'] })
           allowedProducts = products.filter((p) => selectRecommendations([p], parameters.recommendation, query).length)
-          const result = await answerKnowledge({ query: knowledgeLookupQuery, presentationQuery: `${knowledgeLookupQuery}；${context.originalQuery || routedQuery}`, intent, provider: zhipuProvider, budget: context.budget, products: context.suppressProducts ? [] : allowedProducts, retrieval })
+          const result = await answerKnowledge({ query: knowledgeLookupQuery, presentationQuery: context.separateRecommendations ? knowledgeLookupQuery : `${knowledgeLookupQuery}；${context.originalQuery || routedQuery}`, intent, provider: zhipuProvider, budget: context.budget, products: context.suppressProducts ? [] : allowedProducts, retrieval })
           const weatherAdvice = weatherRequested ? weatherMakeupAdvice(weatherContext, clock(), query) : ''
           const timeNote = timeLimitedMakeupNote(query)
           const weatherSources = weatherContext?._weather ? [{ kind: 'weather', title: `${weatherContext.city}天气`, url: weatherContext.sourceUrl,
@@ -1023,6 +1051,8 @@ function createAssistantService({ zhipuProvider: provider, weatherProvider: prov
             const result = await runOne({ ...requestInput, query: executionQuery, messages }, {
               subtask: results.length + 1, skinDiscomfort: safetyPause,
               skipSkinGuidance: true, suppressProducts: decomposition.suppressProducts, searchState,
+              techniqueIds: results.flatMap(r=>r.coverage.flatMap(c=>c.knowledgeIds)),
+              separateRecommendations: decomposition.questions.some(q=>intentRouter(q.executionQuery,products,[])==='catalog_recommendation'),
             })
             result.coverage = result.coverage.map((item) => ({ ...item, question: query }))
             results.push(result)

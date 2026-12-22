@@ -79,8 +79,8 @@ describe('whole-plan currency and shared business validation', () => {
     expect(plans.validateModelDraft(draft, selection, products)).toBeNull()
   })
   it('retains excluded-brand, skin, finish and readiness hard conditions in both paths', () => {
-    const products = [...catalog, product('excluded', '眉妆', 1, { brand: '禁用品牌' }), product('dry', '眉妆', 1, { skins: ['干皮'] }),
-      product('finish', '眉妆', 1, { finish: '哑光' }), product('pending', '眉妆', 1, { recommendationReady: false }), product('unknown-price', '眉妆', null)]
+    const products = [...catalog, product('excluded', '眉妆', 1, { brand: '禁用品牌' }), product('dry', '粉底液', 1, { skins: ['干皮'] }),
+      product('finish', '粉底液', 1, { finish: '哑光' }), product('pending', '眉妆', 1, { recommendationReady: false }), product('unknown-price', '眉妆', null)]
     const selection = select(products, 0, { skinType: '油皮', finishPreferences: ['自然光泽'], excludedBrands: ['禁用品牌'] })
     const plan = plans.buildLocalPlan(selection)
     expect(selection.candidates.map(({ product }) => product.id)).toEqual(expect.arrayContaining(catalog.map((product) => product.id)))

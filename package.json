@@ -4,6 +4,12 @@
   "version": "0.0.0",
   "type": "module",
   "scripts": {
+    "products:source-audit": "node scripts/products-import.mjs",
+    "products:clean": "node scripts/products-import.mjs",
+    "products:match": "node scripts/products-import.mjs",
+    "products:validate": "node scripts/products-audit.mjs validate",
+    "products:audit": "node scripts/products-audit.mjs",
+    "products:evaluate": "node scripts/xiaoy-rag-stage4.mjs",
     "knowledge:validate": "node scripts/knowledge-index.mjs validate",
     "knowledge:build": "node scripts/knowledge-index.mjs build",
     "knowledge:audit": "node scripts/knowledge-index.mjs audit",

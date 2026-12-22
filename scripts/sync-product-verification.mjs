@@ -63,6 +63,30 @@ function copyEvidence(sourcePath, destinationDirectory, fileStem, kind, label) {
   return evidenceFile(sourcePath, `/verification/${basename(destinationDirectory)}/${fileStem}${extension}`, kind, label)
 }
 
+// Refresh renamed originals without rebuilding or republishing historical media.
+if (process.argv.includes('--refresh-original-paths')) {
+  const { evidenceSync, generatedProductEvidence: records } = await import('../src/data/product-verification.generated.js')
+  const manifestPath = join(PUBLIC_ROOT, 'manifest.json')
+  const manifest = JSON.parse(readFileSync(manifestPath, 'utf8'))
+  const record = records['fenty-pro-filtr']
+  const [folder, ...extra] = readdirSync(DETAIL_ROOT).filter(name => name.startsWith('29 FANBEAUTY'))
+  const [qualification, ...more] = listFiles(BUSINESS_ROOT).filter(f => /^29.*FANBEAUTY/.test(basename(f)))
+  if (!folder || !qualification || extra.length || more.length) throw Error('29 号证据路径不唯一')
+  if (evidenceFile(qualification).sha256!=='6852dd6296a8551875475e5737737c15d1483cdacca75fb252cc54b506dc3c0f') throw Error('29 号资质指纹变化，需复核')
+  record.sourceProductFolder = webPath(relative(ROOT, join(DETAIL_ROOT,folder)))
+  for (const file of record.publicEvidence) {
+    if (file.kind !== 'store_identity') file.originalSourcePath = record.sourceProductFolder + '/' + basename(file.originalSourcePath)
+    if (evidenceFile(join(ROOT,file.originalSourcePath)).sha256 !== file.sha256) throw Error('原图指纹变化，需复核')
+  }
+  Object.assign(record.businessQualification,{fileName:basename(qualification),originalSourcePath:webPath(relative(ROOT,qualification))})
+  manifest.products['fenty-pro-filtr'] = record
+  const header = readFileSync(GENERATED_FILE,'utf8').split('export const generatedProductEvidence = ')[0]
+  if (evidenceSync.productCount !== Object.keys(records).length || !header.includes('export const evidenceSync')) throw Error('历史清单结构发生变化')
+  writeFileSync(GENERATED_FILE,header+'export const generatedProductEvidence = '+JSON.stringify(records,null,2)+'\n')
+  writeFileSync(manifestPath,JSON.stringify(manifest,null,2))
+  process.exit(0)
+}
+
 const detailDirectories = readdirSync(DETAIL_ROOT, { withFileTypes: true })
   .filter((entry) => entry.isDirectory())
   .sort((a, b) => a.name.localeCompare(b.name, 'zh-CN', { numeric: true }))

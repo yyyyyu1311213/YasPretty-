@@ -74,7 +74,7 @@ function record(sequence, shades, options = {}) {
     sourceVariants: options.sourceVariants || [],
     issues: options.issues || [],
     source: {
-      workbookPath: '产品核验信息/YasPretty-35款产品淘宝人工核验表.xlsx',
+      workbookPath: sequence===29 ? '产品核验信息/YasPretty-111款产品淘宝人工核验表.xlsx' : '产品核验信息/YasPretty-35款产品淘宝人工核验表.xlsx',
       workbookSheet: '淘宝人工核验',
       workbookNameCell: `C${row}`,
       workbookMatchCell: `K${row}`,

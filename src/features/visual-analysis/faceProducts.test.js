@@ -14,7 +14,8 @@ describe('face technique product matching', () => {
     expect(round.every(x => products.includes(x.product) && x.reason)).toBe(true)
     for (const id of ['brow','nose','cheeks','contour']) {
       const picks = matchFaceProducts({ id, categories: ['修容','腮红'] }, feature, products)
-      expect(new Set(picks.map(m => m.product.id)).size).toBe(3)
+      expect(new Set(picks.map(m => m.product.id)).size).toBe(['nose','contour'].includes(id) ? 2 : 3)
+      expect(picks.some(m=>m.product.id==='catalog-110')).toBe(false)
     }
     expect(matchFaceProducts({ id: 'lips' }, { ...feature, code: 'balanced' }, products).length).toBeGreaterThan(0)
   })

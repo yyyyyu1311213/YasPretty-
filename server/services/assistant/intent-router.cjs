@@ -7,7 +7,6 @@ const { requestsWebSearch } = require('./research-request.cjs')
 const { isPurchaseLinkRequest, hasProductFactQuestion, classifyProductResearchTopic, resolveProductResearchTarget, isProductResearchRequired } = require('./product-research-policy.cjs')
 const { createIntentDecision } = require('./intent-contract.cjs')
 const { decideResearchPolicy } = require('./research-policy.cjs')
-
 const discomfortTerms = '红肿|刺痛|灼痛|灼热|破损|皮肤破|瘙痒|明显不适|刮破|剃破|出血|渗液'
 const negatedDiscomfort = new RegExp(`(?:没有|没|并无|未见|无|不再)(?:明显)?(?:${discomfortTerms})(?:[、和或及与]*(?:${discomfortTerms}))*`, 'g')
 function hasSkinDiscomfort(text) {
@@ -118,6 +117,8 @@ function intentRouter(query, products = [], messages = [], knowledgeOptions = {}
   // Version, formula and packaging changes are external current facts. Even
   // when a catalog item is named, its controlled snapshot cannot establish a
   // recent change, so use the source-validated research path.
+  if ((specified || reference) && /笔头|线条粗细|几色|商品形式|产品形式|使用场景|适用场景|品类|类型|质地|遮盖能力|哪[个家]公司生产|备案|生产企业|生产厂家|生产商|境内责任人|剂型|功效评价|功效证据|版本记录|历史参考价|成分资料|使用部位|使用方式|成分记录/.test(text)
+    && !/最新|实时|在售|联网|改版|促销|现在|今天/.test(text)) return /对比|比较/.test(text) ? 'product_comparison' : 'product_fact'
   if (isVersionChange(text) && (specified || reference || context)) return 'external_research'
   if (/(对比|比较|区别|差多少|哪个好|哪个更)/.test(text) && (specified || reference)) return 'product_comparison'
   if (isCompletePlan(text)) return 'makeup_plan'
@@ -135,7 +136,7 @@ function intentRouter(query, products = [], messages = [], knowledgeOptions = {}
   if (reference && !isExternalObject(text)) return resolution.allSelected && resolution.products.length > 1 ? 'product_comparison' : 'product_fact'
   if (isWeatherText(text)) return 'external_question'
   if (isTimely(text)) return 'external_research'
-  if (isRecommendation(text) && (context || /皮|肌|预算|妆效/.test(text) || /粉底|底妆|气垫|素颜霜|眉妆|眉笔|眉粉|眉胶|修容粉|修容膏/.test(text)
+  if (isRecommendation(text) && (context || /眼线|腮红|眼影|唇妆|口红|唇釉|睫毛膏|修容/.test(text) || /皮|肌|预算|妆效/.test(text) || /粉底|底妆|气垫|素颜霜|眉妆|眉笔|眉粉|眉胶|修容粉|修容膏/.test(text)
     || /^(?:请|帮我|给我)?(?:推荐(?:一下)?|选什么|哪个好)[。？?！!\s]*$/.test(text))) return 'catalog_recommendation'
   if (specified || context && (isFact(text) || isOverview(text))) return 'product_fact'
   if (hasBeautyScope(text)) return 'external_question'

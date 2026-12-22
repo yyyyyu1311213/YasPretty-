@@ -3,6 +3,7 @@ import { renderToStaticMarkup } from 'react-dom/server'
 import { createHash } from 'node:crypto'
 import fs from 'node:fs'
 import { products } from '../../../data/products'
+import { productExpansionRecords } from '../../../data/product-expansion'
 import { getProductVerification } from '../../../data/product-verification'
 import origins from '../data/productDetailOrigins.json'
 import { detailReasons } from '../data/productDetailCopy'
@@ -25,7 +26,8 @@ describe('product detail refinement — YAS-2026-0057', () => {
     for (const [index, record] of origins.records.entries()) {
       expect(record.id).toBe(`catalog-${String(index + 36).padStart(3, '0')}`)
       expect(record.workbookRow).toBe(index + 2)
-      expect(record.productName).toBe(products.find(product => product.id === record.id).name)
+      const source = productExpansionRecords.find(item => item.id === record.id)
+      expect(record.productName).toBe(source.tableSnapshot?.productName || source.productName)
       expect(record.transcriptionStatus).toBe('source_recorded')
       for (const value of [record.brandRegion, record.origin, record.basis, record.note]) expect(hasDetailValue(value)).toBe(true)
       if (record.originEvidence) expect(fs.existsSync(record.originEvidence.path)).toBe(true)
@@ -36,7 +38,8 @@ describe('product detail refinement — YAS-2026-0057', () => {
     const byId = id => getProductDetailPresentation(products.find(product => product.id === id))
     expect(byId('catalog-056')).toMatchObject({ brandRegion: '韩国', origin: '中国', originRecord: { workbookOrigin: '韩国', resolution: { decision: 'owner_confirmed_product_screenshot' } } })
     expect(byId('catalog-092')).toMatchObject({ brandRegion: '美国', origin: '比利时', originRecord: { workbookOrigin: '意大利' } })
-    expect(byId('catalog-041')).toMatchObject({ brandRegion: '法国', origin: '中国' })
+    expect(byId('catalog-041')).toMatchObject({ brandRegion: '法国', origin: '中国', originRecord:null })
+    for (const id of ['catalog-037','catalog-062','catalog-065','catalog-080','catalog-108']) expect(byId(id).origin).toBe('待核验')
     expect(byId('catalog-045').origin).toBe('美国／加拿大／意大利')
     expect(byId('catalog-045').originNote).toContain('具体批次')
     expect(byId('catalog-063').origin).toBe('加拿大')
@@ -85,12 +88,12 @@ describe('product detail refinement — YAS-2026-0057', () => {
     for (const id of ['make-up-for-ever-hd', 'catalog-036', 'catalog-056', 'fenty-pro-filtr']) {
       const product = products.find(product => product.id === id)
       const markup = renderToStaticMarkup(<ProductDetailSources product={product} />)
-      expect((markup.match(/<dt>/g) || []).length).toBe(2)
+      expect((markup.match(/<dt>(?:图片来源|权利人 \/ 发布方)<\/dt>/g) || []).length).toBe(2)
       expect(markup).toContain('版权归原权利人所有')
       expect(markup).toContain('权利人 / 发布方')
       expect(markup).not.toContain('<dt>采集日期</dt>')
       expect(markup).not.toContain('<dt>授权状态</dt>')
-      if (product.imageSource.sourcePageUrl) expect(markup).toContain('查看产品图片来源页')
+      if (product.imageSource.sourcePageUrl) expect(markup).toMatch(/查看产品图片来源页|来源已归档，链接待核验/)
       else { expect(markup).toContain('原始来源页暂缺'); expect(markup).not.toContain('查看产品图片来源页') }
     }
   })

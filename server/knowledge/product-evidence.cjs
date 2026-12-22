@@ -1,6 +1,6 @@
 const { isDeepStrictEqual: equal } = require('node:util')
 const schemas = require('./contracts.cjs')
-const { matchesProductItemUrl, fieldLabels } = require('./product-facts-schema.cjs')
+const { matchesProductItemUrl, fieldLabels, archiveLabels } = require('./product-facts-schema.cjs')
 const { freeze, digest } = require('./normalize.cjs')
 
 function resolveProductVariant(product, records, selector = {}) {
@@ -17,10 +17,9 @@ function fieldState(record, applicable = true) {
   if (!applicable && record.value === null) return 'not_applicable'
   return record.value === null || record.status === 'unknown' ? 'missing' : record.status
 }
+const { applicability } = require('../../src/data/product-policy.js')
 function applicable(category, field) {
-  if (field === 'refill') return category === '气垫'
-  if (!['coverage', 'skins'].includes(field)) return true
-  return ['粉底液', '气垫', '遮瑕', '有色面霜', '素颜霜', '隔离'].includes(category) || field === 'skins' && category === '散粉'
+  return applicability(category,field)!=='not_applicable'
 }
 function scopedUrl(source, record, authorization) {
   return authorization && record.productId === authorization.productId && record.version === authorization.version &&
@@ -44,7 +43,7 @@ function projectProductFacts(product, snapshot, authorization) {
       const id = 'field:' + digest([product.id, record.version, record.sku, record.field, site.id])
       evidence.push(schemas.evidence.parse({ id, sourceId: site.id, sourceVersion: site.version, documentId: null,
         evidenceType: 'product_record', chunkIds: [], supportedClaimIds: [], supportedFields: [record.field],
-        excerpt: null, locator: raw.label, supportScope: fieldLabels[record.field],
+        excerpt: null, locator: raw.label, supportScope: fieldLabels[record.field] || archiveLabels[record.field],
         supportLevel: record.status === 'conflict' ? 'conflict' : record.value === null ? 'unconfirmed' : 'field',
         verificationStatus: record.status, verifiedAt: record.verifiedAt,
         limitations: [...record.limitations, ...raw.limitations], productId: record.productId, productVersion: record.version,

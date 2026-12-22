@@ -1,7 +1,8 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { useEffect } from 'react'
-import { products } from '../../../data/products'
+import { eligible, purchase } from '../../../data/product-policy'
+import { publicProducts as products } from '../../../data/products'
 import * as verification from '../../../data/product-verification'
 import { emptyFilters } from '../catalogUtils'
 import ProductCard from './ProductCard'
@@ -124,7 +125,7 @@ describe('catalog filters and results', () => {
     expect(props.onClear).toHaveBeenCalledOnce()
     const markup = renderToStaticMarkup(empty)
     expect(markup).toContain('没有找到对应档案')
-    expect(markup).toContain('111 条资料')
+    expect(markup).toContain('109 条资料')
   })
 
   it('shows the makeup table return action only for makeup table entries', () => {
@@ -156,8 +157,8 @@ describe('catalog profile and drawer', () => {
       }
       expect(drawer).not.toContain('class="metric-grid"')
       expect(profile).not.toContain('class="assessment-grid"')
-      const commerce = verification.getProductVerification(item.id).commerce
-      expect(profile.includes('打开官方商品链接')).toBe(commerce.status === 'verified' && Boolean(commerce.productUrl))
+      const commerce = verification.getProductVerification(item.id)
+      expect(profile.includes('打开官方商品链接')).toBe(Boolean(purchase(item,commerce)))
     }
   })
 
@@ -214,7 +215,7 @@ describe('catalog profile and drawer', () => {
     expect(onClose).toHaveBeenCalledTimes(3)
     byClass(tree, 'full-profile-action').props.onClick()
     expect(onOpenFullProfile).toHaveBeenCalledExactlyOnceWith(product)
-    const recommended = products.filter((p) => p.id !== product.id && (p.category === product.category || p.finish === product.finish)).slice(0, 3)
+    const recommended = products.filter((p) => p.id !== product.id && eligible(p,'recommend') && p.category === product.category).slice(0, 3)
     const buttons = [...nodes(byClass(tree, 'recommendation-list'))].filter((n) => n.type === 'button')
     expect(buttons).toHaveLength(recommended.length)
     buttons.forEach((button) => button.props.onClick())

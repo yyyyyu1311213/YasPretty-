@@ -1,4 +1,6 @@
 // Shared by schema, deterministic selection and model/tool output validation.
+const { eligible, applicable, sensitiveConflict } = require('../../src/data/product-policy.js')
+const { brandMatches } = require('./assistant/brand-matching.cjs')
 const PLAN_STEPS = Object.freeze({
   prep: { category: '妆前', products: [] },
   base: { category: '底妆', products: ['粉底液', '气垫'] },
@@ -28,11 +30,11 @@ function validStepStructure(steps) {
 
 function matchesHardConditions(product, profile) {
   const price = moneyCents(product.price)
-  return product.recommendationReady !== false && price !== null
-    && (profile.skinType === 'unknown' || product.skins.includes(profile.skinType))
+  return !profile.sensitivities?.length && !sensitiveConflict(product,profile.skinType==='敏感肌') && eligible(product,'plan') && price !== null
+    && (!applicable(product,'skins') || profile.skinType === 'unknown' || product.skins.includes(profile.skinType))
     && (!profile.budgetTotal || price <= moneyCents(profile.budgetTotal))
-    && (!profile.finishPreferences.length || profile.finishPreferences.includes(product.finish))
-    && !profile.excludedBrands.some((brand) => String(product.brand).trim().toLowerCase() === brand.trim().toLowerCase())
+    && (!applicable(product,'finish') || !profile.finishPreferences.length || profile.finishPreferences.includes(product.finish))
+    && !profile.excludedBrands.some((brand) => brandMatches(product.brand, brand))
 }
 
 const primaryIds = (steps) => [...new Set(steps.map((step) => step.primaryProductId).filter(Boolean))]
