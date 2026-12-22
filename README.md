@@ -1,5 +1,9 @@
 # YasPretty 小Y
 
+**2026-12-22 小Y RAG 专项阶段 5（R.111）done / 人工验收通过。** 项目负责人明确回复“人工验收通过，上传到github上去”，实现提交为 `f6d8f03`；阶段 4 回退基线为 `26d478c`。本阶段新增 `server/knowledge/retrieval/`，在同一受控资料上按中文词项和具体手法检索，按子问题分配原有预算。进入「小Y智能选妆」问“鼻子旁边卡粉怎么办”或“黑眼圈怎么遮，遮完之后怎么定妆”，也可在工作台修改肤质再创建方案。教程可离线使用，资料不全会提示缺口。无可靠匹配且无模型时可能暂不可用。未改商品事实、来源和推荐评分。阶段 6 是下一唯一 `current / 待开发授权`，本次未实施。
+
+在有完整基线历史的开发仓库运行 `node --expose-gc scripts/xiaoy-rag-stage5.mjs`，按[隔离复跑说明](docs/xiaoy-rag-stage-5-validation.md)指定新输出目录。[架构与问题表](docs/xiaoy-rag-stage-5-retrieval-architecture.md)、[指标及逐题差异](docs/xiaoy-rag-stage-5-evaluation.md)、[文件、命令、首轮失败及回退](docs/xiaoy-rag-stage-5-validation.md)、[人工验收](docs/xiaoy-rag-stage-5-acceptance.md)。专项为合成评测，旧多轮与联网路由仍存在失败。以下历史条目按记录当时状态保留。
+
 **2026-12-22 小Y RAG 专项阶段 4（R.111）已人工验收通过。** 本轮以 `3394a80` 为开发回退基线，并在归档前整合远端视觉妆容提交 `c65dd3c`。111 款已清洗，109 款可展示，103 款可推荐，67 个默认购买入口。主站在产品详情展开“备案与资料范围（待核验）”，或问小Y“橘朵精塑自动眉笔02号备案编号”。归档摘要只对应所列样本。未新核实在售版本、成交价或图片授权。应用无需原始采集文件。可运行 `npm run products:validate`、`npm run products:audit` 和 `npm run products:evaluate`。详见[架构](docs/xiaoy-rag-stage-4-product-architecture.md)、[清洗](docs/xiaoy-rag-stage-4-data-cleaning.md)、[逐件台账](docs/xiaoy-rag-stage-4-product-audit.md)、[接入示例](docs/xiaoy-rag-stage-4-integration.md)、[验证与回退](docs/xiaoy-rag-stage-4-validation.md)。阶段 5 尚未启动。以下日期条目按当时状态留档。
 
 **2026-12-21 小Y RAG 专项阶段 3（R.111）已人工验收并归档至 `dev` 的 `72372ee`。** 项目负责人明确授权将本阶段上传到 GitHub，推送后已核对本地与 `origin/dev` 一致。主站进入“小Y智能选妆”可试“眼线怎么画”“补妆怎么做”“假睫毛怎么卸”。无 Key 时可读本地教程。工作台干皮定妆可读分区建议。现有 124 篇知识、660 个片段、104 个来源。386 条断言中 91 条完成限定范围的原文对照，295 条待核。商业教学占比较高，页面显示来源不能证明每句话。未改商品事实、图片、推荐权重或隐私流程。阶段 4～11 未实施。
