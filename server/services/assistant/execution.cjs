@@ -48,6 +48,7 @@ function createExecution({ id = traceId(), requestId = '', signal, sink = () => 
   const productIds = new Set(products.map((p) => p.id))
   const knowledgeVersions = new Map(knowledge.map((entry) => [entry.id, entry.version]))
   let closed = false
+  let denied = new Set()
   function emit(fields) {
     // Call sites supply only enumerated operations/codes and catalog-owned IDs.
     // Never serialize arguments, errors, task snapshots, URLs, or plan objects.
@@ -72,10 +73,14 @@ function createExecution({ id = traceId(), requestId = '', signal, sink = () => 
     const completed = new Set(), active = new Set(), statuses = new Map(), sourceKeys = new Set(), controllers = new Map()
     emit({ operation: 'plan', subtask: plan.subtask, intent: plan.intent, path: plan.path,
       taskRef: taskState?.taskId ? createHash('sha256').update(taskState.taskId).digest('hex').slice(0, 16) : null,
-      taskVersion: plan.taskVersion, revision: plan.revision, steps: plan.steps.map((s) => s.name), fallback: plan.fallback,
+      taskVersion: plan.taskVersion, revision: plan.revision, steps: plan.steps.map((s) => s.name).filter(name=>!denied.has(name)), fallback: plan.fallback,
       limits: { ...maximum }, deadlineMs: Math.max(0, deadline - now()) })
     function begin(name) {
       check()
+      if(denied.has(name)){
+        emit({operation:'denied',tool:name,code:'USER_RESTRICTION'})
+        throw new AppError('UNPLANNED_TOOL','本轮不使用该工具。',400)
+      }
       const step = plan.steps.find((s) => s.name === name)
       if (!step || step.dependsOn.some((dep) => !completed.has(dep) && !active.has(dep))) throw new AppError('UNPLANNED_TOOL', '本轮执行步骤不符合计划。', 500)
       if (name === 'model' && statuses.get('knowledge') === 'failed') {
@@ -162,7 +167,7 @@ function createExecution({ id = traceId(), requestId = '', signal, sink = () => 
       },
     }
   }
-  return { id, requestId, scope, check, counts,
+  return { restrict(names){denied=new Set(names);for(const tool of denied) emit({operation:'denied',tool,code:'USER_RESTRICTION'})}, id, requestId, scope, check, counts,
     failure(subtask, error) { emit({ operation: 'subtask', subtask, status: 'unavailable', code: safeCode(error) }) },
     result(result) { emit({ operation: 'result', status: result.coverage?.every((item) => item.status === 'answered') ? 'answered' : 'incomplete',
       coverage: (result.coverage || []).map((item, index) => ({ subtask: index + 1, status: item.status, missingCount: item.missing.length })),

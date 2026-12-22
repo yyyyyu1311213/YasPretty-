@@ -64,13 +64,14 @@ export function VisualAnalysisContext({ visualAnalysis, busy = false, onChoose, 
 }
 
 export default function XiaoYAssistant({ onOpenProduct, visualAnalysis, onClearVisualAnalysis }) {
-  const { messages, profile, input, setInput, busy, mode, activeModel, activity, messageEndRef, profileTags, sendMessage, retryMessage, resetConversation } = useAssistant({ visualAnalysis })
+  const { messages, profile: savedProfile, taskState, focusProduct, input, setInput, busy, mode, activeModel, activity, messageEndRef, profileTags, sendMessage, retryMessage, resetConversation } = useAssistant({ visualAnalysis, onClearVisualAnalysis })
+  const other=Boolean(taskState && taskState.subject!=='self')
+  const profile=other?{}:savedProfile
   const { form, plan, status: planStatus, error: planError, update, togglePriority, createPlan } = useMakeupPlan(profile)
   const planSectionRef = useRef(null)
 
   function restartConversation() {
     resetConversation()
-    onClearVisualAnalysis?.()
   }
 
   useEffect(() => {
@@ -98,7 +99,7 @@ export default function XiaoYAssistant({ onOpenProduct, visualAnalysis, onClearV
           <div className="xiaoy-avatar"><span>Y</span><div><b>小Y</b><small>YasPretty Beauty Advisor</small></div></div>
           <div className="xiaoy-profile-group">
             <ProfileSummary profile={profile} />
-            <p className="xiaoy-profile-count">已记录 {profileTags} 项偏好</p>
+            <p className="xiaoy-profile-count">{other ? '正在为他人提供建议，未使用本人偏好' : '已记录 '+profileTags+' 项偏好'}</p>
           </div>
           <div className="xiaoy-privacy"><ShieldCheck size={17} /><p><b>你的偏好由你掌控</b><span>当前记录仅保存在本机浏览器，可通过“重新开始”清除。</span></p></div>
         </aside>
@@ -106,9 +107,9 @@ export default function XiaoYAssistant({ onOpenProduct, visualAnalysis, onClearV
         <MakeupWorkbench form={form} status={planStatus} error={planError} update={update} togglePriority={togglePriority} createPlan={createPlan} />
 
         <div className="xiaoy-main">
-          <VisualAnalysisContext visualAnalysis={visualAnalysis} busy={busy} onChoose={sendMessage} onClear={onClearVisualAnalysis} />
+          <VisualAnalysisContext visualAnalysis={other||taskState?.conditions?.visualDenied?null:visualAnalysis} busy={busy} onChoose={sendMessage} onClear={onClearVisualAnalysis} />
           <div className="xiaoy-chat">
-            <AssistantMessages messages={messages} profile={profile} busy={busy} activity={activity} messageEndRef={messageEndRef} onOpenProduct={onOpenProduct} onChoose={sendMessage} onRetry={retryMessage} />
+            <AssistantMessages messages={messages} profile={profile} busy={busy} activity={activity} messageEndRef={messageEndRef} onOpenProduct={product=>{focusProduct(product); onOpenProduct(product)}} onChoose={sendMessage} onRetry={retryMessage} />
 
             {messages.length === 1 && messages[0].id !== 'welcome' && !messages[0].question && <div className="xiaoy-prompts">{quickPrompts.map((prompt) => <button key={prompt} onClick={() => sendMessage(prompt)}>{prompt}<ChevronRight size={15} /></button>)}</div>}
 
@@ -119,7 +120,7 @@ export default function XiaoYAssistant({ onOpenProduct, visualAnalysis, onClearV
             <p className="xiaoy-disclaimer">推荐用于缩小选择范围，不替代线下试色或专业皮肤诊断。</p>
           </div>
 
-          {plan && (
+          {!other && plan && (
             <section className="xiaoy-plan-section" ref={planSectionRef} aria-label="生成的妆容方案">
               <PlanResult plan={plan} onOpenProduct={onOpenProduct} />
             </section>

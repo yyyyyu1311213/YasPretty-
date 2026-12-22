@@ -27,13 +27,13 @@ async function directParameters(query, profile = {}, products = [], messages = [
   const excludedBrands = mentionedBrands.filter((brand) => {
     const mention = findBrandMention(text, brand)
     const prefix = text.slice(0, mention.index)
-    return /(?:不要(?:推荐)?|排除|不考虑)\s*$/.test(prefix) && !/(?:不用排除|不再排除|取消排除)\s*$/.test(prefix)
+    return /(?:不要(?:推荐)?|排除|不考虑)(?:[^，。；,;]{1,25}[和、及])?\s*$/.test(prefix) && !/(?:不用排除|不再排除|取消排除)\s*$/.test(prefix)
   })
   const removedExcludedBrands = mentionedBrands.filter((brand) => {
     const mention = findBrandMention(text, brand)
-    return /(?:不用排除|不再排除|取消排除)\s*$/.test(text.slice(0, mention.index))
+    return /(?:也?可以接受|也可以)/.test(text.slice(mention.index)) || /(?:不用排除|不再排除|取消排除)\s*$/.test(text.slice(0, mention.index))
   })
-  const brands = mentionedBrands.filter((brand) => !excludedBrands.includes(brand))
+  const brands = mentionedBrands.filter((brand) => !excludedBrands.includes(brand) && !removedExcludedBrands.includes(brand))
   const productIds = namedProducts(text, products).filter((p) => !excludedBrands.includes(p.brand)).map((p) => p.id)
   return { profile: stated, recommendation: { ...extractRequestConditions(conditionText, stated), brands, excludedBrands: excludedBrands.map(canonicalBrand), removedExcludedBrands: removedExcludedBrands.map(canonicalBrand), productIds,
     routePreference: routePreferenceFromText(text, messages) } }
@@ -105,11 +105,11 @@ function planInput(query, profile, conditions = {}) {
       skinType: ['油皮', '混油皮', '干皮', '混干皮', '敏感肌'].includes(profile.skin) ? profile.skin : 'unknown',
       skinTypeSource: profile.skin ? 'self_reported' : 'unknown',
       undertone: ['冷调', '暖调', '中性调'].includes(profile.tone) ? profile.tone : 'unknown',
-      finishPreferences: [profile.finish || '自然光泽'], concerns: [], budgetTotal: conditions.budget ?? profile.budget ?? 0,
+      finishPreferences: [profile.finish || '自然光泽'], concerns: [], budgetTotal: conditions.totalBudget ?? conditions.budget ?? profile.budget ?? 0,
       skillLevel: '新手', excludedBrands: conditions.excludedBrands || [], sensitivities: require('../../../src/data/product-policy.js').ingredientExclusion(query) ? ['成分排除需核对完整配方'] : [], city: profile.city || '',
     },
     makeupRequest: {
-      scene: profile.scene || query.match(/面试|通勤|约会|拍照|夏季|秋冬|长时间带妆|答辩/)?.[0] || '日常',
+      scene: conditions.scene || profile.scene || query.match(/面试|通勤|约会|拍照|夏季|秋冬|长时间带妆|答辩/)?.[0] || '日常',
       // Route preference is request-scoped; never infer or persist gender.
       style: routeStyles[routePreference] || style,
       wearHours: wear ? Math.min(24, Math.max(1, Number(wear[1]))) : 8,

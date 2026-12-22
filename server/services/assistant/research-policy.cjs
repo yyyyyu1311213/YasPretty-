@@ -1,3 +1,4 @@
+const { deniesNetwork, deniesWeather, outsideScope } = require('../../../src/features/assistant/dialogue-policy.js')
 const { requestsWebSearch } = require('./research-request.cjs')
 const { isProductResearchRequired } = require('./product-research-policy.cjs')
 
@@ -9,14 +10,16 @@ const currentFactPattern = /(?:最新|当前|实时|今天|今日|明天|明日|
 function decideResearchPolicy({ query = '', intent = '', weather = false, matchedCatalogProduct = false } = {}) {
   const text = String(query || '')
   const freshness = freshnessPattern.test(text) ? 'current' : 'stable'
-  if (['off_topic', 'unsupported_sensitive', 'greeting_help', 'clarification'].includes(intent)) {
+  if (deniesNetwork(text) || weather && deniesWeather(text) || outsideScope(text) || ['off_topic', 'unsupported_sensitive', 'greeting_help', 'clarification'].includes(intent)) {
     return { shouldSearch: false, tool: 'none', freshness, reason: '该意图不允许调用外部检索。', fallback: 'local_or_refusal' }
   }
   if (weather && currentWeatherPattern.test(text)) {
     return { shouldSearch: true, tool: 'weather', freshness: 'current', reason: '用户询问当前或指定日期天气，使用天气 provider。', fallback: 'state_unavailable_without_guessing' }
   }
   const explicitSearch = requestsWebSearch(text)
-  const needsCurrentBeautyEvidence = currentFactPattern.test(text) && beautyScopePattern.test(text)
+  const dailyContext = /今天|今日|明天|明日|今晚|明早/.test(text) && !/最新|实时|价格|成分|新品|改版|上市|促销|公告|口碑|测评|配方|销量|排行/.test(text)
+    && ['beauty_knowledge','catalog_recommendation','makeup_plan'].includes(intent)
+  const needsCurrentBeautyEvidence = !dailyContext && currentFactPattern.test(text) && beautyScopePattern.test(text)
   const productFactNeedsEvidence = isProductResearchRequired({ query: text, intent, productMatched: matchedCatalogProduct })
   const shouldSearch = explicitSearch || intent === 'external_research' || needsCurrentBeautyEvidence || productFactNeedsEvidence
   if (!shouldSearch) return { shouldSearch: false, tool: 'none', freshness, reason: '未检测到需要外部证据的美妆时效问题。', fallback: 'controlled_knowledge_or_local' }

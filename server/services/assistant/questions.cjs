@@ -12,7 +12,7 @@ function isQuestion(text) {
 // independent question. Keeping them attached prevents a harmless request
 // such as "能讲简单点吗" from becoming an off-topic refusal section.
 function isAnswerStyleModifier(text) {
-  return /^(?:能不能|能|可以|请|麻烦)?(?:讲|说|解释|回答|写|表达)(?:得|的)?(?:再)?(?:简单|简短|直接|清楚|通俗|白话|接地气|详细|具体)(?:一点|点|些)?(?:吗|呢)?$/u.test(text)
+  return /^(?:再|更)(?:讲|说)(?:详细|具体)(?:一点|点|些)?$/.test(text) || /^(?:能不能|能|可以|请|麻烦)?(?:讲|说|解释|回答|写|表达)(?:得|的)?(?:再)?(?:简单|简短|直接|清楚|通俗|白话|接地气|详细|具体)(?:一点|点|些)?(?:吗|呢)?$/u.test(text)
     || /^(?:请)?把步骤说清楚(?:一点)?(?:吧)?$/u.test(text)
     || /^(?:再|更)?(?:详细|具体)(?:一点|点|些)?(?:说|讲|解释)?(?:吧|呢)?$/u.test(text)
     || /^(?:换个|换一种|再给我一种|还有别的)(?:化妆)?风格(?:吧|呢)?$/u.test(text)
@@ -30,7 +30,7 @@ function isMakeupProgressionFollowup(text) {
 
 function isContextualRequest(text) {
   const trimmed = String(text || '').trim()
-  if (isAnswerStyleModifier(trimmed) || isContextualFollowup(trimmed) || isTutorialContinuation(trimmed)) return true
+  if (/^(?:再|更)(?:讲|说)(?:详细|具体)/.test(trimmed) || isAnswerStyleModifier(trimmed) || isContextualFollowup(trimmed) || isTutorialContinuation(trimmed)) return true
   const parts = String(text || '').split(/(?:然后|接下来|接着|并且|同时)/u)
     .map((part) => part.replace(/^[，,；;。！？!?\s]+|[，,；;。！？!?\s]+$/gu, '').trim()).filter(Boolean)
   return parts.length > 0 && parts.every((part) => isAnswerStyleModifier(part) || isContextualFollowup(part) || isTutorialContinuation(part))
@@ -148,7 +148,7 @@ function jointTutorial(text, products) {
 function decomposeQuestions(query, products = [], messages = []) {
   const suppressProducts = suppressesProductSuggestions(query)
   const fullQuery = suppressProducts ? String(query).trim() : jointTutorial(String(query).trim(),products)
-  const weatherMakeupTask = isWeatherText(fullQuery)
+  const weatherMakeupTask = isWeatherText(fullQuery) && !/；[^；]*天气/.test(fullQuery)
     && ['makeup_plan', 'catalog_recommendation', 'beauty_knowledge'].includes(intentRouter(fullQuery, products, messages))
   const chunks = (weatherMakeupTask ? [fullQuery] : fullQuery
     .replace(/(?:另外|此外|还有|并且|同时|顺便|以及|还想知道|再问)(?:说说|问一下)?/g, '；')

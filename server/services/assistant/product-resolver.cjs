@@ -29,7 +29,7 @@ function productNameVariants(product) {
   const chinese = name.replace(/[a-zA-Z\s]+/g, '')
   return [...new Set([name, ...(product.archive?.alias ? [product.archive.alias] : []), ...(chinese && chinese !== name && /\p{Script=Han}/u.test(chinese) ? [chinese] : [])])]
 }
-const referencePattern = /后一款|前一款|第[一二三123](?:款|个)|上一款|这款|那款|这个|它/
+const referencePattern = /前两款|后两款|这两(?:款|个)|最后一个|刚才那个|上一个|上面那款|便宜一点的那个|刚推荐的|刚才说的|哪一款更|后一款|前一款|第[一二三123](?:款|个)|上一款|这款|那款|这个|它/
 const genericName = /^(?:底妆|粉底液?|气垫|遮瑕液?|散粉|素颜霜|隔离|有色面霜|眉妆|眉笔|眉粉|眉胶|腮红|睫毛膏|眼影|眼线|口红|唇膏|唇妆|修容)$/
 const categoryNames = {
   粉底液: ['粉底液', '粉底'], 气垫: ['气垫'], 遮瑕: ['遮瑕'], 散粉: ['散粉', '蜜粉'],
@@ -84,6 +84,17 @@ function resolveRecentChoice(query, products, messages) {
   const result = (selection, ambiguous = false, allSelected = false) => ({ products: selection, ambiguous, referenced: true, allSelected })
   if (!candidates.length || recent.length > 3) return result([], true)
   if (collective) return result(candidates, false, true)
+  if (/前两款|后两款|这两(?:款|个)|哪一款更|第一款.*第二款/.test(query)) {
+    if (candidates.length<2 || /这两|哪一款更/.test(query) && candidates.length!==2) return result(candidates,true)
+    return result(/后两款/.test(query)?candidates.slice(-2):candidates.slice(0,2),false,true)
+  }
+  if (/最后一个/.test(query)) return result([candidates.at(-1)])
+  if (/便宜一点的那个/.test(query)) {
+    if(!candidates.every(p=>Number.isFinite(p.price))) return result([],true)
+    const low=Math.min(...candidates.map(p=>p.price))
+    const cheaper=candidates.filter(p=>p.price===low)
+    return result(cheaper,cheaper.length!==1)
+  }
   const ordinal = query.match(/第([一二三123])(?:款|个)/)?.[1]
   if (ordinal) {
     const index = ({ 一: 0, 二: 1, 三: 2, 1: 0, 2: 1, 3: 2 })[ordinal]

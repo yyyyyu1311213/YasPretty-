@@ -637,3 +637,50 @@ describe('小Y状态与发送流程', () => {
     expect(() => render()).toThrow(error)
   })
 })
+
+describe('R.111-6 客户端提交边界',()=>{
+  it.each(['revision','schemaVersion','subject'])('rejects mismatched %s without overwriting the task',async key=>{
+    requestAssistant.mockResolvedValueOnce(answer({intent:'beauty_knowledge'}))
+    await render().sendMessage('眉毛怎么画')
+    const previous=render().taskState
+    const invalid={...previous,revision:previous.revision+1,[key]:{revision:previous.revision,schemaVersion:9,subject:'other'}[key]}
+    requestAssistant.mockResolvedValueOnce(answer({taskState:invalid,text:'失效的合成回答'}))
+    await render().sendMessage('展开讲讲')
+    expect(render().taskState).toEqual(previous)
+    expect(latest().retry).toBeDefined()
+    expect(latest().content).not.toContain('失效的合成回答')
+  })
+  it('resets while pending, accepts the new result first and ignores a late success',async()=>{
+    const old=deferred()
+    requestAssistant.mockReturnValueOnce(old.promise).mockResolvedValueOnce(answer({intent:'beauty_knowledge',text:'新的教程'}))
+    const pending=render().sendMessage('我是干皮，推荐气垫')
+    await render().sendMessage('重新开始')
+    await render().sendMessage('教我画眉毛')
+    old.resolve(answer({text:'旧气垫'}))
+    await pending
+    expect(latest().content).toBe('新的教程')
+    expect(render().profile).toEqual({})
+    expect(render().taskState.revision).toBe(1)
+  })
+  it('isolates offline corrections from other people and preserves a network veto',async()=>{
+    vi.stubGlobal('navigator',{onLine:false})
+    await render().sendMessage('我是油皮，推荐粉底液，预算600')
+    await render().sendMessage('换成气垫')
+    expect(render().taskState.conditions).toMatchObject({budget:600,skin:'油皮',category:'气垫'})
+    await render().sendMessage('不要联网查最新粉底价格')
+    expect(render().taskState.conditions.networkDenied).toBe(true)
+    await render().sendMessage('给朋友推荐气垫')
+    expect(render().taskState.subject).toBe('other')
+    expect(render().taskState.conditions.skin).toBeUndefined()
+    expect(render().taskState.conditions.budget).toBeUndefined()
+    expect(render().profile).toMatchObject({skin:'油皮',budget:600})
+    expect(requestAssistant).not.toHaveBeenCalled()
+  })
+  it('removes misattributed conditions from the personal profile',async()=>{
+    requestAssistant.mockResolvedValue(answer({intent:'catalog_recommendation'}))
+    await render().sendMessage('我是油皮，预算300')
+    await render().sendMessage('这些是我朋友的情况，不是我的')
+    expect(render().profile).toEqual({})
+    expect(requestAssistant.mock.calls.at(-1)[0]).toMatchObject({profile:{},messages:[]})
+  })
+})

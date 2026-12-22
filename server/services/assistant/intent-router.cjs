@@ -1,3 +1,4 @@
+const {contextualIntent,effectiveText}=require('./dialogue-resolution.cjs')
 const { BROW_TOPIC } = require('../../knowledge/brow-topic.cjs')
 const { productContext, referencePattern, resolveProducts } = require('./product-resolver.cjs')
 const { isKnownWeatherCity } = require('../../providers/weather-provider.cjs')
@@ -58,11 +59,16 @@ const isIdentityOnlyStatement = (text) => /^(?:我(?:(?:是|属于|只是|也是
 
 function intentRouter(query, products = [], messages = [], knowledgeOptions = {}) {
   const text = String(query || '').trim()
+  if (isSensitive(text)) return 'unsupported_sensitive'
+  const effective=effectiveText(text)
+  if (effective!==text) return effective ? intentRouter(effective,products,messages,knowledgeOptions) : 'clarification'
+  if (/快手妆/.test(text)) return 'beauty_knowledge'
+  const contextual=contextualIntent(text,knowledgeOptions.taskState)
+  if(contextual) return contextual
   const context = productContext(text, products)
   const resolution = resolveProducts(text, products, messages)
   const reference = (referencePattern.test(text) || resolution.referenced) && !/手机|打印机|电脑|汽车/.test(text)
   const specified = resolution.products.length > 0
-  if (isSensitive(text)) return 'unsupported_sensitive'
   // 不可验证的绝对化效果不能进入商品推荐，避免模型用相邻品类或资料外保证作答。
   if (isUnverifiableGuarantee(text) && /口红|唇膏|唇妆|底妆|粉底|气垫|遮瑕|定妆|持妆|脱妆|掉色/.test(text)) return 'product_fact'
   // Identity alone is neither a makeup goal nor a product-filtering condition.
@@ -95,6 +101,8 @@ function intentRouter(query, products = [], messages = [], knowledgeOptions = {}
   // contains a particular ingredient or has a proven effect.
   if (isClaimLiteracyQuestion(text)) return 'beauty_knowledge'
   if (isPurchaseLinkRequest(text) && !/怎么用|教程|手法|技巧/.test(text)) return isExternalObject(text) && !context ? 'off_topic' : 'product_fact'
+  const explicitScope = specified || context || reference || hasMakeupTopic(text) || /口红|防晒|睫毛|烟酰胺|视黄醇|美容|美白|洗面奶|护唇|精华|粉扑|眼线|眉笔|眼影|腮红|香水/.test(text)
+  if (!explicitScope && (requestsWebSearch(text) || isTimely(text)) && !/^(?:这款|刚才|它|这个)/.test(text)) return 'off_topic'
   if (requestsWebSearch(text) && !specified && !reference && !context) return 'external_research'
   // A timely product topic without a concrete catalog item still needs current
   // web evidence. Do not stop at a product-fact clarification just because the
@@ -164,4 +172,4 @@ function needsWebSearch(query, intent = intentRouter(query), products = [], mess
     matchedCatalogProduct: resolveProducts(query, products, messages).products.length > 0 }).needsWeb
 }
 
-module.exports = { intentRouter, intentDecision, needsOnlineResearch, needsWebSearch, hasSkinDiscomfort, hasEyeExposure, hasAppearanceInference, hasBeautyScope, isWeatherText, isWeatherMakeupRequest, isWeatherTechniqueRequest, isCatalogSizeQuestion, isUnverifiableGuarantee, isContextualFollowup, isVersionChange }
+module.exports = { isSensitive, intentRouter, intentDecision, needsOnlineResearch, needsWebSearch, hasSkinDiscomfort, hasEyeExposure, hasAppearanceInference, hasBeautyScope, isWeatherText, isWeatherMakeupRequest, isWeatherTechniqueRequest, isCatalogSizeQuestion, isUnverifiableGuarantee, isContextualFollowup, isVersionChange }

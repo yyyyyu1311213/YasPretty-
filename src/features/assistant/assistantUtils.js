@@ -1,3 +1,4 @@
+import { allowedByTask } from './condition-policy.js'
 import { applicable, eligible, hardAttributeGap, sensitiveConflict, requestedForm, ingredientExclusion } from '../../data/product-policy'
 import { publicProducts as products } from '../../data/public-catalog'
 import { legacyToForm, toPlanPayload } from '../makeup-plan/makeupPlanUtils'
@@ -26,8 +27,8 @@ export function exclusionsFor(text, inherited = []) {
     if (!match) continue
     const index = String(text).toLowerCase().indexOf(match.toLowerCase())
     const before = String(text).slice(0, index)
-    const excludedNow = /(?:不要|排除|不考虑)\s*$/.test(before) && !/(?:不用排除|不再排除|取消排除)\s*$/.test(before)
-    const removedNow = /(?:不用排除|不再排除|取消排除)\s*$/.test(before)
+    const excludedNow = /(?:不要|排除|不考虑)(?:[^，。；,;]{1,25}[和、及])?\s*$/.test(before) && !/(?:不用排除|不再排除|取消排除)\s*$/.test(before)
+    const removedNow = /^(?:也?可以接受|也可以)/.test(text.slice(index+match.length)) || /(?:不用排除|不再排除|取消排除)\s*$/.test(before)
     if (removedNow) excluded = excluded.filter((brand) => !brandMatches(brand, product.brand))
     else if (excludedNow && !excluded.some((brand) => brandMatches(brand, product.brand))) excluded.push(product.brand)
   }
@@ -103,7 +104,7 @@ export function recommendProducts(profile, text) {
   const mentioned = findMentionedProducts(text).filter((p) => !excludedBrands.some((brand) => brandMatches(brand, p.brand)))
   const skinValues = profile.skinValues?.length ? profile.skinValues : profile.skin ? [profile.skin] : []
   const pool = (mentioned.length ? mentioned : products).filter((product) => {
-    if (!eligible(product,'recommend') || hardAttributeGap(text) || sensitiveConflict(product,profile.sensitive || skinValues.includes('敏感肌')) || !requestedForm(product,text) || ingredientExclusion(text) || excludedBrands.some((brand) => brandMatches(brand, product.brand))) return false
+    if (!allowedByTask(product,profile) || !eligible(product,'recommend') || hardAttributeGap(text) || sensitiveConflict(product,profile.sensitive || skinValues.includes('敏感肌')) || !requestedForm(product,[text,profile.form,profile.color].filter(Boolean).join(' ')) || ingredientExclusion(text) || excludedBrands.some((brand) => brandMatches(brand, product.brand))) return false
     if (profile.category && product.category !== profile.category) return false
     if (!profile.category && /底妆|粉底/.test(text) && product.category !== '粉底液') return false
     if (applicable(product,'skins') && skinValues.length && !product.skins.some((skin) => skinValues.includes(skin))) return false

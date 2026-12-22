@@ -1,3 +1,4 @@
+const { allowedByTask } = require('../../../src/features/assistant/condition-policy.js')
 const { eligible, hardAttributeGap, sensitiveConflict, applicable, ingredientExclusion, requestedForm, candidateContext } = require('../../../src/data/product-policy.js')
 const { AppError } = require('../../errors.cjs')
 const { brandMatches } = require('./brand-matching.cjs')
@@ -11,7 +12,7 @@ function selectRecommendations(products, conditions, query = '') {
     : conditions.category ? [conditions.category] : []
   return products.filter((p) => {
     const needsSkinMatch = applicable(p,'skins')
-    return eligible(p,'recommend') && !hardAttributeGap(query) && !sensitiveConflict(p,conditions.sensitive || skinValues.includes('敏感肌') || /敏感肌/.test(query)) && !ingredientExclusion(query) && requestedForm(p,query)
+    return allowedByTask(p,conditions) && eligible(p,'recommend') && !hardAttributeGap(query) && !sensitiveConflict(p,conditions.sensitive || skinValues.includes('敏感肌') || /敏感肌/.test(query)) && !ingredientExclusion(query) && requestedForm(p,[query,conditions.form,conditions.color].filter(Boolean).join(' '))
     && (!conditions.brands?.length || conditions.brands.includes(p.brand))
     && (!conditions.productIds?.length || conditions.productIds.includes(p.id))
     && (!categories.length || categories.includes(p.category))

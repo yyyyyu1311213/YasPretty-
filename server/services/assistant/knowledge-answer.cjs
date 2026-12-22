@@ -61,7 +61,13 @@ async function answerKnowledge({ query, presentationQuery = query, intent, provi
     }
   }
   if (!entries.every(isCurrentEntry)) return stale()
-  const rendered = localKnowledgeAnswer(ordered, entries.every(entry => faceFeatureEntries.has(entry.id)) ? '\n\n' : '')
+  let rendered = localKnowledgeAnswer(ordered, entries.every(entry => faceFeatureEntries.has(entry.id)) ? '\n\n' : '')
+  if (!focusedFaceAnswer && ordered.length===1 && /简单一点|说人话|总结一下|详细一点|分步骤/.test(presentationQuery)) {
+    const [entry]=ordered
+    const simple=/简单一点|说人话|总结一下/.test(presentationQuery)
+    const instructions=(simple ? entry.techniques.slice(0,1):entry.techniques).map((line,i)=>simple?line:(i+1)+'. '+line)
+    rendered=[...entry.conditions,...instructions,...entry.limitations,...(entry.safetyBoundaries||[])].join('\n')
+  }
   if (result.trace) {
     const visible = ordered.flatMap(chunksFor).filter(c => rendered.includes(c.content))
     result.trace.received.push({ consumer: 'local_render', chunkIds: visible.map(c=>c.id) })

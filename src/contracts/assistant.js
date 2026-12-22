@@ -89,6 +89,7 @@
  * @property {{kind: string, prompt: string, awaiting: boolean}|null} pending
  * @property {{flow: string, step: number, completed: string[]}} progress
  * @property {{question?: GuidedQuestion, beginnerContext?: BeginnerContext}|null} [continuation] 有界续接上下文，插问后使用，结束时删除。
+ * @property {{role:string, topic:string, displayed:string[], city:string, day:string, planSteps:string[], aside:boolean, attempts:number}} [dialogue] 旧版可缺省，按受控 ID 顺序解析。
  * @property {TaskState|null} suspended 非递归的可恢复快照。
  */
 

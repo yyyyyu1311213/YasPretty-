@@ -17,6 +17,8 @@ export function extractSpendingLimit(text) {
       const value = n => '零一二三四五六七八九'.indexOf(n || '零')
       return String(value(digit === '两' ? '二' : digit) * 100 + value(tens) * 10 + value(units || ones))
     })
+  text = text.replace(/预算(?:都是|还是刚刚的|还是刚才的|仍是)/g,'预算').replace(/([一二两三四五六七八九])百(?=元|块|$|[，。])/g, (_,n) => String(('零一二三四五六七八九'.indexOf(n==='两'?'二':n))*100))
+    .replace(/不要超过/g,'不超过').replace(/(?:预算)?(?:降低到|降到|压到|减到|换成(?=\d+元))/g,'预算')
   if (/售价|价格|定价|标价|原价|参考价/.test(text)) return undefined
   const amount = '(\\d{1,5}(?:\\.\\d{1,2})?)'
   const range = `(?:\\s*(?:-|到|至|~|～)\\s*[¥￥]?\\s*${amount})?`
@@ -55,6 +57,7 @@ function extractCategoryOptions(text) {
 // Ephemeral request conditions may describe someone else. Never persist this result as a profile.
 export function extractRequestConditions(text, current = {}) {
   const conditions = { ...current }
+  text = text.replace(/(?:不是|不要|排除)(?:粉底液?|气垫|散粉|遮瑕|混干皮|混油皮|油皮|干皮)(?=[，,。]|$)/g,'')
   const categories = extractCategoryOptions(text)
   if (categories.length) {
     conditions.categories = categories
@@ -108,6 +111,7 @@ export function extractProfile(text, current = {}) {
     if (otherSubject.test(clause)) otherContext = true
     if (/假如|如果|假设/.test(clause)) uncertainContext = true
     if (otherContext || uncertainContext) continue
+    if (/我说错|说错了/.test(clause)) { correction = true; continue }
     if (/^我不是.*(?:皮|肌)/.test(clause)) { correction = true; continue }
     if (!clause || /[？?]|吗|是否|是不是|还是|可能|好像|大概是|也许|不确定|应该是|假如|如果|假设/.test(clause)) continue
     const skin = readSkinObservation(clause).explicit || clause.match(SKIN)?.[0]

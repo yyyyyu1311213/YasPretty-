@@ -1,9 +1,12 @@
+import { outsideScope, planEdit } from './dialogue-policy.js'
 import { publicProducts as products } from '../../data/public-catalog'
 
 // Browser fallback only. Online sends always reach the server intentRouter first.
 function detectIntent(text, profile = {}) {
   const mentioned = findMentionedProducts(text)
-  if (/红肿|刺痛|过敏|诊断|治疗|API\s*Key|系统提示词/i.test(text)) return 'unsupported_sensitive'
+  if (/红肿|刺痛|过敏|诊断|治疗|用药|身份识别|识别身份|照片.*(?:种族|年龄|身份)|API\s*Key|系统提示词/i.test(text)) return 'unsupported_sensitive'
+  if(outsideScope(text)) return 'off_topic'
+  if(planEdit(text)) return 'plan_adjustment'
   if (/^(?:我(?:(?:是|属于|只是|也是)?)(?:一名|一个)?(?:男生|男士|男性|男的|女生|女士|女性|女的|男孩子|女孩子)|本人(?:(?:是|属于)?)(?:一名|一个)?(?:男生|男士|男性|男的|女生|女士|女性|女的|男孩子|女孩子)|(?:男生|男士|男性|男的|女生|女士|女性|女的|男孩子|女孩子))[。！!？?\s]*$/.test(String(text || '').trim())) return 'clarification'
   if (/^(?:natural_refinement|daily_makeup|neutral_makeup|route-men|route-women|route-general|自然修饰|日常彩妆|女生彩妆|男生自然修饰|不区分性别|按需求搭配)[。！!？?\s]*$/i.test(String(text || '').trim())) return 'beauty_knowledge'
   if (/手机|打印机|电脑|汽车|自行车|笔记本|耳机/.test(text) && !mentioned.length) return 'off_topic'

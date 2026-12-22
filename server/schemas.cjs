@@ -81,7 +81,13 @@ const taskConditionMetaSchema = z.object({
   modifiedRevision: z.number().int().min(0),
 }).strict()
 const taskContinuationSchema = z.object({ question: guidedQuestionSchema.optional(), beginnerContext: beginnerContextSchema.optional() }).strict().nullable().optional()
+const dialogueSchema = z.object({
+  role:z.string().max(10), topic:z.string().max(24), displayed:z.array(z.string().max(120)).max(3),
+  city:z.string().max(40), day:z.enum(['','今天','明天','后天']), planSteps:z.array(z.string().max(30)).max(12),
+  aside:z.boolean(), attempts:z.number().int().min(0).max(2),
+}).strict().optional()
 const suspendedTaskSchema = z.object({
+  dialogue: dialogueSchema,
   schemaVersion: z.literal(1), taskId: z.string().trim().min(1).max(80), revision: z.number().int().min(0),
   status: z.enum(['active', 'awaiting_input', 'paused', 'completed']), subject: z.enum(['self', 'other', 'unknown']),
   goal: z.object({ intent: z.string().max(40), category: z.string().max(40) }).strict(),
@@ -91,15 +97,7 @@ const suspendedTaskSchema = z.object({
   pending: z.object({ kind: z.string().max(40), prompt: z.string().max(200), awaiting: z.boolean() }).nullable(),
   progress: z.object({ flow: z.string().max(50), step: z.number().int().min(0).max(12), completed: z.array(z.string().max(50)).max(8) }).strict(),
 }).strict()
-const taskStateSchema = z.object({
-  schemaVersion: z.literal(1), taskId: z.string().trim().min(1).max(80), revision: z.number().int().min(0),
-  status: z.enum(['active', 'awaiting_input', 'paused', 'completed']), subject: z.enum(['self', 'other', 'unknown']),
-  goal: z.object({ intent: z.string().max(40), category: z.string().max(40) }).strict(),
-  conditions: z.record(z.string(), z.union([z.string().max(240), z.number().finite(), z.boolean(), z.array(z.string().max(240)).max(12)])).default({}),
-  conditionMeta: z.record(z.string(), taskConditionMetaSchema).default({}), focusProducts: z.array(z.string().max(120)).max(3),
-  continuation: taskContinuationSchema,
-  pending: z.object({ kind: z.string().max(40), prompt: z.string().max(200), awaiting: z.boolean() }).nullable(),
-  progress: z.object({ flow: z.string().max(50), step: z.number().int().min(0).max(12), completed: z.array(z.string().max(50)).max(8) }).strict(),
+const taskStateSchema = suspendedTaskSchema.extend({
   suspended: suspendedTaskSchema.nullable(),
 }).strict()
 

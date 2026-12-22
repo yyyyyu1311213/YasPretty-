@@ -2,7 +2,7 @@ const { resolveProducts } = require('./product-resolver.cjs')
 const { decideResearchPolicy } = require('./research-policy.cjs')
 
 const categoryPattern = /粉底液|粉底|底妆|气垫|遮瑕|散粉|蜜粉|眉笔|眉粉|眼影|腮红|口红|唇膏|睫毛膏|修容/
-const currentPattern = /最新|近期|最近|当前|实时|现在|今天|今日|明天|明日|今晚|明早|今年|新品|上市|发售|促销|价格|多少钱|现价|成分|配方|口碑|测评|销量|排行|改版|改款|换代|新版|旧版/
+const currentPattern = /召回|最新|近期|最近|当前|实时|现在|今天|今日|明天|明日|今晚|明早|今年|新品|上市|发售|促销|价格|多少钱|现价|成分|配方|口碑|测评|销量|排行|改版|改款|换代|新版|旧版/
 const cityPattern = /(?:在|查询|查一下|搜索|看看)([\p{Script=Han}]{2,12}?)(?:市)?(?:今天|明天|后天|现在|今晚|明早|天气|气温|温度)|^([\p{Script=Han}]{2,10}?)(?:市)?(?:今天|明天|后天|今晚|明早|现在|当前|实时)/u
 
 function extractIntentEntities(query, products = [], messages = []) {
@@ -33,7 +33,7 @@ function createIntentDecision({ query, intent, products = [], messages = [], wea
     entities.city ? `识别到地点：${entities.city}。` : '',
     research.reason,
   ].filter(Boolean)
-  return { intent, confidence, entities, needsWeb: research.tool === 'web_search', researchKind: research.tool,
+  return { intent, confidence, confidenceKind: 'rule_score', entities, needsWeb: research.tool === 'web_search', researchKind: research.tool,
     needsClarification: intent === 'clarification', reasons }
 }
 
