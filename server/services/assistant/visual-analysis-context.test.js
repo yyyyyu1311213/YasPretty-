@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import schemas from '../../schemas.cjs'
 import assistantService from '../assistant-service.cjs'
 import { products } from '../../../src/data/products.js'
@@ -25,6 +25,15 @@ describe('visual analysis assistant context', () => {
     } } }).success).toBe(false)
   })
 
+  it('accepts bounded quality metadata and continues to reject raw imagery fields', () => {
+    expect(assistantRequestSchema.safeParse({ query: '眼妆怎么画', visualAnalysis: {
+      ...context, confidence: 'uncalibrated', processingLocation: 'browser', qualityIssues: ['光线不足'],
+    } }).success).toBe(true)
+    expect(assistantRequestSchema.safeParse({ query: '眼妆怎么画', visualAnalysis: {
+      ...context, qualityIssues: Array(9).fill('光线不足'),
+    } }).success).toBe(false)
+  })
+
   it('adds only the related feature for a generic makeup question', () => {
     const query = visualKnowledgeQuery('眼妆怎么画', context)
     expect(query).toContain('参考眼型：杏仁眼')
@@ -37,6 +46,30 @@ describe('visual analysis assistant context', () => {
     const query = visualKnowledgeQuery('杏仁眼怎么化妆', context)
     expect(query).toBe('杏仁眼怎么化妆')
     expect(visualKnowledgeQuery('眼妆怎么画', null)).toBe('眼妆怎么画')
+  })
+
+  it('ignores injected corrections for estimated features and unknown or occluded values', () => {
+    const estimated = { ...context, corrections: { eyes: 'elongated' } }
+    expect(visualKnowledgeQuery('眼妆怎么画', estimated)).toContain('杏仁眼')
+    const unknown = { ...context, features: { eyes: { ...context.features.eyes, code: 'unknown' } }, corrections: {} }
+    expect(visualKnowledgeQuery('眼妆怎么画', unknown)).toBe('眼妆怎么画')
+    const occluded = { ...context, features: { eyes: { ...context.features.eyes, code: 'occluded', source: 'user' } }, corrections: { eyes: 'almond' } }
+    expect(visualKnowledgeQuery('眼妆怎么画', occluded)).toBe('眼妆怎么画')
+  })
+
+  it('suspends estimates on poor quality, accepts a personal correction and avoids providers', async () => {
+    const query = '眼妆怎么画'
+    const blurred = { ...context, qualityIssues: ['照片可能模糊'] }
+    expect(visualKnowledgeQuery(query, blurred)).toBe(query)
+    const corrected = { ...blurred, features: { eyes: { ...context.features.eyes, source:'user' } }, corrections:{ eyes:'almond' } }
+    expect(visualKnowledgeQuery(query, corrected)).toContain('杏仁眼')
+    expect(assistantRequestSchema.safeParse({ query, visualAnalysis: { ...blurred, corrections:{ eyes:'非法' } } }).success).toBe(false)
+    const provider = { configured: true, chat: vi.fn(), search: vi.fn() }
+    const service = assistantService.createAssistantService({ zhipuProvider: provider, products })
+    const result = await service.answer({ query, visualAnalysis: corrected })
+    expect(result.answer).toContain('杏仁眼')
+    expect(provider.chat).not.toHaveBeenCalled()
+    expect(provider.search).not.toHaveBeenCalled()
   })
 
   it('routes an omitted eye-makeup question through the existing feature knowledge entries', async () => {

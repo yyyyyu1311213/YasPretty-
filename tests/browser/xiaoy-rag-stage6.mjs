@@ -119,7 +119,8 @@ try {
     const retry=await ask()
     await check('retry',retry.taskState.revision===1 && /眼线/.test(retry.content) && await page.locator('.xiaoy-message.user').count()===1)
     await reset()
-    let release, arrived
+    let release, arrived, delivered
+    const settled=new Promise(resolve=>{delivered=resolve})
     const gate=new Promise(resolve=>{release=resolve})
     const held=new Promise(resolve=>{arrived=resolve})
     await page.route('**/api/assistant',async route=>{
@@ -127,14 +128,15 @@ try {
       arrived()
       await gate
       await route.fulfill({response})
+      delivered()
     },{times:1})
     await submit('我是油皮，推荐粉底液，预算600。')
     await held
     await reset()
     await ask('眉毛怎么画？')
-    const late=page.waitForResponse(r=>r.url()===base+'/api/assistant')
+    // A reset aborts the old fetch. Chrome may never emit a response for it.
     release()
-    await (await late).finished()
+    await settled
     await page.evaluate(()=>new Promise(done=>requestAnimationFrame(()=>requestAnimationFrame(done))))
     const follow=await ask('再详细一点。')
     await check('late',follow.body.taskState.dialogue.topic==='眉毛' && !follow.body.taskState.conditions.skin

@@ -92,7 +92,8 @@ async function buildApp(options = {}) {
         imgSrc: ["'self'", 'data:', 'blob:', 'https://images.unsplash.com'],
         mediaSrc: ["'self'", 'blob:'],
         objectSrc: ["'none'"],
-        scriptSrc: ["'self'"],
+        // MediaPipe compiles the bundled WebAssembly locally. JS eval remains disabled.
+        scriptSrc: ["'self'", "'wasm-unsafe-eval'"],
         styleSrc: ["'self'", "'unsafe-inline'", 'https://fonts.googleapis.com'],
         upgradeInsecureRequests: null,
       },
@@ -208,9 +209,13 @@ async function buildApp(options = {}) {
     config: { rateLimit: { max: config.apiRateLimitMax, timeWindow: '1 minute' } },
   }, async (request) => {
     const input = parseInput(makeupPlanRequestSchema, request.body)
-    if (zhipuProvider.configured) dailyQuota.consume(request.ip)
-    // Browser-supplied summaries have no server tool provenance.
-    const plan = await makeupPlanService.create({ userProfile: input.userProfile, makeupRequest: input.makeupRequest })
+    const userProfile = input.context?.subject === 'other'
+      ? { ...input.userProfile, productPreferences: [] } : input.userProfile
+    const siteOnly = input.useSiteRules || userProfile.productPreferences?.length
+    if (!siteOnly && zhipuProvider.configured) dailyQuota.consume(request.ip)
+    const payload = { userProfile, makeupRequest: input.makeupRequest }
+    const plan = siteOnly ? await makeupPlanService.create(payload, { provider: { configured: false } })
+      : await makeupPlanService.create(payload)
     return makeupPlanResponseSchema.parse({ ok: true, plan:planSession.save(plan,input.context) })
   })
 

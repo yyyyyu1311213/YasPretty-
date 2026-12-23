@@ -1,6 +1,6 @@
 import { applicable, eligible, sensitiveConflict, requestedForm, ingredientExclusion, hardAttributeGap, candidateContext } from '../../data/product-policy.js'
 
-export const RULE_VERSION = 'recommendation.v8.1'
+export const RULE_VERSION = 'recommendation.v9.1'
 export const WEIGHTS = Object.freeze({ skin:20, finish:16, scene:10, wear:7, coverage:6 })
 export function moneyCents(value) {
   if (typeof value !== 'number' || !Number.isFinite(value) || value < 0) return null
@@ -66,17 +66,20 @@ export function scoreCandidate(p,c) {
   if(c.coverage && applicable(p,'coverage')) add('coverage',p.coverage===c.coverage,WEIGHTS.coverage,'符合遮盖偏好 '+p.coverage,!!p.coverage)
   if(c.categories.length) matchedConditions.push('品类为'+p.category)
   if(c.budgetLimit!==null) matchedConditions.push('参考价在预算内')
+  const preference = c.productPreferences?.find(entry => entry.productId === p.id)?.preference
+  const personalPreference = preference === 'prefer' ? 1 : preference === 'less' ? -1 : 0
+  if (personalPreference) matchedConditions.push('本人确认反馈为' + (personalPreference > 0 ? '更偏好，同分时优先' : '较少考虑，同分时后排') + '，仅作个人偏好')
   const context=candidateContext(p,matchedConditions)
   const labels={scene:'场景',finish:'妆效',wear:'参考持妆',coverage:'遮盖',skins:'肤质'}
   const tradeoffs=[...unmatchedConditions.map(v=>'资料未匹配偏好 '+labels[v]),...unknownConditions.map(v=>'资料缺少 '+labels[v])].slice(0,8)
-  return { ...context, ruleVersion:RULE_VERSION, score:contributions.reduce((n,x)=>n+x.points,0), matchedConditions:matchedConditions.slice(0,8), unmatchedConditions,
+  return { ...context, personalPreference, ruleVersion:RULE_VERSION, score:contributions.reduce((n,x)=>n+x.points,0), matchedConditions:matchedConditions.slice(0,8), unmatchedConditions,
     unknownConditions:[...new Set([...context.unknownConditions,...unknownConditions])].slice(0,30), contributions, tradeoffs }
 }
 export function rankCandidates(products,conditions={},query='',use='recommend') {
   const request=normalizeRequest(conditions,query,use)
   const trace=products.map(product=>({product,reasons:filterReasons(product,request)}))
   const ranked=trace.filter(x=>!x.reasons.length).map(({product})=>{const detail=scoreCandidate(product,request);return {product,...detail,evidence:detail.matchedConditions}})
-    .sort((a,b)=>b.score-a.score) // Stable catalog order for equal evidence, independent of price and rating.
+    .sort((a,b)=>b.score-a.score || b.personalPreference-a.personalPreference) // Confirmed feedback only breaks equal rule scores.
   return {request,trace,ranked}
 }
 export function selectRecommendations(products,conditions={},query='') {

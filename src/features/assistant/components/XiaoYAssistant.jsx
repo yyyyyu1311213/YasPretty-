@@ -12,6 +12,10 @@ import AssistantMessages from './AssistantMessages'
 import { currentPreferences } from '../workbenchConditions'
 import ProfileSummary, { preferenceRows } from './ProfileSummary'
 import { useAssistant } from '../hooks/useAssistant'
+import { useLocalMemory } from '../../memory/useLocalMemory'
+import { visualFeatureOptions } from '../../../contracts/visualAnalysis'
+import { memoryContext } from '../../memory/memoryStore'
+import MemoryControls from '../../memory/MemoryControls'
 import MakeupWorkbench from '../../makeup-plan/components/MakeupWorkbench'
 import PlanResult from '../../makeup-plan/components/PlanResult'
 import { useMakeupPlan } from '../../makeup-plan/hooks/useMakeupPlan'
@@ -34,7 +38,9 @@ const visualPromptBuilders = {
 }
 
 export function visualFollowupPrompts(visualAnalysis) {
-  const features = Object.entries(visualAnalysis?.features || {}).filter(([, feature]) => feature?.label)
+  const features = Object.entries(visualAnalysis?.features || {}).filter(([, feature]) => feature?.label
+    && !['unknown','occluded'].includes(feature.code) && feature.source !== 'unknown'
+    && (!visualAnalysis.qualityIssues?.length || feature.source === 'user'))
   if (!features.length) return []
   return [
     '结合这些面部特征，给我一个日常妆容方向',
@@ -42,40 +48,51 @@ export function visualFollowupPrompts(visualAnalysis) {
   ].slice(0, 3)
 }
 
-export function VisualAnalysisContext({ visualAnalysis, busy = false, onChoose, onClear }) {
+export function VisualAnalysisContext({ visualAnalysis, busy = false, onChoose, onClear, onCorrect }) {
   if (!visualAnalysis) return null
-  const labels = Object.values(visualAnalysis.features || {}).map(({ label }) => label).filter(Boolean)
+  const labels = Object.entries(visualAnalysis.features || {}).filter(([, feature]) => feature?.label)
   const prompts = visualFollowupPrompts(visualAnalysis)
   return <section className="xiaoy-visual-context" aria-labelledby="xiaoy-visual-context-title">
     <div className="xiaoy-visual-context__header">
       <Sparkles size={19} aria-hidden="true" />
       <div>
         <strong id="xiaoy-visual-context-title">已读取本次视觉分析</strong>
-        <span>小Y会在你没有另行说明时参考这些特征；你在问题里的描述始终优先。</span>
+        <span>小Y会在你没有另行说明时参考这些特征；你在问题里的描述始终优先。照片估算未标定置信度，不能作为测色或诊断。</span>
       </div>
       <button className="xiaoy-visual-context__clear" type="button" onClick={onClear} aria-label="清除视觉分析上下文" title="清除视觉分析上下文"><X size={16} /></button>
     </div>
+    {visualAnalysis.qualityIssues?.length > 0 && <p role="status">画质或姿态存在问题，自动估算暂不参与建议。你确认修正的部位仍可作为自述参考。</p>}
     <div className="xiaoy-visual-context__tags" aria-label="已读取的面部特征">
-      {labels.length ? labels.map((label) => <span key={label}>{label}</span>) : <span>暂无可用特征</span>}
+      {labels.length ? labels.map(([id, feature]) => <span key={id}>{feature.label} · {feature.source === 'user' ? '本人修正' : feature.source === 'geometry' ? '照片估算' : '信息不足'}</span>) : <span>暂无可用特征</span>}
+    </div>
+    <div className="xiaoy-visual-context__corrections" aria-label="纠正视觉分析">
+      {Object.entries(visualAnalysis.features || {}).filter(([, feature]) => feature?.label).map(([id, feature]) => <label key={id}>{feature.label}
+        <select value={visualAnalysis.corrections?.[id] || feature.code} disabled={busy} onChange={(event) => onCorrect?.(id, event.target.value)} aria-label={`纠正${feature.label}`}>
+          {Object.entries(visualFeatureOptions(id)).map(([code, label]) => <option key={code} value={code}>{label}</option>)}
+        </select>
+      </label>)}
     </div>
     {prompts.length > 0 && <div className="xiaoy-visual-context__prompts" aria-label="视觉分析快捷追问">
       {prompts.map((prompt) => <button type="button" key={prompt} disabled={busy} onClick={() => onChoose?.(prompt)}>{prompt}<ChevronRight size={14} aria-hidden="true" /></button>)}
     </div>}
-    <small><ShieldCheck size={13} aria-hidden="true" />本轮只使用结构化特征摘要，不包含照片和原始关键点。</small>
+    <small><ShieldCheck size={13} aria-hidden="true" />{visualAnalysis.processingLocation === 'yaspretty-server' ? '本站服务端分析' : '浏览器本地分析'} · 本轮只使用结构化特征摘要，不包含照片和原始关键点。离开小Y后清除摘要。</small>
   </section>
 }
 
-export default function XiaoYAssistant({ onOpenProduct, visualAnalysis, onClearVisualAnalysis }) {
+export default function XiaoYAssistant({ onOpenProduct, visualAnalysis, onClearVisualAnalysis, onCorrectVisual }) {
+  const memory = useLocalMemory()
+  const remembered = memoryContext(memory.memory)
   const planBridge=useRef(null)
   const session=useRef(null)
   if(!session.current)session.current=globalThis.crypto.randomUUID()
-  const { messages, profile: savedProfile, taskState, focusProduct, input, setInput, busy, mode, activeModel, activity, messageEndRef, updateCondition, sendMessage, retryMessage, resetConversation } = useAssistant({ visualAnalysis, onClearVisualAnalysis, planBridge })
+  const { messages, profile: savedProfile, taskState, focusProduct, input, setInput, busy, mode, activeModel, activity, messageEndRef, updateCondition, sendMessage, retryMessage, resetConversation } = useAssistant({ visualAnalysis, onClearVisualAnalysis, planBridge, remembered })
   const other=Boolean(taskState && taskState.subject!=='self')
   const conditions = taskState?.status === 'completed' ? {} : taskState?.conditions || {}
-  const profile = currentPreferences(savedProfile, taskState)
+  const profile = currentPreferences({ ...savedProfile, ...remembered.profile }, taskState)
   const rows = preferenceRows(profile, conditions)
   const context={sessionId:session.current,subject:other?'other':'self',taskId:'workbench'}
-  const workbench=useMakeupPlan(profile,context,conditions,updateCondition)
+  const memoryScope = Object.keys(remembered.profile).length || remembered.productPreferences.length ? JSON.stringify(remembered) : ''
+  const workbench=useMakeupPlan(profile,context,conditions,updateCondition,other ? [] : remembered.productPreferences,memoryScope)
   const {form,plan,status:planStatus,error:planError,update,togglePriority,createPlan}=workbench
   planBridge.current={context,lockedSteps:workbench.lockedSteps,reference:planReference(plan),acceptPlan:workbench.acceptPlan,currentEpoch:workbench.currentEpoch,reset:workbench.reset}
   const planSectionRef = useRef(null)
@@ -111,16 +128,18 @@ export default function XiaoYAssistant({ onOpenProduct, visualAnalysis, onClearV
           <div className="xiaoy-profile-group">
             <ProfileSummary profile={profile} rows={rows} />
             <p className="xiaoy-profile-count">{other ? '正在为他人提供建议，未使用本人偏好' : '当前使用 '+rows.length+' 项偏好'}</p>
+            <MemoryControls key={context.subject} controls={memory} subject={other ? 'other' : 'self'} />
           </div>
-          <div className="xiaoy-privacy"><ShieldCheck size={17} /><p><b>你的偏好由你掌控</b><span>当前条件用于本次对话和方案，可通过“重新开始”清除本机记录。</span></p></div>
+          <div className="xiaoy-privacy"><ShieldCheck size={17} /><p><b>你的偏好由你掌控</b><span>当前条件用于本次对话和方案，“重新开始”清除对话和任务。本机记忆请单独撤回。</span></p></div>
         </aside>
 
         <MakeupWorkbench cancel={workbench.cancel} form={form} status={planStatus} error={planError} update={update} togglePriority={togglePriority} createPlan={createPlan} />
 
         <div className="xiaoy-main">
-          <VisualAnalysisContext visualAnalysis={other||taskState?.conditions?.visualDenied?null:visualAnalysis} busy={busy} onChoose={sendMessage} onClear={onClearVisualAnalysis} />
+          <VisualAnalysisContext visualAnalysis={other||taskState?.conditions?.visualDenied?null:visualAnalysis} busy={busy} onChoose={sendMessage} onClear={onClearVisualAnalysis}
+            onCorrect={(id, code) => onCorrectVisual?.(id, code)} />
           <div className="xiaoy-chat">
-            <AssistantMessages messages={messages} profile={profile} busy={busy} activity={activity} messageEndRef={messageEndRef} onOpenProduct={product=>{focusProduct(product); onOpenProduct(product)}} onChoose={sendMessage} onRetry={retryMessage} />
+            <AssistantMessages messages={messages} profile={profile} busy={busy} activity={activity} messageEndRef={messageEndRef} onOpenProduct={product=>{focusProduct(product); onOpenProduct(product)}} onChoose={sendMessage} onRetry={retryMessage} onFeedback={other ? undefined : memory.addFeedback} />
 
             {messages.length === 1 && messages[0].id !== 'welcome' && !messages[0].question && <div className="xiaoy-prompts">{quickPrompts.map((prompt) => <button key={prompt} onClick={() => sendMessage(prompt)}>{prompt}<ChevronRight size={15} /></button>)}</div>}
 
@@ -133,7 +152,7 @@ export default function XiaoYAssistant({ onOpenProduct, visualAnalysis, onClearV
 
           {plan && plan.context?.subject===context.subject && (
             <section className="xiaoy-plan-section" ref={planSectionRef} aria-label="生成的妆容方案">
-              <PlanResult plan={plan} onOpenProduct={onOpenProduct} controls={workbench} />
+              <PlanResult plan={plan} onOpenProduct={onOpenProduct} controls={workbench} onFeedback={other ? undefined : memory.addFeedback} />
             </section>
           )}
         </div>

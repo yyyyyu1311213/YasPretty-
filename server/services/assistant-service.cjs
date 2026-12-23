@@ -55,7 +55,10 @@ function visualKnowledgeQuery(query, visualAnalysis) {
   const scope = scopes.find(([, pattern]) => pattern.test(text))
   if (!scope) return text
   const feature = visualAnalysis.features[scope[0]]
-  const label = VISUAL_LABELS[scope[0]]?.[feature?.code]
+  if (!feature || feature.source === 'unknown' || ['unknown', 'occluded'].includes(feature.code)) return text
+  if (visualAnalysis.qualityIssues?.length && feature.source !== 'user') return text
+  // The canonical feature already incorporates the user's correction.
+  const label = VISUAL_LABELS[scope[0]]?.[feature.code]
   if (!label) return text
   const name = scope[0] === 'eyeSpacing' ? '眼距' : scope[0] === 'eyes' ? '眼型' : scope[0] === 'brow' ? '眉形' : scope[0] === 'nose' ? '鼻翼' : scope[0] === 'lips' ? '唇形' : '脸型'
   return `${text}（参考${name}：${label}）`
@@ -502,6 +505,7 @@ function createAssistantService({ zhipuProvider: provider, weatherProvider: prov
       if (guidedSkin?.sensitive) taskConditions.sensitive = true
       if (intent==='catalog_recommendation' && /只看|只要|只选|偏好|喜欢/.test(query) && currentTurnParameters.recommendation.brands?.length) taskConditions.brands=currentTurnParameters.recommendation.brands
       const delta=conditionChanges(context.taskQuery||query,taskState?.conditions)
+      if (context.subject === 'self' && context.productPreferences?.length) parameters.recommendation.productPreferences = context.productPreferences
       if (intent==='catalog_recommendation' || intent==='makeup_plan') {
         if (guidedSkin) {
           delete delta.changes.skin
@@ -1109,7 +1113,8 @@ function createAssistantService({ zhipuProvider: provider, weatherProvider: prov
       const turn=sensitive ? {query:originalQuery} : resolveTurn(taskQuery,prepared)
       const selectedQuestion = questionForSelection(originalQuery, products, prepared.switched||prepared.subject==='other'?[]:input.messages||[])
       const selectionQuestion = selectedQuestion !== originalQuery ? selectedQuestion : null
-      const localOnly=prepared.localOnly || prepared.noWeather && /天气/.test(originalQuery)
+      const localOnly = prepared.localOnly || prepared.noWeather && /天气/.test(originalQuery)
+        || input.useSiteRules || Boolean(input.productPreferences?.length) || Boolean(input.visualAnalysis && prepared.allowVisual)
       const suppress=deniesProducts(originalQuery) || prepared.taskState?.conditions?.productsDenied && !/推荐|想买/.test(originalQuery)
       execution.restrict([...(localOnly ? ['search','weather','model']:prepared.noWeather?['weather']:[]),...(suppress?['catalog']:[])])
       if (!prepared.allowVisual) input={...input,visualAnalysis:null}
@@ -1137,6 +1142,7 @@ function createAssistantService({ zhipuProvider: provider, weatherProvider: prov
       const decomposition = decomposeQuestions(input.query, products, input.messages || [])
       const runOne = async (value, context = {}) => {
         const result = await answerOne({ ...value, visualAnalysis: input.visualAnalysis }, { execution, budget, acceptedConditions, originalQuery: taskQuery, subject: prepared.subject, researchCache,
+          productPreferences: prepared.subject === 'self' ? input.productPreferences : undefined,
           planContext:input.planContext && input.planContext.subject===prepared.subject ? input.planContext : undefined,
           taskQuery, selectionQuestion, techniqueEntries, trace,localOnly,noWeather:prepared.noWeather, ...context, suppressProducts:suppress||decomposition.suppressProducts })
         if (contextualFollowup || bareMakeupProgression) result.coverage = result.coverage.map((item) => ({ ...item, question: originalQuery }))

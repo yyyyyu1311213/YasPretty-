@@ -117,7 +117,9 @@ describe('AI-R01 server orchestration', () => {
     const { products: catalog } = require('../../../src/data/products.js')
     const api = service.createAssistantService({ products: catalog, zhipuProvider: { ...provider(), configured: false } })
     const result = await api.answer({ query: '预算1000帮我推荐一款油皮可用的粉底液' })
-    expect(result.coverage[0].productIds).toEqual(['estee-lauder-double-wear', 'dior-forever-matte', 'ysl-all-hours'])
+    expect(result.coverage[0].productIds).toEqual(['estee-lauder-double-wear'])
+    const three = await api.answer({ query: '预算1000帮我推荐三款油皮可用的粉底液' })
+    expect(three.coverage[0].productIds).toEqual(['estee-lauder-double-wear', 'dior-forever-matte', 'ysl-all-hours'])
     expect(result.answer).toContain('[[PRODUCT:estee-lauder-double-wear]]')
   })
 

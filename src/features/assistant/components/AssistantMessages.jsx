@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { FeedbackControl } from '../../memory/MemoryControls'
 import { Bot, Copy, LoaderCircle, RotateCcw, UserRound } from 'lucide-react'
 import { isSkinQuestion } from '../skinObservation'
 import { publicProducts as products } from '../../../data/public-catalog'
@@ -97,7 +98,7 @@ function RetrievalStatus({ coverage = [] }) {
   </ul>
 }
 
-export default function AssistantMessages({ messages, profile, busy, activity, messageEndRef, onOpenProduct, onChoose, onRetry }) {
+export default function AssistantMessages({ messages, profile, busy, activity, messageEndRef, onOpenProduct, onChoose, onRetry, onFeedback }) {
   const lastMessage = messages.at(-1)
   const activeQuestion = questionForMessage(lastMessage)
   const activeQuestionId = !busy && lastMessage?.role === 'assistant' && activeQuestion ? lastMessage.id : null
@@ -136,8 +137,9 @@ export default function AssistantMessages({ messages, profile, busy, activity, m
               <div className="xiaoy-products">
                 {message.productIds.map((id) => {
                   const product = products.find((item) => item.id === id)
-                  return product ? <AssistantProduct key={id} product={product} profile={profile} onOpenProduct={onOpenProduct}
-                    factOnly={message.sources?.some((source) => source.kind === 'product' && source.productId === id)} /> : null
+                  return product ? <div key={id}><AssistantProduct product={product} profile={profile} onOpenProduct={onOpenProduct}
+                    factOnly={message.sources?.some((source) => source.kind === 'product' && source.productId === id)} />
+                    <FeedbackControl type="product" targetId={id} onFeedback={message.subject === 'self' ? onFeedback : undefined} /></div> : null
                 })}
               </div>
             )}

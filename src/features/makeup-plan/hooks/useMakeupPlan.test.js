@@ -28,13 +28,13 @@ vi.mock('../makeupPlanApi', () => ({ requestMakeupPlan: vi.fn() }))
 
 vi.mock('../adjustmentApi', () => ({ requestAdjustment: vi.fn() }))
 
-function render(profile, context) {
+function render(profile, context, conditions, onConditionChange, productPreferences) {
   let value
   for (let count = 0; count < 10; count++) {
     lifecycle.cursor = 0
     lifecycle.effects = []
     lifecycle.dirty = false
-    value = useMakeupPlan(profile, context)
+    value = useMakeupPlan(profile, context, conditions, onConditionChange, productPreferences)
     lifecycle.effects.forEach((effect) => effect())
     if (!lifecycle.dirty) return value
   }
@@ -106,6 +106,14 @@ describe('工作台状态与生成流程', () => {
     vi.mocked(requestMakeupPlan).mockRejectedValueOnce(new Error(''))
     await render().createPlan({ preventDefault() {} })
     expect(render()).toMatchObject({ status: 'error', error: '方案服务暂时不可用。', plan: null })
+  })
+  it('sends only the current self-confirmed product feedback with a regenerated plan', async () => {
+    const context={subject:'self',sessionId:'synthetic-session',taskId:'workbench'}
+    const feedback=[{productId:'prod-1',preference:'prefer'}]
+    const result={id:'new-plan',context}
+    vi.mocked(requestMakeupPlan).mockResolvedValueOnce(result)
+    await render({},context,undefined,undefined,feedback).createPlan({preventDefault(){}})
+    expect(requestMakeupPlan.mock.calls[0][0].userProfile.productPreferences).toEqual(feedback)
   })
 })
 

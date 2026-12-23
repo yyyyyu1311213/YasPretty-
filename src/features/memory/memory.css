@@ -1,0 +1,20 @@
+.xiaoy-memory { margin-top: 16px; border-top: 1px solid #d6cdc4; padding-top: 12px; font-size: 13px; overflow-wrap: anywhere; }
+.xiaoy-memory summary, .xiaoy-feedback summary { cursor: pointer; font-weight: 600; }
+.xiaoy-memory p, .xiaoy-feedback p { line-height: 1.65; }
+.xiaoy-memory-editor { display: grid; gap: 8px; }
+.xiaoy-memory label { display: grid; gap: 4px; }
+.xiaoy-memory select { width: 100%; max-width: 100%; padding: 8px; background: #fffdf9; border: 1px solid #b8ada2; border-radius: 4px; }
+.xiaoy-memory button, .xiaoy-feedback button { padding: 8px 10px; margin: 4px 4px 4px 0; border: 1px solid #b8ada2; border-radius: 4px; background: #fffdf9; color: #433d37; cursor: pointer; }
+.xiaoy-memory ul { list-style: none; padding: 0; }
+.xiaoy-memory li { display: flex; align-items: start; justify-content: space-between; gap: 6px; margin: 8px 0; }
+.xiaoy-memory small { display: block; font-size: 11px; line-height: 1.6; }
+.xiaoy-feedback { margin: 10px 0; font-size: 12px; }
+.xiaoy-feedback [role=status] { display: block; }
+.xiaoy-products > div { min-width: 0; overflow-wrap: anywhere; }
+.xiaoy-products .xiaoy-product { width: 100%; }
+@media (max-width: 640px) {
+  .xiaoy-sidebar:has(.xiaoy-memory[open]) .xiaoy-profile-group { grid-column: 1 / -1; }
+}
+.xiaoy-visual-context__corrections { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+.xiaoy-visual-context__corrections label { display: grid; gap: 4px; font-size: 12px; max-width: 100%; }
+.xiaoy-visual-context__corrections select { max-width: 100%; padding: 6px; border: 1px solid #b8ada2; background: #fffdf9; }

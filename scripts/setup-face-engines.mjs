@@ -15,7 +15,8 @@ if (!taskInfo || taskInfo.size < 1_000_000) {
   if (!task.ok) throw new Error(`MediaPipe task download failed: ${task.status}`)
   await fs.writeFile(taskPath, Buffer.from(await task.arrayBuffer()))
 }
-for (const file of ['vision_wasm_internal.js', 'vision_wasm_internal.wasm']) {
+for (const file of ['vision_wasm_internal.js', 'vision_wasm_internal.wasm',
+  'vision_wasm_nosimd_internal.js', 'vision_wasm_nosimd_internal.wasm']) {
   await fs.copyFile(path.join(root, 'node_modules/@mediapipe/tasks-vision/wasm', file), path.join(destination, 'wasm', file))
 }
 let topology = await fs.readFile(meshPath, 'utf8').then(JSON.parse).catch(() => null)

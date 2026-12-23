@@ -30,6 +30,14 @@ describe('视觉分析与小Y的可见连接', () => {
     ])
   })
 
+  it('suppresses automatic suggestions for an unknown or occluded correction', () => {
+    const obscured = { ...visualAnalysis, qualityIssues: ['照片可能模糊'], features: {
+      eyes: { code: 'occluded', label: '看不清或有遮挡', source: 'user', status: '用户修正' },
+      brow: visualAnalysis.features.brow,
+    } }
+    expect(visualFollowupPrompts(obscured)).toEqual([])
+  })
+
   it('places a prominent assistant callout before the long report and sends only the summary contract', () => {
     const onAskAssistant = vi.fn()
     const features = [{ id: 'brow', code: 'curved', value: '弯眉', source: 'geometry', status: '照片估算', ruleVersion: 'face-features.v5' }]

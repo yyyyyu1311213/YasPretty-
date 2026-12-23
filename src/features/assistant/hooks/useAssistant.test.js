@@ -39,10 +39,12 @@ function mount() {
   Object.assign(lifecycle, { states: [], deps: [], effects: [], cursor: 0, dirty: false })
 }
 
-function render() {
+let hookOptions = {}
+function render(options = hookOptions) {
+  hookOptions = options
   for (let count = 0; count < 10; count++) {
     Object.assign(lifecycle, { cursor: 0, effects: [], dirty: false })
-    const value = useAssistant()
+    const value = useAssistant(options)
     lifecycle.effects.forEach((effect) => effect())
     if (!lifecycle.dirty) return value
   }
@@ -63,6 +65,7 @@ let values
 const saved = (key) => JSON.parse(values.get(`yaspretty-xiaoy-${key}-v1`)).value
 
 beforeEach(() => {
+  hookOptions = {}
   mount()
   values = new Map()
   vi.stubGlobal('localStorage', {
@@ -122,7 +125,7 @@ describe('小Y状态与发送流程', () => {
     mount()
     vi.mocked(requestAssistant).mockResolvedValueOnce(answer({ beginnerContext: { ...beginnerContext, updates: ['预算改为300元'] } }))
     await render().retryMessage(failed.id)
-    expect(vi.mocked(requestAssistant).mock.calls.at(-1)[0]).toEqual(failedRequest)
+    expect(vi.mocked(requestAssistant).mock.calls.at(-1)[0]).toEqual({ ...failedRequest, signal: expect.any(AbortSignal) })
     expect(latest().beginnerContext.lastStep).toBe('base')
     expect(render().messages.filter(({ role, content }) => role === 'user' && content === '预算改为300元')).toHaveLength(1)
     render().resetConversation()
@@ -468,7 +471,7 @@ describe('小Y状态与发送流程', () => {
     vi.mocked(requestAssistant).mockReturnValue(waiting.promise)
     render().setInput('  解释一下光的折射  ')
     const pending = render().sendMessage(render().input)
-    expect(requestAssistant).toHaveBeenCalledExactlyOnceWith({ text: '解释一下光的折射', messages: history, profile })
+    expect(requestAssistant).toHaveBeenCalledExactlyOnceWith({ text: '解释一下光的折射', messages: history, profile, signal: expect.any(AbortSignal) })
     expect(render()).toMatchObject({ busy: true, input: '', mode: 'ready', activity: '小Y正在组织回答...', profile, profileTags: 3 })
     expect(saved('messages')).toHaveLength(2)
     expect(saved('messages')[1]).toMatchObject({ role: 'user', content: '解释一下光的折射' })
@@ -723,5 +726,78 @@ describe('R.111-8 表单与聊天共享当前条件', () => {
     expect(render().taskState.conditions).toMatchObject({skinCleared:true,budgetCleared:true})
     render().resetConversation()
     expect(render().taskState).toBeNull()
+  })
+})
+
+describe('R.111-9 记忆与视觉隔离', () => {
+  const remembered = {profile:{skin:'油皮'},productPreferences:[{productId:'estee-lauder-double-wear',preference:'prefer'}]}
+  it('uses confirmed memory without copying it into the legacy profile or task conditions', async () => {
+    requestAssistant.mockResolvedValueOnce(answer({intent:'catalog_recommendation'}))
+    await render({remembered}).sendMessage('推荐粉底液')
+    expect(requestAssistant.mock.calls[0][0]).toMatchObject({profile:{skin:'油皮'},productPreferences:remembered.productPreferences})
+    expect(saved('profile')).toEqual({})
+    expect(render().taskState.conditions.skin).toBeUndefined()
+    expect(render().taskState.conditions.productPreferences).toBeUndefined()
+    expect(render().messages.at(-1).subject).toBe('self')
+  })
+  it('keeps private prompts and clarification state out of persistent conversation storage', async () => {
+    const waiting = deferred()
+    requestAssistant.mockReturnValueOnce(waiting.promise)
+    const pending = render({ remembered }).sendMessage('推荐粉底液')
+    expect(values.has('yaspretty-xiaoy-task-state-v1')).toBe(false)
+    waiting.resolve(answer({ text: '请再告诉我预算', answerMode: 'clarification', intent: 'clarification' }))
+    await pending
+    expect(render().messages.at(-1).sessionOnly).toBe(true)
+    expect(values.has('yaspretty-xiaoy-task-state-v1')).toBe(false)
+    expect(saved('messages').some(message => /推荐粉底液|请再告诉我预算/.test(message.content))).toBe(false)
+  })
+  it('keeps personal memory and visual summaries out of a subsequent external request', async () => {
+    const visualAnalysis = { features: { eyes: { code:'almond', source:'geometry' } } }
+    requestAssistant.mockResolvedValueOnce(answer({text:'参考杏仁眼',intent:'beauty_knowledge'}))
+      .mockResolvedValueOnce(answer({intent:'external_research'}))
+    await render({remembered,visualAnalysis}).sendMessage('眼妆怎么画')
+    expect(requestAssistant.mock.calls[0][0]).toMatchObject({visualAnalysis,useSiteRules:true})
+    await render().sendMessage('明天上海天气如何')
+    const request = requestAssistant.mock.calls[1][0]
+    expect(request.profile).toEqual({})
+    expect(JSON.stringify(request)).not.toMatch(/almond|杏仁眼|productPreferences|油皮|useSiteRules/)
+    expect([...values.values()].join('')).not.toContain('杏仁眼')
+  })
+  it('keeps feedback out of offline task conditions and storage', async () => {
+    vi.stubGlobal('navigator', { onLine:false })
+    await render({remembered}).sendMessage('推荐一款粉底液')
+    expect(latest().content).toContain('网络不可用')
+    expect(render().taskState.conditions).not.toHaveProperty('productPreferences')
+    expect([...values.values()].join('')).not.toMatch(/productPreferences|油皮/)
+    expect(requestAssistant).not.toHaveBeenCalled()
+  })
+  it('does not send personal memory for another person', async () => {
+    requestAssistant.mockResolvedValueOnce(answer({intent:'catalog_recommendation'}))
+    await render({remembered}).sendMessage('帮朋友推荐粉底液')
+    expect(requestAssistant.mock.calls[0][0].profile).toEqual({})
+    expect(requestAssistant.mock.calls[0][0].productPreferences).toBeUndefined()
+    expect(render().messages.at(-1).subject).toBe('other')
+  })
+  it('withdrawal cancels a pending answer and ignores its late success', async () => {
+    const slow=deferred()
+    requestAssistant.mockReturnValueOnce(slow.promise)
+    const pending=render({remembered}).sendMessage('推荐粉底液')
+    const signal=requestAssistant.mock.calls[0][0].signal
+    render({remembered:{profile:{},productPreferences:[]}})
+    expect(signal.aborted).toBe(true)
+    slow.resolve(answer({text:'已撤回条件的旧回答'}))
+    await pending
+    expect(latest().content).toContain('已停止接收旧回答')
+    expect(render().busy).toBe(false)
+  })
+  it('clearing a visual summary blocks a late response and leaves no visual storage payload', async () => {
+    const slow=deferred(),visualAnalysis={features:{eyes:{code:'almond',source:'geometry'}}}
+    requestAssistant.mockReturnValueOnce(slow.promise)
+    const pending=render({visualAnalysis}).sendMessage('眼妆怎么画')
+    render({visualAnalysis:null})
+    slow.resolve(answer({text:'旧视觉回答'}))
+    await pending
+    expect(latest().content).not.toContain('旧视觉回答')
+    expect([...values.values()].join('')).not.toContain('"features"')
   })
 })

@@ -19,7 +19,7 @@ function validStepStructure(steps) {
 }
 
 function planConditions(profile, request={}) {
-  return { skin:profile.skinType, skinValues:profile.skinType==='unknown' ? profile.skinPreferences : undefined,
+  return { productPreferences:profile.productPreferences, skin:profile.skinType, skinValues:profile.skinType==='unknown' ? profile.skinPreferences : undefined,
     sensitive:profile.sensitive, finishes:profile.finishPreferences, requiredFinishes:profile.finishMode==='preference' ? profile.requiredFinishes : profile.finishPreferences,
     excludedBrands:profile.excludedBrands,sensitivities:profile.sensitivities, itemBudget:profile.itemBudget,baseBudget:profile.baseBudget,
     budget:profile.budgetMode==='unlimited' ? undefined : profile.budgetTotal,zeroBudget:profile.budgetMode==='limited' && profile.budgetTotal===0,

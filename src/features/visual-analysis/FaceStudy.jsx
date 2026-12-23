@@ -9,7 +9,7 @@ import './FaceStudy.css'
 
 const FaceStudyViewer = lazy(() => import('./FaceStudyViewer'))
 
-export function FaceAssistantCallout({ features, overrides, onAskAssistant }) {
+export function FaceAssistantCallout({ features, overrides, onAskAssistant, quality }) {
   if (!onAskAssistant) return null
   return <aside className="face-ask-assistant" aria-labelledby="face-ask-assistant-title">
     <div className="face-ask-assistant__copy">
@@ -18,10 +18,10 @@ export function FaceAssistantCallout({ features, overrides, onAskAssistant }) {
         <span className="face-ask-assistant__eyebrow">分析完成 · 继续追问</span>
         <strong id="face-ask-assistant-title">带着本次面部分析去问小Y</strong>
         <span>可以问：弯眉还能怎么画？杏仁眼换成清冷风怎么调整？</span>
-        <small><MessageCircle size={13} aria-hidden="true" />只发送结构化特征摘要，不发送照片、原始关键点或三维网格。</small>
+        <small><MessageCircle size={13} aria-hidden="true" />点击后允许小Y在相关提问时向本站发送结构化特征摘要，不发送照片、原始关键点或三维网格。可随时清除，离开小Y后失效。</small>
       </div>
     </div>
-    <button className="face-button face-ask-assistant__button" type="button" onClick={() => onAskAssistant(buildVisualAnalysisContext(features, overrides))}>
+    <button className="face-button face-ask-assistant__button" type="button" onClick={() => onAskAssistant(buildVisualAnalysisContext(features, overrides, quality))}>
       继续问小Y<ArrowRight size={16} aria-hidden="true" />
     </button>
   </aside>
@@ -209,7 +209,7 @@ export default function FaceStudy({ onBack, onOpenProduct, onAskAssistant }) {
       <div className="face-result-tools"><button className="face-button" onClick={startReveal} type="button"><RotateCcw size={15} />重播扫描</button><button className="face-button" onClick={() => setShowPhoto((value) => !value)} type="button">{showPhoto ? '只看模型' : '对照原照片'}</button><span>拖动模型可查看立体轮廓</span></div>
       <p className="face-model-note">{result.engine === 'PRNET' ? 'PRNet' : 'MediaPipe'} · {result.vertices.length.toLocaleString()} 个表面顶点 · {result.engine === 'PRNET' ? '服务端' : '浏览器本地'}推理 {(result.inferenceMs / 1000).toFixed(2)} 秒 · 请求耗时 {(result.requestMs / 1000).toFixed(2)} 秒</p>
       {result.qualityIssues.length > 0 && <p className="face-quality">拍摄提示：{result.qualityIssues.join('；')}</p>}
-      <FaceAssistantCallout features={reportFeatures} overrides={overrides} onAskAssistant={onAskAssistant} />
+      <FaceAssistantCallout features={reportFeatures} overrides={overrides} onAskAssistant={onAskAssistant} quality={{engine:result.engine,issues:result.qualityIssues}} />
       <FaceFeatureReport features={reportFeatures} overrides={overrides} onCorrect={correctFeature} onOpenProduct={onOpenProduct} />
       <p className="face-limitations">单张照片生成的是估计表面，不是真实深度或骨骼测量。光线、表情、妆容及遮挡会影响结果；目前没有经过标定的重建准确率。若模型不贴合，请重新选择照片。以上只作妆容参考，可在问小Y前或对话中纠正。</p>
     </div>}

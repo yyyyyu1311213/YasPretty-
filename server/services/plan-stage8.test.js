@@ -63,6 +63,24 @@ describe('R.111 stage 8',()=>{
     expect(selectRecommendations(products,c,'不要香精')).toEqual([])
     expect(rankCandidates(products,c).ranked.map(x=>x.product.id)).toEqual(rankCandidates(products,c).ranked.map(x=>x.product.id))
   })
+  it('uses a confirmed product preference only to break an otherwise equal recommendation score',()=>{
+    const candidates=products.filter(p=>['estee-lauder-double-wear','dior-forever-matte'].includes(p.id))
+    const baseline=rankCandidates(candidates,{category:'粉底液',budget:1000}).ranked
+    expect(baseline).toHaveLength(2)
+    expect(baseline[0].score).toBe(baseline[1].score)
+    const personalized=rankCandidates(candidates,{category:'粉底液',budget:1000,productPreferences:[{productId:baseline[1].product.id,preference:'prefer'}]}).ranked
+    expect(personalized.map(x=>x.product.id)[0]).toBe(baseline[1].product.id)
+    expect(personalized[0].score).toBe(personalized[1].score)
+    expect(personalized[0].matchedConditions.join(' ')).toContain('本人确认反馈')
+  })
+  it('uses personal feedback after rule score in complete-plan tie decisions',()=>{
+    const groups=[group('base',[['a',10,5],['b',10,5]])]
+    const result=chooseCombination(groups,10000)
+    const preferred=chooseCombination([{id:'base',candidates:groups[0].candidates.map(x=>x.product.id==='b'?{...x,evidence:{...x.evidence,personalPreference:1}}:x)}],10000)
+    expect(result.ids.base).toBe('a')
+    expect(preferred.ids.base).toBe('b')
+    expect(preferred.score).toBe(result.score)
+  })
   it('distinguishes zero, unlimited, unknown and decimal amounts',()=>{
     expect(local(0).recommendedProductIds.length).toBeGreaterThan(0)
     expect(buildLocalPlan(selectCandidates({budgetMode:'limited',budgetTotal:0},{},products)).recommendedProductIds).toEqual([])
@@ -93,6 +111,19 @@ describe('R.111 stage 8',()=>{
     expect(change.plan.steps.slice(0,6)).toEqual(base.steps.slice(0,6))
     expect(()=>sessions.get(reference)).toThrow();expect(makeupPlanSchema.safeParse(change.plan).success).toBe(true)
     now+=TTL+1;expect(()=>sessions.get(referenceOf(change.plan))).toThrow()
+  })
+  it('drops personal product feedback from a plan request scoped to another person',async()=>{
+    const app=await buildApp({config:loadConfig({NODE_ENV:'production',ZHIPU_API_KEY:''}),logger:false,
+      providers:{zhipu:{configured:false,chat:async()=>{throw Error('unused')}}}})
+    try {
+      const response=await app.inject({method:'POST',url:'/api/makeup-plans',payload:{
+        context:{...context,subject:'other'},
+        userProfile:{budgetTotal:500,productPreferences:[{productId:'estee-lauder-double-wear',preference:'prefer'}]},
+        makeupRequest:{},
+      }})
+      expect(response.statusCode).toBe(200)
+      expect(response.json().plan.inputsSnapshot.userProfile.productPreferences).toEqual([])
+    } finally { await app.close() }
   })
   it('removes only the rejected operation and restores it without inventing products',()=>{
     const sessions=createPlanSession({products}),base=sessions.save(local(),context)

@@ -7,7 +7,7 @@ import { formatPlanReply, parseAssistantResult, planPayloadFromConversation, toP
 /**
  * @param {{text: string, messages: import('../../contracts/index.js').AssistantMessage[], profile: import('../../contracts/index.js').AssistantProfile, taskState?: import('../../contracts/index.js').TaskState}} request
  */
-export async function requestAssistant({ text, messages, profile, taskState, visualAnalysis, planContext,currentPlan,lockedPlanSteps }) {
+export async function requestAssistant({ text, messages, profile, taskState, visualAnalysis, planContext,currentPlan,lockedPlanSteps, productPreferences, useSiteRules, signal }) {
   const byteLength = (value) => new TextEncoder().encode(value).length
   const bounded = (value, limit = 3000) => {
     let result = String(value || '')
@@ -16,8 +16,10 @@ export async function requestAssistant({ text, messages, profile, taskState, vis
   }
   const { data } = await postJson(ASSISTANT_ENDPOINT, {
     query: text,
+    ...(useSiteRules ? { useSiteRules: true } : {}),
     ...(planContext?{planContext}:{}),...(currentPlan?{currentPlan,lockedPlanSteps}:{}),
     profile,
+    ...(productPreferences?.length ? { productPreferences } : {}),
     ...(taskState ? { taskState } : {}),
     ...(visualAnalysis ? { visualAnalysis } : {}),
     messages: messages.slice(-8).map((message) => ({ role: message.role,
@@ -27,7 +29,7 @@ export async function requestAssistant({ text, messages, profile, taskState, vis
     data?.error?.message || `请求失败（${response.status}）`,
     data?.error?.code || 'REQUEST_FAILED',
     data?.error,
-  ))
+  ), signal)
   if (!data?.answer) throw createApiError('这次没有收到回答内容', undefined, data || {})
   return {
     ...parseAssistantResult(data.answer),

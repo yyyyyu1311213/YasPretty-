@@ -4,7 +4,7 @@ import { useEffect, useState } from 'react'
 import { requestMakeupPlan } from '../makeupPlanApi'
 import { legacyToForm, toPlanPayload } from '../makeupPlanUtils'
 
-export function useMakeupPlan(profile, context, conditions, onConditionChange) {
+export function useMakeupPlan(profile, context, conditions, onConditionChange, productPreferences = [], privacyScope = '') {
   const [form, setForm] = useState(() => legacyToForm(profile))
   const [plan, setPlan] = useState(null)
   const [status, setStatus] = useState('ready')
@@ -31,6 +31,18 @@ export function useMakeupPlan(profile, context, conditions, onConditionChange) {
     return true
   }
   useEffect(()=>()=>{pending.epoch++;pending.controller?.abort()},[pending])
+  useEffect(() => {
+    if (pending.privacyScope !== undefined && pending.privacyScope !== privacyScope) {
+      cancel()
+      if (pending.privacyScope && plan?.context?.subject === 'self') {
+        setPlan(null)
+        setLastChange(null)
+        setLockedSteps([])
+        setRetryAction(null)
+      }
+    }
+    pending.privacyScope = privacyScope
+  }, [privacyScope])
   useEffect(() => {
     if (!context) return
     const key = JSON.stringify([context.subject, context.sessionId, context.taskId])
@@ -100,6 +112,8 @@ export function useMakeupPlan(profile, context, conditions, onConditionChange) {
     setError('')
     try {
       const payload=toPlanPayload(form)
+      if (context?.subject === 'self' && privacyScope) payload.useSiteRules = true
+      if (context?.subject === 'self' && productPreferences.length) payload.userProfile.productPreferences = productPreferences
       if (conditions) applyTaskRestrictions(payload, conditions)
       if(context){payload.context=context;payload.userProfile.finishMode='preference'}
       const plan = await (context ? requestMakeupPlan(payload,pending.controller.signal) : requestMakeupPlan(payload))

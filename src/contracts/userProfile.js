@@ -17,6 +17,7 @@
  * @property {number} [baseBudget] 仅限制底妆步骤，与单品上限同时生效。
  * @property {'legacy'|'preference'} [finishMode] 妆效偏好是否按软条件处理。
  * @property {string[]} [requiredFinishes] 明确要求的妆效。
+ * @property {Array<{productId:string,preference:'prefer'|'less'}>} [productPreferences] 本人确认的当前反馈，最多20项，仅作同分排序。
  * @property {'新手' | '熟练' | '进阶' | 'unknown'} skillLevel
  * @property {string[]} excludedBrands 无排除项时为 []，最多 12 项。
  * @property {string[]} sensitivities 无自述敏感项时为 []，最多 8 项。

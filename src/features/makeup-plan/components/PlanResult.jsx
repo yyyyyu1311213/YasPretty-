@@ -5,8 +5,9 @@ import { eligible } from '../../../data/product-policy'
 import { publicProducts as products } from '../../../data/products'
 import { publicProductText } from '../../../data/product-public-text'
 import PlanProduct from './PlanProduct'
+import { FeedbackControl } from '../../memory/MemoryControls'
 
-export default function PlanResult({ plan, onOpenProduct, controls }) {
+export default function PlanResult({ plan, onOpenProduct, controls, onFeedback }) {
   const evidenceProducts = useMemo(() => plan.candidateEvidence
     .map((evidence) => ({ evidence, product: products.find((item) => item.id === evidence.productId) }))
     .filter(({ product }) => eligible(product,'plan')), [plan])
@@ -49,6 +50,7 @@ export default function PlanResult({ plan, onOpenProduct, controls }) {
       </div>
       {evidenceProducts.length > 0 && <details className="makeup-plan-evidence"><summary>查看候选筛选依据（{evidenceProducts.length}）</summary><div>{evidenceProducts.map(({ evidence, product }) => <article key={evidence.productId}><b>{product.brand} {product.name}</b><p>{evidence.matchedConditions.join('；') || '通过基础条件'}{evidence.tradeoffs.length ? `。取舍：${evidence.tradeoffs.map(v=>publicProductText(v)).filter(v=>!/(?:null|undefined|NaN)\s*小时/.test(v)).join('；')}` : ''}</p></article>)}</div></details>}
       <div className="makeup-plan-limitations"><strong>边界与限制</strong><p>肤质与妆效方向来自编辑整理，持妆记录仅作参考。请结合实际试用。</p>{plan.limitations.map((item) => <p key={item}>{publicProductText(item)}</p>)}</div>
+      <FeedbackControl type="plan" targetId={plan.id} onFeedback={onFeedback} />
     </div>
   )
 }

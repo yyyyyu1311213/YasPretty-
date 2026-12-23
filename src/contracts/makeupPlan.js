@@ -22,6 +22,7 @@
 
 /**
  * @typedef {object} CandidateEvidence
+ * @property {-1|0|1} [personalPreference] 仅在同分时排序。
  * @property {string} [ruleVersion]
  * @property {Array<{field:string,points:number,evidenceId:string}>} [contributions]
  * @property {string} [variantId]
@@ -74,6 +75,7 @@
  * POST /api/makeup-plans 的 JSON 请求；省略的对象/字段由服务端 schema 补齐。
  * Partial 只描述请求可缺省性，不放宽已提供字段的类型；budgetTotal 仍须为数字。
  * @typedef {object} MakeupPlanRequest
+ * @property {true} [useSiteRules] 本机记忆参与时只使用本站规则。
  * @property {PlanContext} [context]
  * @property {Partial<import('./userProfile.js').UserProfile>} [userProfile]
  * @property {Partial<import('./makeupRequest.js').MakeupRequest>} [makeupRequest]

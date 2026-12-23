@@ -14,7 +14,7 @@ export const isBaseSelection = (text) => /推荐|建议|选什么|怎么选|怎�
   && !/色号|怎么涂|怎么上|怎么用|教程|步骤|区别|顺序|先.{0,6}(?:粉底|遮瑕)|化妆刷|刷具/.test(text)
 export const needsBaseSkinGuidance = (text, profile = {}) => {
   if (!isBaseSelection(text) || profile.skin || profile.skinValues?.length || profile.skinSkipped || isSkinSkip(text)) return false
-  if (/(?:适合|给(?:我)?|为|推荐(?:一款|一个)?)\s*(?:混油皮|混干皮|敏感肌|油皮|干皮)/.test(String(text || ''))) return false
+  if (/(?:适合|给(?:我)?|为|推荐(?:[一二两三123][款个])?)\s*(?:混油皮|混干皮|敏感肌|油皮|干皮)/.test(String(text || ''))) return false
   return !assessSkin(readSkinObservation(text)).values.length
 }
 export const isSkinQuestion = (question) => question?.flowId === 'xiaoy-guided-intake-v1'

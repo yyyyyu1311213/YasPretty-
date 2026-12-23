@@ -2,6 +2,8 @@ import { STORAGE_VERSION } from './storageKeys'
 
 export const TASK_STATE_STORAGE_VERSION = 1
 
+export function removeStoredValue(key) { localStorage.removeItem(key) }
+
 export function readJson(key, fallback) {
   return readJsonValue(key, null) ?? fallback
 }

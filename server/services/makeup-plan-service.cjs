@@ -354,7 +354,7 @@ function createMakeupPlanService({ zhipuProvider, products, clock = () => new Da
       selection.weatherContext = input.weatherContext
       selection.knowledge = selectPlanKnowledge(selection.userProfile, selection.makeupRequest, context.knowledgeBudget)
       const provider = context.provider || zhipuProvider
-      if (!provider?.configured) return buildLocalPlan(selection, undefined, clock())
+      if (!provider?.configured || selection.userProfile.productPreferences?.length) return buildLocalPlan(selection, undefined, clock())
 
       try {
         const prompt = buildPlanPrompt(selection)

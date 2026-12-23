@@ -123,6 +123,8 @@ export function localReply(text, profile, requestConditions = {}) {
   const lines = matches.map((product, index) => {
     const shade = pickShade(product, profile)
     const reasons = []
+    const preference = profile.productPreferences?.find(item => item.productId === product.id)?.preference
+    if (!comparing && preference) reasons.push(preference === 'prefer' ? '本人偏好，同分时优先' : '本人较少考虑，同分时后排')
     const matchedSkins = skinValuesFor(profile).filter((skin) => product.skins.includes(skin))
     if (profile.skinLabel && matchedSkins.length) reasons.push(`符合本次${profile.skinLabel}`)
     else if (profile.skin && product.skins.includes(profile.skin)) reasons.push(`适合${profile.skin}`)

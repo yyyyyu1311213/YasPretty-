@@ -1,4 +1,4 @@
-import { Component, lazy, Suspense, useState } from 'react'
+import { Component, lazy, Suspense, useEffect, useState } from 'react'
 import AppShell from './features/app-shell/components/AppShell'
 import { currentNavigationEntry, useAppNavigation } from './features/app-shell/hooks/useAppNavigation'
 import BrandOpening from './features/app-shell/components/BrandOpening'
@@ -14,6 +14,7 @@ import ProductDetailDrawer from './features/catalog/components/ProductDetailDraw
 import { useCollection } from './features/collection/hooks/useCollection'
 import CollectionView from './features/collection/components/CollectionView'
 import CollectionStatusControl from './features/collection/components/CollectionStatusControl'
+import { correctVisualFeature } from './contracts/visualAnalysis'
 
 const products = getCatalogProducts()
 const FaceStudy = lazy(() => import('./features/visual-analysis/FaceStudy'))
@@ -38,6 +39,7 @@ function App() {
   const [openingActive, setOpeningActive] = useState(() => initialEntry.view === 'home')
   const [view, setView] = useState(initialEntry.view)
   const [visualAnalysis, setVisualAnalysis] = useState(null)
+  useEffect(() => { if (view !== 'assistant') setVisualAnalysis(null) }, [view])
   const { filters, sort, filterPanelOpen, filteredProducts, setSort, setFilterPanelOpen, updateFilter, clearFilters, searchCatalog, applyQuickFilter } = useCatalog()
   const { collection, favoriteCount, setStatus, removeFavorite } = useCollection()
   const { selectedProduct, profileProduct, returnTo, mobileMenuOpen, setMobileMenuOpen, completeOpening, navigate, openProductDrawer, openProductProfile, closeProductProfile, closeProductDrawer, backToMakeupTable } = useAppNavigation({ initialEntry, openingActive, setOpeningActive, view, setView, setFilterPanelOpen })
@@ -110,7 +112,7 @@ function App() {
         />
       )}
       {view === 'assistant' && (visualAnalysis
-        ? <XiaoYAssistant onOpenProduct={openProductDrawer} visualAnalysis={visualAnalysis} onClearVisualAnalysis={() => setVisualAnalysis(null)} />
+        ? <XiaoYAssistant onOpenProduct={openProductDrawer} visualAnalysis={visualAnalysis} onClearVisualAnalysis={() => setVisualAnalysis(null)} onCorrectVisual={(id, code) => setVisualAnalysis(current => correctVisualFeature(current, id, code))} />
         : <XiaoYAssistant onOpenProduct={openProductDrawer} />)}
       {view === 'face-study' && <EnhancementBoundary fallback={<p role="alert">面部分析页面暂时无法加载，请刷新重试。</p>}><Suspense fallback={<p role="status">正在准备面部分析…</p>}><FaceStudy onBack={() => navigate('home')} onOpenProduct={openProductDrawer} onAskAssistant={(context) => { setVisualAnalysis(context); navigate('assistant') }} /></Suspense></EnhancementBoundary>}
       {view === 'culture' && <CultureView onNavigate={navigate} />}

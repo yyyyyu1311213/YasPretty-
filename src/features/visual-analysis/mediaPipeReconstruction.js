@@ -1,5 +1,7 @@
 import { FaceLandmarker, FilesetResolver } from '@mediapipe/tasks-vision'
 
+import { checkCapture } from './captureQuality'
+
 const MODEL = '/models/mediapipe/face_landmarker.task'
 const WASM = '/models/mediapipe/wasm'
 const TOPOLOGY = '/models/mediapipe/face_geometry_topology.json'
@@ -40,14 +42,14 @@ export async function reconstructMediaPipeFace(blob, signal) {
     const points = output.faceLandmarks[0]
     if (points.length < 468 || !Array.isArray(mesh.triangles) || mesh.triangles.length < 800) throw new Error('MediaPipe 面部几何资源不完整，请重试。')
     const toPhoto = (point) => [point.x * bitmap.width, point.y * bitmap.height, point.z * bitmap.width]
-    const matrix = output.facialTransformationMatrixes[0]?.data
-    const yaw = matrix?.length >= 16 ? Math.atan2(matrix[8], Math.hypot(matrix[0], matrix[4])) * 180 / Math.PI : 0
+    const matrix = output.facialTransformationMatrixes?.[0]?.data
+    const yaw = matrix?.length >= 16 ? Math.atan2(matrix[8], Math.hypot(matrix[0], matrix[4])) * 180 / Math.PI : null
     const inferenceMs = Math.round((performance.now() - started) * 10) / 10
     return {
       engine: 'MEDIAPIPE_FACE_GEOMETRY', width: bitmap.width, height: bitmap.height,
       vertices: points.slice(0, 468).map(toPhoto), triangles: mesh.triangles,
       landmarks: DLIB68.map((index) => toPhoto(points[index])), inferenceMs, requestMs: inferenceMs,
-      detectionScore: 1, yaw, qualityIssues: [], thirds: { status: 'unavailable' },
+      detectionScore: 1, yaw, qualityIssues: checkCapture(bitmap, yaw), thirds: { status: 'unavailable' },
     }
   } finally { bitmap.close() }
 }

@@ -4,7 +4,7 @@ import { conditionChanges,applyChanges } from '../condition-policy.js'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { clearAssistantConversation, clearLegacyCredentials } from '../../../lib/storage/clearUserData'
 import { readVersioned } from '../../../lib/storage/migrations'
-import { readTaskState, writeTaskState, writeVersioned } from '../../../lib/storage/storageClient'
+import { readTaskState, writeTaskState, writeVersioned, removeStoredValue } from '../../../lib/storage/storageClient'
 import { LEGACY_MESSAGES_KEY, LEGACY_PROFILE_KEY, MESSAGES_KEY, PROFILE_KEY, TASK_STATE_KEY } from '../../../lib/storage/storageKeys'
 import { requestAssistant } from '../assistantApi'
 import { cleanErrorMessage, exclusionsFor, extractProfile, localMakeupReply, localReply } from '../assistantUtils'
@@ -58,7 +58,9 @@ function createMessage(role, content, productIds = [], sources = [], question = 
     ...(skinGuidance ? { skinGuidance: true } : {}),
     ...(beginnerContext ? { beginnerContext } : {}),
     ...(metadata.intent ? { intent: metadata.intent } : {}),
+    ...(metadata.sessionOnly ? { sessionOnly: true } : {}),
     ...(metadata.answerMode ? { answerMode: metadata.answerMode } : {}),
+    ...(['self','other','unknown'].includes(metadata.subject) ? { subject: metadata.subject } : {}),
     ...(metadata.knowledgeEvidence ? { knowledgeEvidence: metadata.knowledgeEvidence } : {}),
     ...(metadata.coverage ? { coverage: metadata.coverage } : {}),
     ...(metadata.dialogueDecision ? { dialogueDecision: metadata.dialogueDecision } : {}),
@@ -66,6 +68,13 @@ function createMessage(role, content, productIds = [], sources = [], question = 
     ...(/^trace-[a-f0-9-]{36}$/.test(metadata.traceId || '') ? { traceId: metadata.traceId } : {}),
     ...(metadata.requestId ? { requestId: metadata.requestId } : {}),
   }
+}
+
+function withoutPrivatePrompts(task) {
+  if (!task) return task
+  const result = { ...task, pending: null, continuation: null }
+  if (task.suspended) result.suspended = withoutPrivatePrompts(task.suspended)
+  return result
 }
 
 function readConversation() {
@@ -77,7 +86,7 @@ function readConversation() {
   })
 }
 
-export function useAssistant({ visualAnalysis = null, onClearVisualAnalysis, planBridge } = {}) {
+export function useAssistant({ visualAnalysis = null, onClearVisualAnalysis, planBridge, remembered = { profile: {}, productPreferences: [] } } = {}) {
   const [messages, setMessages] = useState(readConversation)
   const [profile, setProfile] = useState(() => { const value = readVersioned(PROFILE_KEY, LEGACY_PROFILE_KEY, {}); return value && typeof value === 'object' && !Array.isArray(value) ? value : {} })
   const [input, setInput] = useState('')
@@ -93,7 +102,23 @@ export function useAssistant({ visualAnalysis = null, onClearVisualAnalysis, pla
   const completedQuestionsRef = useRef(new Set())
   const sessionRef = useRef(null)
   const requestRef = useRef(null)
+  const privacyScope = JSON.stringify([visualAnalysis, remembered])
+  const privacyScopeRef = useRef(privacyScope)
+  privacyScopeRef.current = privacyScope
   if (!sessionRef.current) sessionRef.current = `session-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`
+
+  useEffect(() => {
+    const pending = requestRef.current
+    if (pending && pending.privacyScope !== privacyScope) {
+      requestRef.current = null
+      pending.controller.abort()
+      sendLockRef.current = false
+      setBusy(false)
+      setMessages(current => [...current, createMessage('assistant', '偏好或视觉上下文已改变，已停止接收旧回答。请按当前条件重新提问。')])
+    }
+  }, [privacyScope])
+
+  useEffect(() => () => { requestRef.current?.controller.abort(); requestRef.current = null }, [])
 
   useEffect(() => {
     clearLegacyCredentials()
@@ -104,12 +129,13 @@ export function useAssistant({ visualAnalysis = null, onClearVisualAnalysis, pla
   }, [profile])
 
   useEffect(() => {
-    writeVersioned(MESSAGES_KEY, messages.slice(-20))
+    writeVersioned(MESSAGES_KEY, messages.filter(message => !message.sessionOnly).slice(-20))
   }, [messages])
 
   useEffect(() => {
-    if (taskState) writeTaskState(TASK_STATE_KEY, taskState)
-  }, [taskState])
+    if (messages.some(message => message.sessionOnly)) removeStoredValue(TASK_STATE_KEY)
+    else if (taskState) writeTaskState(TASK_STATE_KEY, taskState)
+  }, [taskState, messages])
 
   useEffect(() => {
     messageEndRef.current?.scrollIntoView({ behavior: 'smooth', block: 'nearest' })
@@ -138,10 +164,29 @@ export function useAssistant({ visualAnalysis = null, onClearVisualAnalysis, pla
       || !activeQuestionData.options.some(({ value }) => value === selectedValue))) return
     sendLockRef.current = true
     const attemptId = `attempt-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`
-    const requestContext = { edits: [], attemptId, sessionId: sessionRef.current, revision: taskState?.revision || 0 }
+    const requestContext = { edits: [], attemptId, sessionId: sessionRef.current, revision: taskState?.revision || 0, controller: new AbortController() }
     requestRef.current = requestContext
     const isCurrentAttempt = () => requestRef.current?.attemptId === attemptId && requestContext.sessionId===sessionRef.current
-    const prepared = prepareTaskContext(taskState, text, history, profile)
+    const intentHint = detectIntent(text)
+    const external = needsOnlineResearch(text, intentHint) || /天气|气温|降雨/.test(text)
+    const personalRequest = !external && (['catalog_recommendation', 'makeup_plan'].includes(intentHint)
+      || Boolean(activeQuestionData) || isConditionCorrection(text) || /帮我选|搭配|选妆|适合我/.test(text))
+    const prepared = prepareTaskContext(taskState, text, history, personalRequest ? { ...profile, ...remembered.profile } : profile)
+    const clearVisual = Boolean(visualAnalysis && (prepared.changed || prepared.ended || conditionChanges(text).changes.visualDenied))
+    const useVisual = Boolean(visualAnalysis && !external && !clearVisual && prepared.allowVisual && /眉|眼|鼻|唇|脸型|修容|腮红|妆容|面部|妆面|风格/.test(text))
+    const useMemory = personalRequest && prepared.subject === 'self' && (Object.keys(remembered.profile).length > 0 || remembered.productPreferences.length > 0)
+    const privateHistory = history.some(message => message.sessionOnly)
+    const privateContinuation = !external && prepared.subject === 'self' && !prepared.switched && privateHistory
+      && Boolean(activeQuestionData || taskState?.continuation || taskState?.pending?.awaiting)
+    const sessionOnly = useVisual || useMemory || privateContinuation
+    const sentPrivacyScope = clearVisual ? JSON.stringify([null, remembered]) : privacyScope
+    requestContext.privacyScope = sentPrivacyScope
+    if (clearVisual) { privacyScopeRef.current = sentPrivacyScope; onClearVisualAnalysis?.() }
+    // A private prompt may contain a feature label or a remembered answer.
+    // Never replay its free text outside the current site-only turn.
+    const safeTask = privateHistory && !privateContinuation
+      ? withoutPrivatePrompts(prepared.changed ? prepared.taskState : taskState)
+      : prepared.changed ? prepared.taskState : taskState
     const context = skinConversationContext(prepared.messages)
     const bridge=planBridge?.current
     const resetPlan = prepared.changed || prepared.ended || prepared.restart || prepared.switched
@@ -161,7 +206,8 @@ export function useAssistant({ visualAnalysis = null, onClearVisualAnalysis, pla
     const keepProfile = selectedValue || guidedTurn || beginnerTurn || (skinTurn && !explicitSkin)
     const personal = prepared.profile
     const canExtract = !otherSubject && !keepProfile && !outsideScope(text) && !/假设|假如|可能|不确定|不是我的/.test(text)
-    const savedNext = canExtract ? extractProfile(text, personal) : { ...personal }
+    // Confirmed memory is a fallback, never copied into legacy conversation storage.
+    const savedNext = canExtract ? extractProfile(text, profile) : { ...profile }
     const effective = otherSubject ? {} : currentPreferences(personal, prepared.taskState)
     const nextProfile = canExtract ? extractProfile(text, effective) : effective
     if (/预算不限|取消预算/.test(text)) {
@@ -175,14 +221,22 @@ export function useAssistant({ visualAnalysis = null, onClearVisualAnalysis, pla
       setProfile(corrected)
     }
     if (!selectedValue && !guidedTurn && !beginnerTurn && (!skinTurn || explicitSkin) && !otherSubject) setProfile(savedNext)
-    setMessages((current) => retry ? current.filter(({ id }) => id !== retry.id) : [...current, createMessage('user', text)])
+    const userMessage = createMessage('user', text)
+    if (sessionOnly) userMessage.sessionOnly = true
+    setMessages((current) => retry ? current.filter(({ id }) => id !== retry.id) : [...current, userMessage])
     setBusy(true)
     setActivity('小Y正在组织回答...')
     try {
       if (globalThis.navigator?.onLine === false) throw new TypeError('浏览器已断网')
-      const result = await requestAssistant({ ...(planContext?{planContext,currentPlan,lockedPlanSteps:currentPlan ? bridge.lockedSteps : []}:{}), text: selectedValue || text, messages: prepared.changed || otherSubject || prepared.restart || prepared.ended || taskState ? prepared.transportMessages : history, profile: nextProfile,
-        ...(taskState ? { taskState: prepared.changed ? prepared.taskState : taskState } : {}), ...(visualAnalysis && prepared.allowVisual ? { visualAnalysis } : {}) })
+      const transport = prepared.changed || otherSubject || prepared.restart || prepared.ended || taskState ? prepared.transportMessages : history
+      const result = await requestAssistant({ ...(planContext?{planContext,currentPlan,lockedPlanSteps:currentPlan ? bridge.lockedSteps : []}:{}), text: selectedValue || text,
+        messages: transport.filter(message => !message.sessionOnly), profile: nextProfile,
+        signal: requestContext.controller.signal,
+        ...(sessionOnly ? { useSiteRules: true } : {}),
+        ...(useMemory && remembered.productPreferences.length ? { productPreferences: remembered.productPreferences } : {}),
+        ...(safeTask ? { taskState: safeTask } : {}), ...(useVisual ? { visualAnalysis } : {}) })
       if (!isCurrentAttempt()) return
+      if (privacyScopeRef.current !== sentPrivacyScope) return
       const accepted=normalizeTaskState(result.taskState,products.map(p=>p.id))
       if (result.taskState && (!accepted || accepted.revision!==requestContext.revision+1 || accepted.subject!==prepared.subject)) {
         throw Object.assign(new Error('任务状态已失效，请重试'),{code:'INVALID_TASK_STATE'})
@@ -192,7 +246,7 @@ export function useAssistant({ visualAnalysis = null, onClearVisualAnalysis, pla
       setMessages((current) => [...current, createMessage('assistant', result.text, result.productIds, result.sources, result.question,
         result.knowledgeEvidence?.some(({ id }) => id === 'self-reported-skin-type'), result.beginnerContext,
         { knowledgeEvidence: result.knowledgeEvidence, intent: result.intent, answerMode: result.answerMode, coverage: result.coverage, dialogueDecision: result.dialogueDecision, focusProducts: result.taskState?.focusProducts || result.productIds,
-          traceId: result.traceId, requestId: result.requestId })])
+          traceId: result.traceId, requestId: result.requestId, subject: prepared.subject, sessionOnly })])
       const nextTask = accepted || transitionTaskState(taskState, { query: selectedValue || text, response: result })
       setTaskState(resetPlan ? nextTask : requestContext.edits.reduce(
         (state, [name, value]) => editTaskCondition(state, name, value), nextTask))
@@ -203,8 +257,9 @@ export function useAssistant({ visualAnalysis = null, onClearVisualAnalysis, pla
       setActiveModel(result.model)
     } catch (error) {
       if (!isCurrentAttempt()) return
+      if (privacyScopeRef.current !== sentPrivacyScope) return
       if (error.code==='INVALID_TASK_STATE') {
-        setMessages(current=>[...current,{...createMessage('assistant',error.message),retry:{text,selectedValue,questionId,kind:'followup'}}])
+        setMessages(current=>[...current,{...createMessage('assistant',error.message),...(sessionOnly ? {sessionOnly} : {}),retry:{text,selectedValue,questionId,kind:'followup'}}])
         setMode('error')
         return
       }
@@ -230,7 +285,7 @@ export function useAssistant({ visualAnalysis = null, onClearVisualAnalysis, pla
       const errorMessage = cleanErrorMessage(error.message)
       const offline = globalThis.navigator?.onLine === false || error instanceof TypeError
       const reason = offline ? '网络不可用' : '这次没有收到完整回答'
-      const failedMessage = (...args) => ({ ...createMessage(...args),
+      const failedMessage = (...args) => ({ ...createMessage(...args), subject: prepared.subject, ...(sessionOnly ? { sessionOnly } : {}),
         ...(/^trace-[a-f0-9-]{36}$/.test(error.traceId || '') ? { traceId: error.traceId } : {}),
         ...(error.requestId ? { requestId: error.requestId } : {}) })
       const acceptLocal = (message, taskConditions = {}) => {
@@ -283,7 +338,8 @@ export function useAssistant({ visualAnalysis = null, onClearVisualAnalysis, pla
         applyChanges(taskConditions,conditionChanges(scopedText,prepared.taskState?.conditions))
         taskConditions.excludedBrands = exclusionsFor(scopedText, taskConditions.excludedBrands || [])
         if(/换一款/.test(text)&&prepared.taskState?.focusProducts?.length)taskConditions.excludedProductIds=[prepared.taskState.focusProducts[0]]
-        const result = intent === 'makeup_plan' ? localMakeupReply(fallbackQuery, nextProfile) : localReply(fallbackQuery, nextProfile, { ...taskConditions, ...skinChoice })
+        const result = intent === 'makeup_plan' ? localMakeupReply(fallbackQuery, nextProfile) : localReply(fallbackQuery, nextProfile, { ...taskConditions, ...skinChoice,
+          ...(useMemory ? { productPreferences: remembered.productPreferences } : {}) })
         const message = acceptLocal(failedMessage('assistant', `${reason}，我先给你一条本地建议。\n\n${assessment ? `${assessment.summary}\n\n` : ''}${result.text}`, result.products.map((p) => p.id), [], undefined, Boolean(assessment)), { ...taskConditions, ...skinChoice })
         setMessages((current) => [...current, message])
         setMode('local')
@@ -319,6 +375,7 @@ export function useAssistant({ visualAnalysis = null, onClearVisualAnalysis, pla
   function resetConversation() {
     planBridge?.current?.reset()
     sessionRef.current = `session-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`
+    requestRef.current?.controller.abort()
     requestRef.current = null
     sendLockRef.current = false
     onClearVisualAnalysis?.()

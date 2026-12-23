@@ -103,6 +103,7 @@ function planInput(query, profile, conditions = {}) {
   ].filter(Boolean).slice(0, 4)
   return {
     userProfile: {
+      ...(conditions.productPreferences?.length ? { productPreferences: conditions.productPreferences } : {}),
       skinType: ['油皮', '混油皮', '干皮', '混干皮', '敏感肌'].includes(profile.skin) ? profile.skin : 'unknown',
       ...(conditions.skinValues?.length && !conditions.skin ? {skinPreferences:conditions.skinValues} : {}),
       ...(conditions.sensitive ? {sensitive:true} : {}),

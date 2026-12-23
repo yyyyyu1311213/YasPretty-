@@ -63,15 +63,19 @@ const visualFeatureSchema = (codes) => z.object({
 }).strict()
 
 const visualAnalysisSchema = z.object({
+  confidence:z.literal('uncalibrated').optional(),
+  processingLocation:z.enum(['browser','yaspretty-server']).optional(),
+  qualityIssues:z.array(z.enum(['照片整体偏暗','照片整体偏亮','照片可能模糊','请正对镜头','光线不足','画质无法确认'])).max(8).optional(),
   schemaVersion: z.literal('visual-analysis.v1'),
   ruleVersion: z.string().trim().min(1).max(60),
-  source: z.literal('browser-local-face-analysis'),
+  source: z.enum(['browser-local-face-analysis', 'yaspretty-server-face-analysis']),
   features: z.object({
     brow: visualFeatureSchema(VISUAL_CODES.brow).optional(), eyes: visualFeatureSchema(VISUAL_CODES.eyes).optional(),
     eyeSpacing: visualFeatureSchema(VISUAL_CODES.eyeSpacing).optional(), nose: visualFeatureSchema(VISUAL_CODES.nose).optional(),
     lips: visualFeatureSchema(VISUAL_CODES.lips).optional(), contour: visualFeatureSchema(VISUAL_CODES.contour).optional(),
   }).strict().default({}),
-  corrections: z.record(z.string().trim().max(40), z.string().trim().max(40)).default({}),
+  corrections: z.object(Object.fromEntries(Object.entries(VISUAL_CODES)
+    .map(([id, codes]) => [id, z.enum(codes).optional()]))).strict().default({}),
   limitations: z.array(z.string().trim().min(1).max(240)).max(6).default([]),
 }).strict()
 
@@ -105,7 +109,12 @@ const planContextSchema = z.object({
   sessionId:z.string().min(8).max(120), subject:z.enum(['self','other']).default('self'), taskId:z.string().max(120).default('workbench'),
 }).strict()
 const planReferenceSchema = planContextSchema.extend({id:z.string().min(1).max(120),version:z.number().int().positive()}).strict()
+const productPreferencesSchema = z.array(z.object({
+  productId: z.string().regex(/^[a-zA-Z0-9_-]{1,120}$/), preference: z.enum(['prefer', 'less']),
+}).strict()).max(20)
 const assistantRequestSchema = z.object({
+  useSiteRules: z.literal(true).optional(),
+  productPreferences: productPreferencesSchema.optional(),
   planContext:planContextSchema.optional(), currentPlan:planReferenceSchema.optional(),
   lockedPlanSteps:z.array(z.enum(Object.keys(PLAN_STEPS))).max(8).optional(),
   query: z.string().trim().min(1).max(2000),
@@ -247,6 +256,7 @@ const assistantResponseSchema = z.object({
 }).strict()
 
 const userProfileSchema = z.object({
+  productPreferences: productPreferencesSchema.optional(),
   skinType: z.enum(['油皮', '混油皮', '干皮', '混干皮', '敏感肌', 'unknown']).default('unknown'),
   skinPreferences: z.array(z.enum(['油皮','混油皮','干皮','混干皮','敏感肌'])).max(5).optional(),
   sensitive: z.boolean().optional(),
@@ -295,6 +305,7 @@ const planStepSchema = z.object({
 }).strict()
 
 const candidateEvidenceSchema = z.object({
+  personalPreference:z.number().int().min(-1).max(1).optional(),
   ruleVersion:z.string().max(80).optional(),
   contributions:z.array(z.object({field:z.string().max(80),points:z.number().finite(),evidenceId:z.string().max(180)}).strict()).max(12).optional(),
   variantId: z.string().max(180).optional(),
@@ -344,6 +355,7 @@ const makeupPlanSchema = z.object({
 }).strict()
 
 const makeupPlanRequestSchema = z.object({
+  useSiteRules: z.literal(true).optional(),
   context:planContextSchema.optional(),
   userProfile: userProfileSchema.default({}),
   makeupRequest: makeupRequestSchema.default({}),

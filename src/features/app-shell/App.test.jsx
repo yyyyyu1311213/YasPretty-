@@ -12,7 +12,7 @@ import { useCollection } from '../collection/hooks/useCollection'
 import { productById } from '../catalog/catalogService'
 
 const h = vi.hoisted(() => ({ cursor: 0, view: 'home', navigation: {}, catalog: {}, collection: {} }))
-vi.mock('react', async (original) => ({ ...await original(), useState(initial) {
+vi.mock('react', async (original) => ({ ...await original(), useEffect: vi.fn(), useState(initial) {
   const index = h.cursor++
   return [index === 1 ? false : index === 2 ? h.view : typeof initial === 'function' ? initial() : initial, vi.fn()]
 } }))
