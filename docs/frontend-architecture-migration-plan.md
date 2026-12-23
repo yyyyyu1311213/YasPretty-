@@ -2254,3 +2254,13 @@ ARCH-14保持done；本轮收尾，无新的实施阶段，没有既定的新标
 00:04（北京时间），项目负责人明确回复“人工验收完毕，上传到github上去”。阶段 6 转为 `done / 人工验收通过`，实现提交为 `68f748167f031a89876776bd68cd2e9487e11a02`，修改前回退基线为 `61a404cf3b49387f6f49b1c6700a8b6aa24fbf32`。本专项沿用现有主站、共享 assistant 领域模块和同源 API，没有新建 ARCH 阶段或标签。ARCH-14 保持 done。
 
 阶段 7 仅登记为 R.111 下一唯一 `current / 待开发授权`，没有实施代码、资料或测试。人工确认不提升合成标签、真实 provider、公网、真机、商品核验和图片授权结论。本次不发布、不删除分支。
+
+## 2026-12-23 · R.111 阶段 7 基于证据的回答生成与校验
+
+北京时间 2026-12-23，R111-10 / K022，联查 R111-03、08、09、11、12、13。**current / 待人工验收**。12:55:59、13:32:15、13:40:42 执行 git fetch origin dev，最后核对本地 dev、origin/dev 和实际远端一致，回退基线为阶段六归档 `32393092b559be0eb9c94a9691b3f87dba795d60`，阶段六实现 `68f748167f031a89876776bd68cd2e9487e11a02`。仅本地未暂存改动，无阶段七提交 SHA、推送或标签。未新建 ARCH、发布、删除分支或启动阶段八。
+
+ARCH-14 保持 done。主站组件实际路径在 src/features/assistant/components 下。AssistantMessages.jsx 展示可选 coverage.attribution 和 missing，SourceList.jsx 显示带访问日期的来源。assistant.css、dialogue-policy.js、assistantUtils.js、src/contracts/assistant.js 处理换行、视觉拒绝、离线措辞及公开契约。src/features/makeup-plan/components/PlanResult.jsx 增加逐步参考，去掉内部评分展示。没有独立页面或导航迁移。
+
+隔离模拟验证。阶段七 156/156（关系 91、具名场景 65），新增 Vitest 22/22，npm test 与 npm test -- --maxWorkers=4 各 1518/1518，npm run build 通过并保留大包提示。冻结 243→244/250，知识 202/202，商品 457/457，阶段五 b4 仍缺一目标，阶段六原始 441/460 轮、104/122 组，兼容 460/460 轮。浏览器双视口正确性 24/24、旧审计 16/18、阶段三至七依次 32/32、104/104、24/24、30/30、22/22。旧审计仍要求口红缺口，现有知识已覆盖。冻结六题和原多轮差异保留，独立人工语义审查、真实供应商、真机及公网未验证。
+
+[回答链路](xiaoy-rag-stage-7-grounded-answer-architecture.md) · [25项指标与十题对照](xiaoy-rag-stage-7-evaluation.md) · [文件、命令、失败与回退](xiaoy-rag-stage-7-validation.md) · [40项人工验收](xiaoy-rag-stage-7-acceptance.md)

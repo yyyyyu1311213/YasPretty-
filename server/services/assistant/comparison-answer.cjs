@@ -11,7 +11,7 @@ function comparisonPrompt(query, products, facts) {
   ]
 }
 
-function comparisonAnswer(raw, products, snapshots, sources) {
+function comparisonAnswer(raw, products, snapshots, sources, onField) {
   const { fields } = comparisonSchema.parse(JSON.parse(String(raw).replace(/^```(?:json)?\s*|\s*```$/g, '')))
   const available = new Set(snapshots.flatMap((snapshot) => snapshot.fields.map(({ field }) => field)))
   if (new Set(fields).size !== fields.length || fields.some((field) => !available.has(field))) throw new Error('Invalid comparison fields')
@@ -23,12 +23,16 @@ function comparisonAnswer(raw, products, snapshots, sources) {
       const fact = snapshots.find(({ productId }) => productId === product.id)?.fields.find((item) => item.field === field)
       return fact && fact.value !== null && !['unknown', 'conflict'].includes(fact.status) ? fact.value : null
     })
-    if (values[0] !== null && values.every((value) => value === values[0])) common.push(`${labels[field]}均为${values[0]}`)
+    const shared = values[0] !== null && values.every(value => value === values[0])
+    products.forEach((p, i) => {
+      if (values[i] !== null) onField?.(p.id, field, shared
+        ? labels[field] + '均为' + values[i] : p.brand + ' ' + p.name + '：' + values[i])
+    })
+    if (shared) common.push(`${labels[field]}均为${values[0]}`)
     else differences.push(`${labels[field]}：\n${products.map((product, index) => `${product.brand} ${product.name}：${values[index] ?? '资料不足，无法确认'}`).join('\n')}`)
   }
-  const citations = sources.map((_, index) => `[${index + 1}]`).join('')
   return ['按现有信息比较：', common.length ? `共同点：${common.join('；')}。` : '',
-    ...differences, `以上是当前记录${citations}，编辑标签不代表独立实测，不能据此判断哪款一定更控油或更持妆；个人适配仍需试用。`].filter(Boolean).join('\n\n')
+    ...differences, '以上是当前记录，编辑标签不代表独立实测，不能据此判断哪款一定更控油或更持妆；个人适配仍需试用。'].filter(Boolean).join('\n\n')
 }
 
 module.exports = { comparisonPrompt, comparisonAnswer }

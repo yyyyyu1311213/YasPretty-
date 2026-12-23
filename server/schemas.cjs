@@ -191,6 +191,12 @@ const knowledgeEvidenceSchema = z.object({
 }).strict()
 
 const assistantCoverageSchema = z.object({
+  attribution: z.array(z.object({
+    kind: z.enum(['technique', 'boundary', 'research', 'product', 'web', 'weather', 'condition', 'visual', 'selection', 'template']),
+    status: z.enum(['supported', 'passage', 'editorial', 'pending', 'recorded', 'historical', 'excerpt', 'self_reported', 'context', 'rule']),
+    label: z.string().min(1).max(240),
+    sourceNumbers: z.array(z.int().positive().max(48)).max(48),
+  }).strict()).max(160).optional(),
   question: z.string().min(1).max(2000),
   intent: z.string().min(1).max(40),
   status: z.enum(['answered', 'partial', 'unavailable', 'clarification']),

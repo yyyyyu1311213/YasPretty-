@@ -24,15 +24,20 @@ function combineAnswers(results, deferred = []) {
     ...result,
     answer: `这一项内容较多，请单独问我这一项，我再认真展开。${(result.knowledgeEvidence || []).flatMap((entry) => entry.safetyBoundaries || []).join('')}`,
     sources: [], knowledgeEvidence: [],
-    coverage: result.coverage.map((item) => ({ ...item, productIds: [], knowledgeIds: [], status: 'unavailable', missing: [...item.missing.slice(0, 23), '这一项请单独提问，我再认真展开。'] })),
+    coverage: result.coverage.map((item) => ({ ...item, attribution: [], sources: [], sourceCount: 0, productIds: [], knowledgeIds: [], status: 'unavailable', missing: [...item.missing.slice(0, 23), '这一项请单独提问，我再认真展开。'] })),
   })
   const sectionRows = results.map((result) => {
     const referenceNumbers = result.sources.map((source) => {
-      const key = source.kind === 'product' ? source.id : `${source.kind}:${source.url}:${source.accessedAt}`
+      const key = JSON.stringify(source)
       if (!keys.has(key)) { keys.set(key, sources.length + 1); sources.push(source) }
       return keys.get(key)
     })
     for (const item of result.knowledgeEvidence || []) evidence.set(item.id, item)
+    for (const part of result.coverage) {
+      if (part.attribution) part.attribution = part.attribution.map(row => ({
+        ...row, sourceNumbers: row.sourceNumbers.map(n => referenceNumbers[n - 1]),
+      }))
+    }
     const body = result.answer.replace(/\[(\d+)\]/g, (match, number) => referenceNumbers[Number(number) - 1] ? `[${referenceNumbers[Number(number) - 1]}]` : match)
     return { question: result.coverage[0].question, body }
   })

@@ -99,8 +99,8 @@ function filterProductResearchResults(results, product, query = '', authorizatio
       : text.includes(chineseProductName)
     const identifiesBrand = brandTerms.length ? brandTerms.some((term) => text.includes(term)) : identifiesModel
     if (!identifiesBrand || !identifiesModel) return []
-    const evidenceText = `${result.title || ''} ${result.content || ''}`
-    const changeEvidence = /(?:配方|成分).{0,20}(?:调整|变化|更新|升级|改变|改版)|(?:调整|变化|更新|升级|改变|改版).{0,20}(?:配方|成分)|(?:新旧|新版|旧版|新版本|旧版本).{0,12}(?:配方|成分|版本|型号)|(?:版本|型号).{0,12}(?:更新|升级|变化|改版)|reformulat(?:ed|ion)|new formula|formula change|version update/i.test(text)
+    const evidenceText = result.content || ''
+    const changeEvidence = /(?:配方|成分).{0,20}(?:调整|变化|更新|升级|改变|改版)|(?:调整|变化|更新|升级|改变|改版).{0,20}(?:配方|成分)|(?:新旧|新版|旧版|新版本|旧版本).{0,12}(?:配方|成分|版本|型号)|(?:版本|型号).{0,12}(?:更新|升级|变化|改版)|reformulat(?:ed|ion)|new formula|formula change|version update/i.test(evidenceText)
     if (topic && !topicEvidenceMatches(topic, evidenceText)) {
       // The official current product page can establish product identity, but
       // never establishes that a formula or version changed.

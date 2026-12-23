@@ -208,7 +208,8 @@ async function buildApp(options = {}) {
   }, async (request) => {
     const input = parseInput(makeupPlanRequestSchema, request.body)
     if (zhipuProvider.configured) dailyQuota.consume(request.ip)
-    const plan = await makeupPlanService.create(input)
+    // Browser-supplied summaries have no server tool provenance.
+    const plan = await makeupPlanService.create({ userProfile: input.userProfile, makeupRequest: input.makeupRequest })
     return makeupPlanResponseSchema.parse({ ok: true, plan })
   })
 

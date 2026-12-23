@@ -34,7 +34,7 @@ function buildDialogueDecision({ query, intent, answerMode, sources = [], guidan
         : guidance?.route === 'general' ? 'neutral_makeup' : 'unspecified')
   if (intent === 'catalog_recommendation' && !mappedSources.some((source) => source.kind === 'catalog')) {
     mappedSources.push(decisionSource({ kind: 'catalog', title: 'YasPretty 站内受控产品库', publisher: 'YasPretty',
-      supports: ['产品候选仅来自站内已核验资料'] }, createdAt))
+      supports: ['按站内条件筛选，编辑标签和待核验字段不代表实测'] }, createdAt))
   }
   const assumptions = [...new Set(evidence.assumptions || [])].slice(0, 8)
   const missingFields = [...new Set(evidence.missing || [])].slice(0, 8)

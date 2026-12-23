@@ -45,11 +45,11 @@ export function formatProductComparison(product) {
   const details = [
     hasPublicProductValue(product.finish) ? `${product.finish}妆效` : null,
     hasPublicProductValue(product.coverage) ? `${product.coverage}遮瑕` : null,
-    typeof product.wear === 'number' && Number.isFinite(product.wear) ? `参考持妆 ${product.wear} 小时` : null,
+    typeof product.wear === 'number' && Number.isFinite(product.wear) ? `参考持妆 ${product.wear} 小时（编辑记录，未经实测确认）` : null,
     Array.isArray(product.skins) && product.skins.length && product.skins.every(hasPublicProductValue)
       ? `适合${product.skins.join('、')}`
       : null,
-    hasPublicProductValue(product.priceLabel) ? `参考价 ${product.priceLabel}` : null,
+    hasPublicProductValue(product.priceLabel) ? `历史参考价 ${product.priceLabel}` : null,
   ].filter(Boolean)
 
   return `${product.brand} ${product.name}：${details.join('，') || '可打开产品详情查看信息'}。`
@@ -162,7 +162,7 @@ export function localReply(text, profile, requestConditions = {}) {
       : '\n\n本次候选未按肤质筛选，先按已知的品类、预算等条件选择。'
       : /底妆|粉底|气垫|素颜霜/.test(text) ? '\n\n你没有提供肤质，我先按品类、预算和已知妆效做保守筛选。' : ''
   return {
-    text: `${lead}\n\n${lines.join('\n\n')}\n\n色号仅作为初筛建议，实际结果还会受光线、肤色明度和氧化情况影响。${skinLimit}`,
+    text: `${lead}\n\n${lines.join('\n\n')}\n\n本地目录仅用于初筛，历史记录不代表当前售价或个人实测。色号仅作为初筛建议，实际结果还会受光线、肤色明度和氧化情况影响。${skinLimit}`,
     products: matches,
   }
 }

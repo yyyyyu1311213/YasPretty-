@@ -16,7 +16,7 @@ export default function PlanResult({ plan, onOpenProduct }) {
         <div><p className="eyebrow"><Check size={14} /> PLAN READY</p><h2>{plan.title}</h2><p>{plan.summary}</p></div>
         <span className={`makeup-plan-source ${plan.sourceMode}`}>方案已生成</span>
       </div>
-      <div className="makeup-plan-meta"><span>方案置信度 {Math.round(plan.confidence * 100)}%</span><span>{plan.inputsSnapshot.makeupRequest.scene} · {plan.inputsSnapshot.makeupRequest.wearHours} 小时带妆</span><span>{plan.externalContextSummary}</span></div>
+      <div className="makeup-plan-meta"><span>{plan.sourceMode === 'local' ? '本地方案' : '模型选品 · 站内手法'}</span><span>{plan.inputsSnapshot.makeupRequest.scene} · {plan.inputsSnapshot.makeupRequest.wearHours} 小时带妆</span><span>{plan.externalContextSummary}</span></div>
       {plan.steps.some(s=>[s.primaryProductId,...s.alternativeProductIds].some(id=>id && !eligible(products.find(p=>p.id===id),'plan'))) &&
         <p>部分历史商品已暂停推荐，旧方案合计仅作历史参考。</p>}
       <div className="makeup-plan-steps">
@@ -26,6 +26,16 @@ export default function PlanResult({ plan, onOpenProduct }) {
             <div className="makeup-plan-step-content">
               <div className="makeup-plan-step-title"><div><span>{step.category}</span><h3>{step.goal}</h3></div><small>{publicProductText(step.texture,'按实际质地选择')}</small></div>
               <p>{step.technique}</p>
+              <details className="plan-step-sources">
+                <summary>手法参考与限制</summary>
+                <p>未逐句核对的内容来自站内模板。商品另按站内筛选条件匹配。</p>
+                {(plan.knowledgeEvidence || []).filter(entry => entry.stepIds?.includes(step.id)).map(entry =>
+                  <div key={entry.id}><strong>{entry.title}</strong>
+                    <p>{[...entry.conditions, ...entry.limitations].join(' ')}</p>
+                    {entry.sources.map(source => /^https:\/\//.test(source.url) &&
+                      <p key={source.url}><a href={source.url} target="_blank" rel="noreferrer">{source.title} · {source.accessedAt.slice(0, 10)}</a></p>)}
+                  </div>)}
+              </details>
               <div className="makeup-plan-detail"><span>颜色方向</span><b>{step.colorDirection}</b></div>
               {step.primaryProductId && <div className="makeup-plan-products"><PlanProduct id={step.primaryProductId} onOpenProduct={onOpenProduct} />{step.alternativeProductIds.map((id) => <PlanProduct key={id} id={id} onOpenProduct={onOpenProduct} />)}</div>}
               <div className="makeup-plan-reasons"><span>依据</span>{step.reasons.map((reason) => <i key={reason}>{publicProductText(reason)}</i>)}</div>
@@ -34,7 +44,7 @@ export default function PlanResult({ plan, onOpenProduct }) {
           </article>
         ))}
       </div>
-      {evidenceProducts.length > 0 && <details className="makeup-plan-evidence"><summary>查看候选筛选依据（{evidenceProducts.length}）</summary><div>{evidenceProducts.map(({ evidence, product }) => <article key={evidence.productId}><b>{product.brand} {product.name}</b><span>{Math.round(evidence.score)} 分</span><p>{evidence.matchedConditions.join('；') || '通过基础条件'}{evidence.tradeoffs.length ? `。取舍：${evidence.tradeoffs.map(v=>publicProductText(v)).filter(v=>!/(?:null|undefined|NaN)\s*小时/.test(v)).join('；')}` : ''}</p></article>)}</div></details>}
+      {evidenceProducts.length > 0 && <details className="makeup-plan-evidence"><summary>查看候选筛选依据（{evidenceProducts.length}）</summary><div>{evidenceProducts.map(({ evidence, product }) => <article key={evidence.productId}><b>{product.brand} {product.name}</b><p>{evidence.matchedConditions.join('；') || '通过基础条件'}{evidence.tradeoffs.length ? `。取舍：${evidence.tradeoffs.map(v=>publicProductText(v)).filter(v=>!/(?:null|undefined|NaN)\s*小时/.test(v)).join('；')}` : ''}</p></article>)}</div></details>}
       <div className="makeup-plan-limitations"><strong>边界与限制</strong><p>肤质与妆效方向来自编辑整理，持妆记录仅作参考。请结合实际试用。</p>{plan.limitations.map((item) => <p key={item}>{publicProductText(item)}</p>)}</div>
     </div>
   )

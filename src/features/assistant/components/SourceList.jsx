@@ -26,7 +26,8 @@ export default function SourceList({ sources }) {
       <span>参考来源</span>
       {visibleSources.map(({ source, index }) => {
         const url = sourceUrl(source)
-        const label = toPlainAssistantText(source.title) + (source.kind==='product' ? ' · '+source.supports.join('、')+' · '+(source.accessedAt || '日期未知') : '')
+        const label = toPlainAssistantText(source.title) + (source.kind==='product' ? ' · '+source.supports.join('、')+' · '+(source.accessedAt || '日期未知')
+          : source.accessedAt ? ' · ' + (source.kind === 'knowledge' ? '资料访问 ' : '获取于 ') + source.accessedAt.slice(0, 10) : '')
         const title = url ? <a key={`${source.url}-${index}`} href={url} target="_blank" rel="noreferrer">
           <b>[{index + 1}]</b>{label}<ChevronRight size={14} />
         </a> : <span><b>[{index + 1}]</b> {label}（内部记录，无公开链接）</span>

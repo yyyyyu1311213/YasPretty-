@@ -47,10 +47,36 @@ function legacyProductMessage(message) {
 }
 
 function publicAssistantContent(content) {
-  return toPlainAssistantText(content).replace(/（待核验）|，待核验/g,'').replace(/待核验/g,'未确认').replace(/https?:\/\/[^\s，。；）]+/gi, '请在来源中核对链接').replace(
+  return toPlainAssistantText(content).replace(/待核验/g,'未确认').replace(/https?:\/\/[^\s，。；）]+/gi, '请在来源中核对链接').replace(
     /本轮(?:(?:处理|调用))?预算已用完[^。！？\n]*(?:[。！？]|$)/gu,
     '这次查询还没有完成，暂时无法核实；请稍后重试或单独提问。',
   )
+}
+
+const descriptions = {
+  supported: '原句有对应资料', passage: '有片段依据，未逐项核实', editorial: '站内建议，逐句支持待复核', pending: '待核验记录',
+  recorded: '站内记录', historical: '历史参考', excerpt: '本次摘录', self_reported: '自述条件',
+  context: '辅助参考', rule: '按站内条件筛选',
+}
+
+function Attribution({ coverage = [], sources = [] }) {
+  const rows = coverage.flatMap(item => item.attribution || [])
+  const gaps = [...new Set(coverage.flatMap(item => ['partial','unavailable'].includes(item.status) ? item.missing || [] : []))]
+  if (!rows.length && !gaps.length && !sources.length) return null
+  const cited = new Set(rows.flatMap(row => row.sourceNumbers))
+  return <div className="xiaoy-attribution">
+    {gaps.length > 0 && <p role="status">尚不能确认 · {gaps.map(publicAssistantContent).join(' ')}</p>}
+    {!rows.length && sources.length > 0 && <p>以下来源仅供查阅，未用于确认具体结论。</p>}
+    {rows.length > 0 && <details>
+      <summary>查看回答依据和限制</summary>
+      {rows.map((row, index) => <p key={index}>
+        <strong>{row.kind === 'weather' ? '天气预报，仅作场景参考' : descriptions[row.status]}</strong>
+        {row.sourceNumbers.filter(n => sources[n - 1]).map(n => ' [' + n + ']').join(' ')}
+        <br />{publicAssistantContent(row.label)}
+      </p>)}
+      {sources.some((_, i) => !cited.has(i + 1)) && <p>未标到具体内容的来源只作主题参考，不能证明整段回答。</p>}
+    </details>}
+  </div>
 }
 
 function RetrievalStatus({ coverage = [] }) {
@@ -115,6 +141,7 @@ export default function AssistantMessages({ messages, profile, busy, activity, m
                 })}
               </div>
             )}
+            <Attribution coverage={message.coverage} sources={message.sources} />
             {message.skinGuidance ? <details className="xiaoy-sources">
               <summary>观察依据与局限</summary>
               <p>根据你描述的日常出油位置、两颊干燥程度和出现频率，判断当前肤质倾向。季节、环境和护理可能影响感受，可以随实际变化调整。</p>

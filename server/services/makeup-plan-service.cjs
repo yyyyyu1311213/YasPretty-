@@ -190,7 +190,7 @@ function buildSteps(selection) {
       primaryProductId: cheeks?.id || null,
       alternativeProductIds: candidates.filter(({ product }) => product.category === '腮红').slice(1, 3).map(({ product }) => product.id),
       reasons: cheeks
-        ? ['名称、品类、色号和参考价格已有来源记录；颜色仍会受光线影响。']
+        ? ['按站内品类和预算筛选，具体色号仍需试色。']
         : ['目前没有能放心推荐的腮红产品，我先给你可调整的手法和颜色方向。'],
       cautions: cheeks?.cautions?.slice(0, 2) || ['颜色方向受光线影响明显，完成后请在自然光下复核。'],
     },
@@ -204,7 +204,7 @@ function buildSteps(selection) {
       primaryProductId: lips?.id || null,
       alternativeProductIds: candidates.filter(({ product }) => product.category === '唇妆').slice(1, 3).map(({ product }) => product.id),
       reasons: lips
-        ? ['名称、品类、色号和参考价格已有来源记录；颜色还要结合你的唇色确认。']
+        ? ['按站内品类和预算筛选，颜色还要结合你的唇色确认。']
         : ['目前没有能放心推荐的唇妆产品，所以先不列具体商品或价格。'],
       cautions: lips?.cautions?.slice(0, 2) || ['唇部干燥、破损或不适时先暂停使用相关产品。'],
     },
@@ -271,18 +271,13 @@ const modelDraftSchema = makeupPlanSchema.pick({
   recommendedProductIds: true,
   confidence: true,
   limitations: true,
-}).extend({ limitations: makeupPlanSchema.shape.limitations.max(10) })
+}).extend({ limitations: makeupPlanSchema.shape.limitations.max(10) }).strict()
 
 function extractJson(raw) {
   const text = String(raw || '').trim().replace(/^```(?:json)?\s*/i, '').replace(/\s*```$/, '')
   try {
     return JSON.parse(text)
-  } catch {
-    const start = text.indexOf('{')
-    const end = text.lastIndexOf('}')
-    if (start < 0 || end <= start) return null
-    try { return JSON.parse(text.slice(start, end + 1)) } catch { return null }
-  }
+  } catch { return null }
 }
 
 function productDigest(candidates) {
@@ -310,7 +305,7 @@ function buildPlanPrompt(selection) {
 4. 不做医疗诊断、敏感属性推断或绝对化承诺；使用“建议”“先试”“受光线影响”等表达。
 5. 不要把编辑示例评分写成真实用户统计。
 
-用户画像：${JSON.stringify(selection.userProfile)}
+用户自述：${JSON.stringify({ ...selection.userProfile, city: undefined, concerns: undefined, sensitivities: undefined })}
 妆容需求：${JSON.stringify(selection.makeupRequest)}
 ${weatherBlock}
 候选产品和确定性 evidence：${JSON.stringify(productDigest(selection.modelCandidates))}
@@ -318,8 +313,8 @@ ${formatKnowledgeContext((selection.knowledge || selectPlanKnowledge(selection.u
 知识仅支持一般手法，不能改变候选、价格或其他商品事实；必要安全边界必须保留。
 
 使用以下步骤 id/category 映射 ${JSON.stringify(Object.fromEntries(Object.entries(PLAN_STEPS).map(([id, rule]) => [id, rule.category])))}。contour 可选且只提供手法。每步最多两个备选。
-recommendedProductIds 必须按步骤顺序列出去重后的全部主选 ID，不包含备选或其他候选。budgetTotal 为整套总预算，0 表示不限。主选去重参考价合计及每个备选单独替换后的合计均不得超过预算。预算不足的步骤留空并说明限制。参考价不是实时成交价。
-JSON 必须包含：title、summary、externalContextSummary、steps、recommendedProductIds、confidence、limitations。每个 step 必须包含 id、category、goal、technique、texture、colorDirection、primaryProductId、alternativeProductIds、reasons、cautions。`
+budgetTotal 为整套总预算，0 表示不限。主选去重参考价合计及每个备选单独替换后的合计均不得超过预算。预算不足的步骤留空并说明限制。参考价不是实时成交价。
+只选择各步骤的主选和备选，按顺序返回 {"choices":[{"id":"步骤id","primaryProductId":null,"alternativeProductIds":[]}]}，包含全部基础步骤。不要输出说明、链接、价格或任何自由文本。手法与限制由服务端绑定。`
 }
 
 function validateModelDraft(draft, selection, products) {
@@ -327,6 +322,44 @@ function validateModelDraft(draft, selection, products) {
   if (!parsed.success) return null
   if (!validatePlanBusiness(parsed.data, selection, products, selection.modelCandidates)) return null
   return parsed.data
+}
+
+// Only choices survive. Product-dependent copy must follow the chosen candidate.
+const choicesSchema = require('zod').z.strictObject({
+  choices: require('zod').z.array(makeupPlanSchema.shape.steps.element.pick({
+    id: true, primaryProductId: true, alternativeProductIds: true,
+  })).length(7),
+})
+function materializeChoices(raw, selection, products) {
+  const choices = choicesSchema.safeParse(raw)
+  const local = buildLocalPlan(selection)
+  if (!choices.success) {
+    const draft = validateModelDraft(raw, selection, products)
+    if (!draft) return null
+    const same = require('node:util').isDeepStrictEqual
+    const template = draft.recommendedProductIds.length ? local : buildLocalPlan({ ...selection, candidates: [], candidateEvidence: [] })
+    if (draft.title !== template.title || draft.summary !== template.summary || draft.externalContextSummary !== template.externalContextSummary
+      || draft.steps.some((step, i) => {
+        const expected = template.steps[i]
+        return !expected || ['id','goal','technique','texture','colorDirection','cautions'].some(key => !same(step[key], expected[key]))
+          || step.reasons.some(text => !expected.reasons.includes(text))
+      }) || draft.limitations.some(text => !template.limitations.includes(text) && !text.startsWith('主选商品去重历史参考价合计 '))) return null
+  }
+  const choicesByStep = choices.success ? choices.data.choices : raw.steps.filter(s => s.id !== 'contour')
+  const templates = buildSteps(selection)
+  if (choicesByStep.length !== templates.length || templates.some((s, i) => choicesByStep[i].id !== s.id)) return null
+  const steps = templates.map((step, i) => {
+    const { primaryProductId, alternativeProductIds } = choicesByStep[i]
+    if (step.primaryProductId === primaryProductId) return { ...step, alternativeProductIds }
+    const chosen = selection.modelCandidates.find(c => c.product.id === primaryProductId)
+    return { ...step, primaryProductId, alternativeProductIds,
+      texture: chosen?.product.finish || '按需选择容易薄涂的质地',
+      reasons: chosen ? ['通过品类与预算筛选。', ...chosen.evidence.matchedConditions].slice(0, 5) : ['仅提供手法，未指定商品。'],
+      cautions: chosen?.product.cautions?.slice(0, 2) || ['先少量试用。'] }
+  })
+  const { title, summary, externalContextSummary, confidence } = local
+  return validateModelDraft({ title, summary, externalContextSummary, confidence, steps, recommendedProductIds: primaryIds(steps),
+    limitations: ['手法为一般参考，未关联资料的步骤来自本地模板。商品按站内条件筛选，适配需试用。'] }, selection, products)
 }
 
 function createAssistantPlan(draft, selection, now) {
@@ -358,19 +391,24 @@ function createMakeupPlanService({ zhipuProvider, products, clock = () => new Da
 
       try {
         const prompt = buildPlanPrompt(selection)
-        let draft = validateModelDraft(extractJson(await provider.chat([{ role: 'system', content: prompt }])), selection, products)
         const stillCurrent = () => selection.knowledge.every(({ entry }) => isCurrentEntry(entry))
+          && selection.modelCandidates.every(({ product }) => require('node:util').isDeepStrictEqual(product, products.find(p => p.id === product.id)))
+        const generate = async content => {
+          const raw = await provider.chat([{ role: 'system', content }], { maxAttempts: 1 })
+          return stillCurrent() ? materializeChoices(extractJson(raw), selection, products) : null
+        }
+        let draft = await generate(prompt)
         if (!draft && stillCurrent()) {
-          const repair = await provider.chat([
-            { role: 'system', content: `${prompt}\n上一次输出无法通过 schema。请修复步骤唯一性、必需步骤、品类、主备选一致性、候选 product id、硬条件和整套预算，仍然只返回 JSON。` },
-          ])
-          draft = validateModelDraft(extractJson(repair), selection, products)
+          draft = await generate(prompt + '\n上一次输出无法通过 schema。请修复步骤唯一性、必需步骤、品类、主备选一致性、候选 product id、硬条件和整套预算，仍然只返回 JSON。')
         }
         if (draft && stillCurrent()) return createAssistantPlan(draft, selection, clock())
       } catch {
         // Provider errors intentionally degrade to the deterministic local plan.
       }
-      return buildLocalPlan(selection, '完整方案服务暂时不可用，我先按现有条件整理一版。', clock())
+      const current = selectCandidates(input.userProfile, input.makeupRequest, products)
+      current.knowledge = selection.knowledge.filter(({ entry }) => isCurrentEntry(entry))
+      current.weatherContext = selection.weatherContext
+      return buildLocalPlan(current, '完整方案服务暂时不可用，我先按现有条件整理一版。', clock())
     },
   }
 }

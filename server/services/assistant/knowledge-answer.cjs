@@ -1,6 +1,7 @@
 const { z } = require('zod')
 const { searchKnowledge, knowledgeSources, knowledgeEvidence, localKnowledgeAnswer, formatKnowledgeContext, isCurrentEntry } = require('../../knowledge/beauty-knowledge.cjs')
 const { chunksFor } = require('../../knowledge/retrieval/context.cjs')
+const { selectedClaims } = require('./grounding.cjs')
 const { guidedBeautyPrompt, humanVoicePrompt } = require('./guided-beauty-prompt.cjs')
 
 const organizationSchema = z.object({ sections: z.array(z.object({
@@ -68,6 +69,13 @@ async function answerKnowledge({ query, presentationQuery = query, intent, provi
     const instructions=(simple ? entry.techniques.slice(0,1):entry.techniques).map((line,i)=>simple?line:(i+1)+'. '+line)
     rendered=[...entry.conditions,...instructions,...entry.limitations,...(entry.safetyBoundaries||[])].join('\n')
   }
+  const claims = selectedClaims(result, rendered)
+  if (!claims) return stale()
+  if (entries.some(e => e.id === 'cosmetic-claim-boundary') && /疗效|医疗|治疗/.test(query)) {
+    const boundary = entries.find(e => e.id === 'cosmetic-claim-boundary').limitations[0]
+    rendered = boundary + '\n' + rendered.replace(boundary, '')
+    missing.push('现有资料只提供标签阅读参考，未逐句复核，不能据此判定具体产品的疗效、现行法规条款或执法结果。')
+  }
   if (result.trace) {
     const visible = ordered.flatMap(chunksFor).filter(c => rendered.includes(c.content))
     result.trace.received.push({ consumer: 'local_render', chunkIds: visible.map(c=>c.id) })
@@ -76,7 +84,7 @@ async function answerKnowledge({ query, presentationQuery = query, intent, provi
   const productNote = require('./knowledge-products.cjs').matchTechnique(entries,presentationQuery,products).note
   return {
     answer: `${rendered}${productNote}${missing.length ? `\n\n还有一部分信息我没法确认：${missing.join('；')}` : ''}${answerMode === 'knowledge' && !entries.every((entry) => faceFeatureEntries.has(entry.id)) ? '\n\n本次回答不构成医疗诊断。' : ''}`,
-    answerMode, model: answerMode === 'model' ? provider.modelName || null : null,
+    claims, answerMode, model: answerMode === 'model' ? provider.modelName || null : null,
     sources: knowledgeSources(entries), knowledgeEvidence: knowledgeEvidence(entries), knowledgeIds: entries.map((entry) => entry.id), status: missing.length ? 'partial' : 'answered', missing, retrievalStatus: result.status,
   }
 }
