@@ -8,6 +8,14 @@
 
 ## 1. 当前执行状态
 
+2026-12-24 北京时间，负责人确认 R.111 阶段 9（S9-01～07）人工验收通过并授权上传 GitHub。阶段九为 **done / 人工验收通过**，实现提交 `8d3811d594e3d39095802530d30823f307a1c983`，回退基线 `42f7751b0deab709eb167ae6ddd1d6b4b5ab673d`。阶段 10 是唯一专项 `current / 待开发授权`，尚未实施。 ARCH-14 保持 done，无新 ARCH 阶段或标签。见[验证与回退](xiaoy-rag-stage-9-validation.md)。
+
+`src/features/memory/` 负责记忆管理、反馈和过期。存储键统一由 `src/lib/storage/` 管理。App 只传递与清除视觉摘要，主站小Y、聊天与工作台 hooks 负责接入。没有新增框架、依赖或独立页面。
+
+[隐私与数据流](xiaoy-rag-stage-9-privacy.md) · [问题、文件、验证与回退](xiaoy-rag-stage-9-validation.md) · [人工验收清单](xiaoy-rag-stage-9-acceptance.md)
+
+### 历次执行快照（按当时状态保留）
+
 2026-12-23 北京时间，R.111 阶段 8 个性化推荐与妆容规划升级，**current / 待人工验收**。R111-08、09、10、13、14，S8-01～07。负责人已确认阶段 0～7 人工验收通过。阶段七实现和本轮回退基线 `73b873e53ffff75d25753420ab2cf4e95bdbcaad`。15:54、16:24:30、16:43:37、17:33:28 核对 dev、HEAD 和 origin/dev 一致。阶段八仅本地未暂存工作树，未提交、推送、打标签、发布或删除分支，没有本阶段 SHA。本专项不创建 ARCH 阶段，未启动阶段九。 见[专项记录](xiaoy-rag-implementation-plan.md)。ARCH-14 保持 done，ARCH 无新的 current。以下较早记录按当时事实保留。
 
 独立的[小Y RAG 专项](xiaoy-rag-implementation-plan.md)阶段 1（R.111）已于 2026-12-21 人工验收并归档至 dev 的 `91eb551`。阶段 2 已于同日通过人工验收并归档至 dev 的 `a126719`。阶段 3 已完成一般美妆知识和具体支持关系扩充，并于同日人工验收通过、获 `dev` 归档授权，见[验证与回退](xiaoy-rag-stage-3-validation.md)。阶段 4～11 未实施且未获开发授权。ARCH-14 保持 done，ARCH 无新的 current。
