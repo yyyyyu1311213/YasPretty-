@@ -37,7 +37,7 @@ export function prepareTaskContext(state, text, messages = [], profile = {}) {
     if (state.conditions.budgetCleared || state.conditions.skinSkipped) {
       task.conditions={...task.conditions}
       if (state.conditions.budgetCleared) {
-        for (const key of ['budget','itemBudget','totalBudget','zeroBudget']) delete task.conditions[key]
+        for (const key of ['budget','itemBudget','baseBudget','totalBudget','zeroBudget']) delete task.conditions[key]
         task.conditions.budgetCleared=true
       }
       if (state.conditions.skinSkipped) {

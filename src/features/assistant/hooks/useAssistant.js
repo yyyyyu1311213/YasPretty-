@@ -1,3 +1,4 @@
+import { currentPreferences, editTaskCondition } from '../workbenchConditions.js'
 import { restartRequested, taskQueryForSubject, outsideScope, deniesProducts } from '../dialogue-policy.js'
 import { conditionChanges,applyChanges } from '../condition-policy.js'
 import { useEffect, useMemo, useRef, useState } from 'react'
@@ -76,7 +77,7 @@ function readConversation() {
   })
 }
 
-export function useAssistant({ visualAnalysis = null, onClearVisualAnalysis } = {}) {
+export function useAssistant({ visualAnalysis = null, onClearVisualAnalysis, planBridge } = {}) {
   const [messages, setMessages] = useState(readConversation)
   const [profile, setProfile] = useState(() => { const value = readVersioned(PROFILE_KEY, LEGACY_PROFILE_KEY, {}); return value && typeof value === 'object' && !Array.isArray(value) ? value : {} })
   const [input, setInput] = useState('')
@@ -116,6 +117,12 @@ export function useAssistant({ visualAnalysis = null, onClearVisualAnalysis } = 
 
   const profileTags = useMemo(() => Object.values(profile).filter(Boolean).length, [profile])
 
+  function updateCondition(name, value) {
+    setTaskState(state => editTaskCondition(state, name, value))
+    // Reapply edits made while a reply was in flight, without reviving its old subject.
+    if (requestRef.current) requestRef.current.edits.push([name, value])
+  }
+
   async function sendMessage(value, selectedValue = '', questionId = '', retry = null) {
     const text = value.trim()
     if (restartRequested(text)) return resetConversation()
@@ -131,11 +138,17 @@ export function useAssistant({ visualAnalysis = null, onClearVisualAnalysis } = 
       || !activeQuestionData.options.some(({ value }) => value === selectedValue))) return
     sendLockRef.current = true
     const attemptId = `attempt-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`
-    const requestContext = { attemptId, sessionId: sessionRef.current, revision: taskState?.revision || 0 }
+    const requestContext = { edits: [], attemptId, sessionId: sessionRef.current, revision: taskState?.revision || 0 }
     requestRef.current = requestContext
     const isCurrentAttempt = () => requestRef.current?.attemptId === attemptId && requestContext.sessionId===sessionRef.current
     const prepared = prepareTaskContext(taskState, text, history, profile)
     const context = skinConversationContext(prepared.messages)
+    const bridge=planBridge?.current
+    const resetPlan = prepared.changed || prepared.ended || prepared.restart || prepared.switched
+    if (resetPlan) bridge?.reset()
+    const planEpoch = bridge?.currentEpoch()
+    const planContext=bridge && prepared.subject!=='unknown' ? {...bridge.context,subject:prepared.subject} : null
+    const currentPlan=!resetPlan && bridge?.reference?.subject===prepared.subject ? bridge.reference : undefined
     const choice = selectedValue || skinChoiceFromReply(text, context?.question)
     const hasObservation = Object.keys(readSkinObservation(text)).length > 0
     const skinTurn = context && !leavesSkinGuidance(text) && (isSkinQuestion(context.question)
@@ -147,33 +160,42 @@ export function useAssistant({ visualAnalysis = null, onClearVisualAnalysis } = 
     const explicitSkin = Boolean(readSkinObservation(text).explicit)
     const keepProfile = selectedValue || guidedTurn || beginnerTurn || (skinTurn && !explicitSkin)
     const personal = prepared.profile
-    const nextProfile = otherSubject ? {} : keepProfile || outsideScope(text) || /假设|假如|可能|不确定|不是我的/.test(text) ? personal : extractProfile(text,personal)
-    if (/预算不限|取消预算/.test(text)) delete nextProfile.budget
+    const canExtract = !otherSubject && !keepProfile && !outsideScope(text) && !/假设|假如|可能|不确定|不是我的/.test(text)
+    const savedNext = canExtract ? extractProfile(text, personal) : { ...personal }
+    const effective = otherSubject ? {} : currentPreferences(personal, prepared.taskState)
+    const nextProfile = canExtract ? extractProfile(text, effective) : effective
+    if (/预算不限|取消预算/.test(text)) {
+      delete savedNext.budget
+      delete nextProfile.budget
+    }
     setInput('')
     if (otherSubject && /这些是我.{0,6}的情况|不是我的/.test(text)) {
       const corrected={...profile}
       for(const key of Object.keys(taskState?.conditions||{})) if(corrected[key]===taskState.conditions[key]) delete corrected[key]
       setProfile(corrected)
     }
-    if (!selectedValue && !guidedTurn && !beginnerTurn && (!skinTurn || explicitSkin) && !otherSubject) setProfile(nextProfile)
+    if (!selectedValue && !guidedTurn && !beginnerTurn && (!skinTurn || explicitSkin) && !otherSubject) setProfile(savedNext)
     setMessages((current) => retry ? current.filter(({ id }) => id !== retry.id) : [...current, createMessage('user', text)])
     setBusy(true)
     setActivity('小Y正在组织回答...')
     try {
       if (globalThis.navigator?.onLine === false) throw new TypeError('浏览器已断网')
-      const result = await requestAssistant({ text: selectedValue || text, messages: prepared.changed || otherSubject || prepared.restart || prepared.ended || taskState ? prepared.transportMessages : history, profile: nextProfile,
+      const result = await requestAssistant({ ...(planContext?{planContext,currentPlan,lockedPlanSteps:currentPlan ? bridge.lockedSteps : []}:{}), text: selectedValue || text, messages: prepared.changed || otherSubject || prepared.restart || prepared.ended || taskState ? prepared.transportMessages : history, profile: nextProfile,
         ...(taskState ? { taskState: prepared.changed ? prepared.taskState : taskState } : {}), ...(visualAnalysis && prepared.allowVisual ? { visualAnalysis } : {}) })
       if (!isCurrentAttempt()) return
       const accepted=normalizeTaskState(result.taskState,products.map(p=>p.id))
       if (result.taskState && (!accepted || accepted.revision!==requestContext.revision+1 || accepted.subject!==prepared.subject)) {
         throw Object.assign(new Error('任务状态已失效，请重试'),{code:'INVALID_TASK_STATE'})
       }
+      if(result.plan && bridge && (result.plan.context?.subject!==prepared.subject || !bridge.acceptPlan(result.plan,result.planAdjustment,planEpoch,prepared.subject)))throw Object.assign(new Error('方案版本已变化，请重试。'),{code:'INVALID_TASK_STATE'})
       if (activeQuestionData) completedQuestionsRef.current.add(activeQuestion.id)
       setMessages((current) => [...current, createMessage('assistant', result.text, result.productIds, result.sources, result.question,
         result.knowledgeEvidence?.some(({ id }) => id === 'self-reported-skin-type'), result.beginnerContext,
         { knowledgeEvidence: result.knowledgeEvidence, intent: result.intent, answerMode: result.answerMode, coverage: result.coverage, dialogueDecision: result.dialogueDecision, focusProducts: result.taskState?.focusProducts || result.productIds,
           traceId: result.traceId, requestId: result.requestId })])
-      setTaskState(accepted || transitionTaskState(taskState, { query: selectedValue || text, response: result }))
+      const nextTask = accepted || transitionTaskState(taskState, { query: selectedValue || text, response: result })
+      setTaskState(resetPlan ? nextTask : requestContext.edits.reduce(
+        (state, [name, value]) => editTaskCondition(state, name, value), nextTask))
       setMode(result.answerMode === 'local' ? result.intent && result.intent !== 'catalog_recommendation' ? 'ready' : 'local'
         : result.answerMode === 'weather' || result.sources.some((source) => source.kind === 'weather') ? 'weather'
           : result.sources.some((source) => source.kind === 'web') ? 'web'
@@ -260,6 +282,7 @@ export function useAssistant({ visualAnalysis = null, onClearVisualAnalysis } = 
         const taskConditions = extractRequestConditions(scopedText, prepared.taskState?.conditions || {})
         applyChanges(taskConditions,conditionChanges(scopedText,prepared.taskState?.conditions))
         taskConditions.excludedBrands = exclusionsFor(scopedText, taskConditions.excludedBrands || [])
+        if(/换一款/.test(text)&&prepared.taskState?.focusProducts?.length)taskConditions.excludedProductIds=[prepared.taskState.focusProducts[0]]
         const result = intent === 'makeup_plan' ? localMakeupReply(fallbackQuery, nextProfile) : localReply(fallbackQuery, nextProfile, { ...taskConditions, ...skinChoice })
         const message = acceptLocal(failedMessage('assistant', `${reason}，我先给你一条本地建议。\n\n${assessment ? `${assessment.summary}\n\n` : ''}${result.text}`, result.products.map((p) => p.id), [], undefined, Boolean(assessment)), { ...taskConditions, ...skinChoice })
         setMessages((current) => [...current, message])
@@ -294,6 +317,7 @@ export function useAssistant({ visualAnalysis = null, onClearVisualAnalysis } = 
   }
 
   function resetConversation() {
+    planBridge?.current?.reset()
     sessionRef.current = `session-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`
     requestRef.current = null
     sendLockRef.current = false
@@ -315,5 +339,5 @@ export function useAssistant({ visualAnalysis = null, onClearVisualAnalysis } = 
     }
   }
 
-  return { messages, profile, focusProduct, taskState, input, setInput, busy, mode, activeModel, activity, messageEndRef, profileTags, sendMessage, retryMessage, resetConversation }
+  return { messages, profile, updateCondition, focusProduct, taskState, input, setInput, busy, mode, activeModel, activity, messageEndRef, profileTags, sendMessage, retryMessage, resetConversation }
 }

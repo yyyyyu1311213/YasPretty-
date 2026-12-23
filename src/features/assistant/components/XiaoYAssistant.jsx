@@ -1,3 +1,4 @@
+import { planReference } from '../../makeup-plan/adjustmentApi'
 import {
   ChevronRight,
   RefreshCw,
@@ -8,7 +9,8 @@ import {
 } from 'lucide-react'
 import { useEffect, useRef } from 'react'
 import AssistantMessages from './AssistantMessages'
-import ProfileSummary from './ProfileSummary'
+import { currentPreferences } from '../workbenchConditions'
+import ProfileSummary, { preferenceRows } from './ProfileSummary'
 import { useAssistant } from '../hooks/useAssistant'
 import MakeupWorkbench from '../../makeup-plan/components/MakeupWorkbench'
 import PlanResult from '../../makeup-plan/components/PlanResult'
@@ -64,13 +66,22 @@ export function VisualAnalysisContext({ visualAnalysis, busy = false, onChoose, 
 }
 
 export default function XiaoYAssistant({ onOpenProduct, visualAnalysis, onClearVisualAnalysis }) {
-  const { messages, profile: savedProfile, taskState, focusProduct, input, setInput, busy, mode, activeModel, activity, messageEndRef, profileTags, sendMessage, retryMessage, resetConversation } = useAssistant({ visualAnalysis, onClearVisualAnalysis })
+  const planBridge=useRef(null)
+  const session=useRef(null)
+  if(!session.current)session.current=globalThis.crypto.randomUUID()
+  const { messages, profile: savedProfile, taskState, focusProduct, input, setInput, busy, mode, activeModel, activity, messageEndRef, updateCondition, sendMessage, retryMessage, resetConversation } = useAssistant({ visualAnalysis, onClearVisualAnalysis, planBridge })
   const other=Boolean(taskState && taskState.subject!=='self')
-  const profile=other?{}:savedProfile
-  const { form, plan, status: planStatus, error: planError, update, togglePriority, createPlan } = useMakeupPlan(profile)
+  const conditions = taskState?.status === 'completed' ? {} : taskState?.conditions || {}
+  const profile = currentPreferences(savedProfile, taskState)
+  const rows = preferenceRows(profile, conditions)
+  const context={sessionId:session.current,subject:other?'other':'self',taskId:'workbench'}
+  const workbench=useMakeupPlan(profile,context,conditions,updateCondition)
+  const {form,plan,status:planStatus,error:planError,update,togglePriority,createPlan}=workbench
+  planBridge.current={context,lockedSteps:workbench.lockedSteps,reference:planReference(plan),acceptPlan:workbench.acceptPlan,currentEpoch:workbench.currentEpoch,reset:workbench.reset}
   const planSectionRef = useRef(null)
 
   function restartConversation() {
+    session.current=globalThis.crypto.randomUUID()
     resetConversation()
   }
 
@@ -98,13 +109,13 @@ export default function XiaoYAssistant({ onOpenProduct, visualAnalysis, onClearV
         <aside className="xiaoy-sidebar">
           <div className="xiaoy-avatar"><span>Y</span><div><b>小Y</b><small>YasPretty Beauty Advisor</small></div></div>
           <div className="xiaoy-profile-group">
-            <ProfileSummary profile={profile} />
-            <p className="xiaoy-profile-count">{other ? '正在为他人提供建议，未使用本人偏好' : '已记录 '+profileTags+' 项偏好'}</p>
+            <ProfileSummary profile={profile} rows={rows} />
+            <p className="xiaoy-profile-count">{other ? '正在为他人提供建议，未使用本人偏好' : '当前使用 '+rows.length+' 项偏好'}</p>
           </div>
-          <div className="xiaoy-privacy"><ShieldCheck size={17} /><p><b>你的偏好由你掌控</b><span>当前记录仅保存在本机浏览器，可通过“重新开始”清除。</span></p></div>
+          <div className="xiaoy-privacy"><ShieldCheck size={17} /><p><b>你的偏好由你掌控</b><span>当前条件用于本次对话和方案，可通过“重新开始”清除本机记录。</span></p></div>
         </aside>
 
-        <MakeupWorkbench form={form} status={planStatus} error={planError} update={update} togglePriority={togglePriority} createPlan={createPlan} />
+        <MakeupWorkbench cancel={workbench.cancel} form={form} status={planStatus} error={planError} update={update} togglePriority={togglePriority} createPlan={createPlan} />
 
         <div className="xiaoy-main">
           <VisualAnalysisContext visualAnalysis={other||taskState?.conditions?.visualDenied?null:visualAnalysis} busy={busy} onChoose={sendMessage} onClear={onClearVisualAnalysis} />
@@ -120,9 +131,9 @@ export default function XiaoYAssistant({ onOpenProduct, visualAnalysis, onClearV
             <p className="xiaoy-disclaimer">推荐用于缩小选择范围，不替代线下试色或专业皮肤诊断。</p>
           </div>
 
-          {!other && plan && (
+          {plan && plan.context?.subject===context.subject && (
             <section className="xiaoy-plan-section" ref={planSectionRef} aria-label="生成的妆容方案">
-              <PlanResult plan={plan} onOpenProduct={onOpenProduct} />
+              <PlanResult plan={plan} onOpenProduct={onOpenProduct} controls={workbench} />
             </section>
           )}
         </div>

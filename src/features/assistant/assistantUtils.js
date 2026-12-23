@@ -1,5 +1,6 @@
-import { allowedByTask } from './condition-policy.js'
-import { applicable, eligible, hardAttributeGap, sensitiveConflict, requestedForm, ingredientExclusion } from '../../data/product-policy'
+import { requestedQuantity, selectRecommendations } from '../recommendation/engine.js'
+import { conditionChanges } from './condition-policy.js'
+import { eligible } from '../../data/product-policy'
 import { publicProducts as products } from '../../data/public-catalog'
 import { legacyToForm, toPlanPayload } from '../makeup-plan/makeupPlanUtils'
 import { findMentionedProducts } from './intentUtils'
@@ -83,38 +84,15 @@ export function pickShade(product, profile) {
     || product.shades[0]
 }
 
-function scoreProduct(product, profile) {
-  let score = product.rating * 2 + (applicable(product,'wear') && Number.isFinite(product.wear) ? Math.min(product.wear, 12) / 3 : 0)
-  const skinValues = profile.skinValues?.length ? profile.skinValues : profile.skin ? [profile.skin] : []
-  if (applicable(product,'skins') && skinValues.length) score += product.skins.some((skin) => skinValues.includes(skin)) ? 30 : -24
-  if (applicable(product,'finish') && profile.finish) score += product.finish === profile.finish ? 20 : 0
-  if (profile.scene) score += product.scenes.includes(profile.scene) ? 15 : 0
-  if (profile.budget) score += product.price <= profile.budget ? 12 : -Math.min(18, (product.price - profile.budget) / 20)
-  if (applicable(product,'coverage') && profile.coverage) score += product.coverage === profile.coverage ? 10 : 0
-  if (profile.category) score += product.category === profile.category ? 18 : -10
-  return score
-}
-
 export function recommendProducts(profile, text) {
-  const inheritedExcludedBrands = Array.isArray(profile.excludedBrands) ? profile.excludedBrands : []
-  const requestSkin = profile.skinValues || profile.skinSkipped ? { skinValues: profile.skinValues || [], skinSkipped: profile.skinSkipped, skinLabel: profile.skinLabel } : null
-  profile = { ...extractRequestConditions(text, profile), ...requestSkin, excludedBrands: exclusionsFor(text, inheritedExcludedBrands) }
-  if (requestSkin) delete profile.skin
-  const excludedBrands = profile.excludedBrands || []
-  const mentioned = findMentionedProducts(text).filter((p) => !excludedBrands.some((brand) => brandMatches(brand, p.brand)))
-  const skinValues = profile.skinValues?.length ? profile.skinValues : profile.skin ? [profile.skin] : []
-  const pool = (mentioned.length ? mentioned : products).filter((product) => {
-    if (!allowedByTask(product,profile) || !eligible(product,'recommend') || hardAttributeGap(text) || sensitiveConflict(product,profile.sensitive || skinValues.includes('敏感肌')) || !requestedForm(product,[text,profile.form,profile.color].filter(Boolean).join(' ')) || ingredientExclusion(text) || excludedBrands.some((brand) => brandMatches(brand, product.brand))) return false
-    if (profile.category && product.category !== profile.category) return false
-    if (!profile.category && /底妆|粉底/.test(text) && product.category !== '粉底液') return false
-    if (applicable(product,'skins') && skinValues.length && !product.skins.some((skin) => skinValues.includes(skin))) return false
-    if (applicable(product,'skins') && profile.sensitive && !product.skins.includes('敏感肌')) return false
-    if (/不(?:要|喜欢|想要)?哑光/.test(text) && product.finish === '哑光') return false
-    if (profile.rejectedActions?.includes(product.category)) return false
-    if (profile.budget && (!Number.isFinite(product.price) || product.price > profile.budget)) return false
-    return true
-  })
-  return [...pool].sort((a, b) => scoreProduct(b, profile) - scoreProduct(a, profile)).slice(0, 3)
+  const conditions={...profile,...extractRequestConditions(text,profile),
+    ...conditionChanges(text,profile).changes,excludedBrands:exclusionsFor(text,profile.excludedBrands || [])}
+  if (profile.skinValues || profile.skinSkipped) delete conditions.skin
+  if(profile.category && !/换成|改成|粉底液|气垫|遮瑕|散粉|眼影|腮红|唇妆|口红/.test(text)){conditions.category=profile.category;conditions.categories=[profile.category]}
+  if(!conditions.category && /底妆|粉底/.test(text))conditions.category='粉底液'
+  const mentioned=findMentionedProducts(text).filter(p=>!conditions.excludedBrands.some(b=>brandMatches(b,p.brand)))
+  if(mentioned.length)conditions.productIds=mentioned.map(p=>p.id)
+  return selectRecommendations(products,conditions,text).map(x=>x.product)
 }
 
 export function localReply(text, profile, requestConditions = {}) {
@@ -141,6 +119,7 @@ export function localReply(text, profile, requestConditions = {}) {
       products: [],
     }
   }
+  const quantity=requestedQuantity(text,profile)
   const lines = matches.map((product, index) => {
     const shade = pickShade(product, profile)
     const reasons = []
@@ -151,7 +130,7 @@ export function localReply(text, profile, requestConditions = {}) {
     if (profile.scene && product.scenes.includes(profile.scene)) reasons.push(`适合${profile.scene}`)
     if (profile.budget && Number.isFinite(product.price) && product.price <= profile.budget) reasons.push('在预算内')
     if (!reasons.length) reasons.push(fallbackProductReason(product))
-    return `${index + 1}. ${product.brand} ${product.name}：${shadeSuggestion(shade)}，${reasons.join('、')}。`
+    return `${index + 1}. ${quantity.alternatives?(index<quantity.primary?'主选 ':'备选 '):''}${product.brand} ${product.name}：${shadeSuggestion(shade)}，${reasons.join('、')}。`
   })
 
   const lead = comparing

@@ -1,6 +1,4 @@
 // Shared by schema, deterministic selection and model/tool output validation.
-const { eligible, applicable, sensitiveConflict } = require('../../src/data/product-policy.js')
-const { brandMatches } = require('./assistant/brand-matching.cjs')
 const PLAN_STEPS = Object.freeze({
   prep: { category: '妆前', products: [] },
   base: { category: '底妆', products: ['粉底液', '气垫', '素颜霜'] },
@@ -12,15 +10,7 @@ const PLAN_STEPS = Object.freeze({
   contour: { category: '可选轻修容', products: [], optional: true },
 })
 
-// Parse decimal currency before adding. Invalid/unknown prices never become zero.
-function moneyCents(value) {
-  if (typeof value !== 'number' || !Number.isFinite(value) || value < 0) return null
-  const match = String(value).match(/^(\d+)(?:\.(\d{1,2}))?$/)
-  if (!match) return null
-  const cents = BigInt(match[1]) * 100n + BigInt((match[2] || '').padEnd(2, '0'))
-  return cents <= BigInt(Number.MAX_SAFE_INTEGER) ? Number(cents) : null
-}
-
+const { moneyCents, rankCandidates } = require('../../src/features/recommendation/engine.js')
 function validStepStructure(steps) {
   const ids = steps.map((step) => step.id)
   return new Set(ids).size === ids.length
@@ -28,13 +18,19 @@ function validStepStructure(steps) {
     && steps.every((step) => PLAN_STEPS[step.id]?.category === step.category)
 }
 
-function matchesHardConditions(product, profile) {
-  const price = moneyCents(product.price)
-  return !profile.sensitivities?.length && !sensitiveConflict(product,profile.skinType==='敏感肌') && eligible(product,'plan') && price !== null
-    && (!applicable(product,'skins') || profile.skinType === 'unknown' || product.skins.includes(profile.skinType))
-    && (!profile.budgetTotal || price <= moneyCents(profile.budgetTotal))
-    && (!applicable(product,'finish') || !profile.finishPreferences.length || profile.finishPreferences.includes(product.finish))
-    && !profile.excludedBrands.some((brand) => brandMatches(product.brand, brand))
+function planConditions(profile, request={}) {
+  return { skin:profile.skinType, skinValues:profile.skinType==='unknown' ? profile.skinPreferences : undefined,
+    sensitive:profile.sensitive, finishes:profile.finishPreferences, requiredFinishes:profile.finishMode==='preference' ? profile.requiredFinishes : profile.finishPreferences,
+    excludedBrands:profile.excludedBrands,sensitivities:profile.sensitivities, itemBudget:profile.itemBudget,baseBudget:profile.baseBudget,
+    budget:profile.budgetMode==='unlimited' ? undefined : profile.budgetTotal,zeroBudget:profile.budgetMode==='limited' && profile.budgetTotal===0,
+    excludedFinishes:request.excludedFinishes,rejectedActions:request.rejectedActions,productsDenied:request.productsDenied,
+    scene:request.scene,wearHours:request.wearHours }
+}
+function matchesHardConditions(product,profile,request={}) {
+  return rankCandidates([product],planConditions(profile,request),'','plan').ranked.length>0
+}
+function budgetCents(profile) {
+  return profile.budgetMode==='unlimited' ? null : profile.budgetMode==='limited' || profile.budgetTotal>0 ? moneyCents(profile.budgetTotal) : null
 }
 
 const primaryIds = (steps) => [...new Set(steps.map((step) => step.primaryProductId).filter(Boolean))]
@@ -49,7 +45,7 @@ function totalCents(steps, products) {
 }
 function fitsBudget(steps, products, profile) {
   const total = totalCents(steps, products)
-  return total !== null && (!profile.budgetTotal || total <= moneyCents(profile.budgetTotal))
+  return total !== null && (budgetCents(profile)===null || total <= budgetCents(profile))
 }
 
 function validatePlanBusiness(plan, selection, products, allowedCandidates = selection.candidates) {
@@ -68,7 +64,7 @@ function validatePlanBusiness(plan, selection, products, allowedCandidates = sel
     for (const id of ids) {
       const product = products.find((item) => item.id === id)
       if (!product || !allowed.has(id) || !PLAN_STEPS[step.id].products.includes(product.category)
-        || !matchesHardConditions(product, selection.userProfile)) return false
+        || !matchesHardConditions(product, selection.userProfile, selection.makeupRequest)) return false
     }
     for (const id of step.alternativeProductIds) {
       const replacement = plan.steps.map((item) => item === step ? { ...item, primaryProductId: id } : item)
@@ -78,11 +74,17 @@ function validatePlanBusiness(plan, selection, products, allowedCandidates = sel
   return fitsBudget(plan.steps, products, selection.userProfile)
 }
 
-// Two slots for each supported product-bearing step, at most twelve products.
+// Search uses the complete pool. Only the prompt is bounded, after finding a feasible set.
 function modelCandidateSnapshot(selection) {
-  return Object.values(PLAN_STEPS).flatMap((rule) => selection.candidates
-    .filter(({ product }) => rule.products.includes(product.category)).slice(0, 2))
+  const groups=Object.entries(PLAN_STEPS).filter(([,rule])=>rule.products.length).map(([id,rule])=>({id,
+    candidates:selection.candidates.filter(({product})=>rule.products.includes(product.category))}))
+  const chosen=require('./plan-combination.cjs').chooseCombination(groups,budgetCents(selection.userProfile))
+  return groups.flatMap(group=>{
+    const chosenId=chosen.ids?.[group.id]
+    const main=group.candidates.find(x=>x.product.id===chosenId)
+    return [main,...group.candidates.filter(x=>x!==main)].filter(Boolean).slice(0,2)
+  })
 }
 
 module.exports = { PLAN_STEPS, moneyCents, validStepStructure, matchesHardConditions, primaryIds,
-  totalCents, fitsBudget, validatePlanBusiness, modelCandidateSnapshot }
+  totalCents, fitsBudget, validatePlanBusiness, modelCandidateSnapshot, planConditions, budgetCents }

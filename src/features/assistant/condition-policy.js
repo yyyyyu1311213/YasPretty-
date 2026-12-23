@@ -14,26 +14,34 @@ export function conditionChanges(text, previous = {}) {
   else if (/推荐|想买/.test(text)) changes.productsDenied=false
   if (/什么是|是什么意思|为什么有人|假如|假设/.test(text)) return {changes,clear}
   if (/品牌不限|不限品牌/.test(text)) clear.push('brands')
-  const limit = extractSpendingLimit(text)
+  const whole=text.match(/(?:整套|全套)(?:总)?预算\s*(?:为|是)?\s*(\d+(?:\.\d{1,2})?)/)
+  const base = text.match(/底妆(?:单件|单品)?(?:预算|不要超过|不超过|最多)\s*(\d+(?:\.\d{1,2})?)/)
+  const limit = whole ? Number(whole[1]) : extractSpendingLimit(base ? text.replace(base[0],'') : text)
   if (/预算(?:没有限制|不限|不限制|无上限)|取消预算/.test(text)) {
-    clear.push('budget','itemBudget','totalBudget','zeroBudget')
+    clear.push('budget','itemBudget','baseBudget','totalBudget','zeroBudget')
     changes.budgetCleared=true
   } else if (limit!==undefined) {
     changes.budget=limit
     changes.zeroBudget=limit===0
     clear.push('budgetCleared')
     if (/整套|全套/.test(text) || previous.totalBudget!==undefined && !/单件|单品/.test(text)) changes.totalBudget=limit
-    const item=text.match(/(?:单件|粉底液?|气垫|单品)(?:预算|不要超过|不超过|最多)(\d+)/)
+    const item=(base ? text.replace(base[0],'') : text).match(/(?:单件|粉底液?|气垫|单品)(?:预算|不要超过|不超过|最多)\s*(\d+(?:\.\d{1,2})?)/)
     if(item) changes.itemBudget=Number(item[1])
   }
+  if (base) changes.baseBudget=Number(base[1])
   const skin = [...text.matchAll(/混油皮|混干皮|干皮|油皮|敏感肌/g)].at(-1)
   if(skin && !/不是$/.test(text.slice(0,skin.index)) && !/不确定|不知道|可能|适合.*吗/.test(text)) changes.skin=skin[0]
-  if (changes.skin) clear.push('skinSkipped','skinLabel','skinValues')
+  if (changes.skin) clear.push('skinCleared','skinSkipped','skinLabel','skinValues')
   if (/脸颊偏干|两颊偏干/.test(text)) changes.cheek='偏干'
   if (/T区.{0,4}出油/i.test(text)) changes.tZone='出油'
   if (/跳过肤质/.test(text)) {
     clear.push('skin','skinLabel','skinValues')
     changes.skinSkipped=true
+  }
+  const tone = text.match(/(?:我是|我的肤色是|我的色调是|色调改为)(冷调|暖调|中性调)/)
+  if (tone) {
+    changes.tone = tone[1]
+    clear.push('toneCleared')
   }
   if (/想要自然一点/.test(text)) changes.finish='自然光泽'
   if (/清透|轻薄/.test(text)) changes.finish=text.match(/清透|轻薄/)[0]
@@ -46,7 +54,7 @@ export function conditionChanges(text, previous = {}) {
   }
   const ingredient=text.match(/(?:不含|不要|排除|避开|不能有)(酒精|乙醇|香精|香料|硅油|水杨酸|防腐剂|烟酰胺|视黄醇|矿物油)/)
   if(ingredient) changes.excludedIngredients=unique([...(previous.excludedIngredients||[]),ingredient[1]])
-  const action=text.match(/(?:不要|不想|不接受|不用)(?:画|用)?(眼线|眼影|腮红|气垫|粉底液|散粉)/)
+  const action=text.match(/(?:不要|不想|不接受|不用|不画|跳过|省略)(?:画|用)?(眼线|眼影|腮红|气垫|粉底液|散粉|底妆|唇妆|定妆|局部遮瑕|眉妆)/)
   if(action) changes.rejectedActions=unique([...(previous.rejectedActions||[]),action[1]])
   const allow=text.match(/(?:现在想画|取消排除)(眼线|眼影|腮红|气垫)|(?:现在)?(眼线|眼影|腮红|气垫)也可以/)
   if(allow) changes.rejectedActions=(previous.rejectedActions||[]).filter(v=>v!==(allow[1]||allow[2]))

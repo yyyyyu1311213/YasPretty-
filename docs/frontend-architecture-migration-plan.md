@@ -8,6 +8,8 @@
 
 ## 1. 当前执行状态
 
+2026-12-23 北京时间，R.111 阶段 8 个性化推荐与妆容规划升级，**current / 待人工验收**。R111-08、09、10、13、14，S8-01～07。负责人已确认阶段 0～7 人工验收通过。阶段七实现和本轮回退基线 `73b873e53ffff75d25753420ab2cf4e95bdbcaad`。15:54、16:24:30、16:43:37、17:33:28 核对 dev、HEAD 和 origin/dev 一致。阶段八仅本地未暂存工作树，未提交、推送、打标签、发布或删除分支，没有本阶段 SHA。本专项不创建 ARCH 阶段，未启动阶段九。 见[专项记录](xiaoy-rag-implementation-plan.md)。ARCH-14 保持 done，ARCH 无新的 current。以下较早记录按当时事实保留。
+
 独立的[小Y RAG 专项](xiaoy-rag-implementation-plan.md)阶段 1（R.111）已于 2026-12-21 人工验收并归档至 dev 的 `91eb551`。阶段 2 已于同日通过人工验收并归档至 dev 的 `a126719`。阶段 3 已完成一般美妆知识和具体支持关系扩充，并于同日人工验收通过、获 `dev` 归档授权，见[验证与回退](xiaoy-rag-stage-3-validation.md)。阶段 4～11 未实施且未获开发授权。ARCH-14 保持 done，ARCH 无新的 current。
 
 | 项目 | 当前记录 |
@@ -2264,3 +2266,21 @@ ARCH-14 保持 done。主站组件实际路径在 src/features/assistant/compone
 隔离模拟验证。阶段七 156/156（关系 91、具名场景 65），新增 Vitest 22/22，npm test 与 npm test -- --maxWorkers=4 各 1518/1518，npm run build 通过并保留大包提示。冻结 243→244/250，知识 202/202，商品 457/457，阶段五 b4 仍缺一目标，阶段六原始 441/460 轮、104/122 组，兼容 460/460 轮。浏览器双视口正确性 24/24、旧审计 16/18、阶段三至七依次 32/32、104/104、24/24、30/30、22/22。旧审计仍要求口红缺口，现有知识已覆盖。冻结六题和原多轮差异保留，独立人工语义审查、真实供应商、真机及公网未验证。
 
 [回答链路](xiaoy-rag-stage-7-grounded-answer-architecture.md) · [25项指标与十题对照](xiaoy-rag-stage-7-evaluation.md) · [文件、命令、失败与回退](xiaoy-rag-stage-7-validation.md) · [40项人工验收](xiaoy-rag-stage-7-acceptance.md)
+
+## R.111 阶段 8 个性化推荐与妆容规划升级
+
+2026-12-23 北京时间，R.111 阶段 8 个性化推荐与妆容规划升级，**current / 待人工验收**。R111-08、09、10、13、14，S8-01～07。负责人已确认阶段 0～7 人工验收通过。阶段七实现和本轮回退基线 `73b873e53ffff75d25753420ab2cf4e95bdbcaad`。15:54、16:24:30、16:43:37、17:33:28 核对 dev、HEAD 和 origin/dev 一致。阶段八仅本地未暂存工作树，未提交、推送、打标签、发布或删除分支，没有本阶段 SHA。本专项不创建 ARCH 阶段，未启动阶段九。
+
+阶段八合成专项 146/146，画像联动定向 280/280，桌面和 360px 新浏览器 76/76。商品 457/457，阶段七 156/156，冻结 244/250，阶段三 202/202，阶段五多目标 13/14，阶段六原始 441/460 轮、104/122 组。默认和四 workers 全量各 1536/1539，三条旧数量断言与本次一款要求直接冲突，未修改旧断言。构建通过，有大包提示。旧页面审计 16/18。无真实模型、外部业务、用户照片、付费调用或新增数据核验。
+
+[推荐与预算](xiaoy-rag-stage-8-recommendation-architecture.md) · [调整与会话](xiaoy-rag-stage-8-plan-adjustment.md) · [评测及对照](xiaoy-rag-stage-8-evaluation.md) · [验证与回退](xiaoy-rag-stage-8-validation.md) · [20 项人工验收](xiaoy-rag-stage-8-acceptance.md)
+
+新增 src/features/recommendation/engine.js 供服务端与前端复用。makeup-plan 内新增 adjustmentApi.js 和 PlanControls.jsx。会话通过 XiaoYAssistant 和现有 hooks 传递，未新增存储键或 UI 框架。
+
+### 2026-12-23 17:33 北京时间 · R.111 阶段 8 · S8-07 工作台条件与小Y画像联动
+
+人工验证发现手选油皮和整套 1000 元后仍会追问肤质，桌面与 360px 均已复现。新增 `src/features/assistant/workbenchConditions.js`，将表单明确修改写入当前任务，当前偏好、聊天筛选与工作台按同一主体和条件读取。保留聊天排除品牌、成分与拒绝操作。默认值不自动成为个人偏好，使用原有本机任务存储与“重新开始”清除入口。已生成的方案保留原输入快照。基线与 origin/dev 仍为 `73b873e`。本地 current / 待人工验收，未提交、推送或打标签。详见[复现、修复、命令和剩余风险](xiaoy-rag-stage-8-validation.md)。
+
+## 2026-12-23 · R.111 阶段 8 人工验收与归档授权
+
+17:54（北京时间），项目负责人确认人工核验完毕并授权上传 GitHub。R.111 阶段 8 为 **done / 人工验收通过**，阶段 9 仅登记为 R.111 下一唯一 `current / 待开发授权`。本次没有建立或改变 ARCH 阶段：ARCH-14 继续 done，无新的 ARCH `current` 或标签。主站路径、共享组件边界及既有架构历史均保留；不发布、不删除分支、不强推。实现提交和远端 SHA 由推送回执记录。

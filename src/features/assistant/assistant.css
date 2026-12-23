@@ -44,7 +44,7 @@
 .xiaoy-profile dl { display: grid; gap: 7px; margin: 0; }
 .xiaoy-profile dl div { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
 .xiaoy-profile dt { color: #90867f; font-size: 11px; }
-.xiaoy-profile dd { margin: 0; color: #624845; font-size: 11px; font-weight: 600; }
+.xiaoy-profile dd { min-width: 0; overflow-wrap: anywhere; text-align: right; margin: 0; color: #624845; font-size: 11px; font-weight: 600; }
 .xiaoy-profile > p { margin: 0; color: #8b8179; font-size: 11px; line-height: 1.75; }
 .xiaoy-privacy { display: flex; gap: 9px; color: #746b64; }
 .xiaoy-privacy > svg { flex: 0 0 auto; margin-top: 1px; color: #748e82; }

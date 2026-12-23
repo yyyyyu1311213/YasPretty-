@@ -10,8 +10,8 @@ function planResponseError(response, data) {
  * @param {import('../../contracts/index.js').MakeupPlanRequest} payload
  * @returns {Promise<import('../../contracts/index.js').MakeupPlan>}
  */
-export async function requestMakeupPlan(payload) {
-  const { response, data } = await postJson(PLAN_ENDPOINT, payload, planResponseError)
+export async function requestMakeupPlan(payload, signal) {
+  const { response, data } = await postJson(PLAN_ENDPOINT, payload, planResponseError, signal)
   if (!data?.plan) throw planResponseError(response, data)
   return data.plan
 }

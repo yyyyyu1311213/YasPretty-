@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { requestAdjustment } from '../adjustmentApi'
 import { requestMakeupPlan } from '../makeupPlanApi'
 import { legacyToForm, toPlanPayload } from '../makeupPlanUtils'
 import { useMakeupPlan } from './useMakeupPlan'
@@ -25,13 +26,15 @@ vi.mock('react', async (importOriginal) => ({
 }))
 vi.mock('../makeupPlanApi', () => ({ requestMakeupPlan: vi.fn() }))
 
-function render(profile) {
+vi.mock('../adjustmentApi', () => ({ requestAdjustment: vi.fn() }))
+
+function render(profile, context) {
   let value
   for (let count = 0; count < 10; count++) {
     lifecycle.cursor = 0
     lifecycle.effects = []
     lifecycle.dirty = false
-    value = useMakeupPlan(profile)
+    value = useMakeupPlan(profile, context)
     lifecycle.effects.forEach((effect) => effect())
     if (!lifecycle.dirty) return value
   }
@@ -103,5 +106,52 @@ describe('工作台状态与生成流程', () => {
     vi.mocked(requestMakeupPlan).mockRejectedValueOnce(new Error(''))
     await render().createPlan({ preventDefault() {} })
     expect(render()).toMatchObject({ status: 'error', error: '方案服务暂时不可用。', plan: null })
+  })
+})
+
+describe('工作台与聊天同步', () => {
+  const context = { subject:'self', sessionId:'synthetic-session', taskId:'first' }
+  const event = { preventDefault() {} }
+  const current = () => render({}, context)
+  const first = { id:'initial', version:1, context }
+  const second = { id:'new', version:2, parentPlanId:first.id, context }
+
+  it('ignores an older creation and a delayed chat adjustment after a new plan', async () => {
+    const slow = Promise.withResolvers()
+    requestMakeupPlan.mockReturnValueOnce(slow.promise).mockResolvedValueOnce(first)
+    const delayed = current().createPlan(event)
+    await current().createPlan(event)
+    slow.resolve({ ...first, id:'late' })
+    await delayed
+    expect(current().plan).toEqual(first)
+    const bridge = current(), epoch = bridge.currentEpoch()
+    requestMakeupPlan.mockResolvedValueOnce({ ...first, id:'replacement' })
+    await current().createPlan(event)
+    expect(bridge.acceptPlan(second, {}, epoch)).toBe(false)
+    expect(current().plan.id).toBe('replacement')
+  })
+
+  it('keeps the prior plan when an adjustment returns after cancellation', async () => {
+    current().acceptPlan(first)
+    const slow = Promise.withResolvers()
+    requestAdjustment.mockReturnValueOnce(slow.promise)
+    const delayed = current().adjust({ type:'budget', value:1 })
+    current().cancel()
+    expect(requestAdjustment.mock.calls.at(-1)[2].aborted).toBe(true)
+    slow.resolve({ plan:second })
+    await delayed
+    expect(current()).toMatchObject({ plan:first, status:'ready' })
+  })
+
+  it('rejects a different subject and invalidates a pending request on task change', async () => {
+    expect(current().acceptPlan({...first, context:{...context, subject:'other'}})).toBe(false)
+    const slow = Promise.withResolvers()
+    requestMakeupPlan.mockReturnValueOnce(slow.promise)
+    const delayed = current().createPlan(event)
+    const next = {...context, taskId:'second'}
+    render({}, next)
+    slow.resolve(first)
+    await delayed
+    expect(render({}, next)).toMatchObject({plan:null, status:'ready'})
   })
 })

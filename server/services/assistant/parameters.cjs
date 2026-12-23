@@ -96,6 +96,7 @@ function planInput(query, profile, conditions = {}) {
   const routeStyles = { natural_refinement: '自然修饰', daily_makeup: '日常彩妆', neutral_makeup: '按需求搭配、不区分性别' }
   const routePreference = conditions.routePreference || routePreferenceFromText(query)
   const priorities = [
+    /底妆优先/.test(query) && '底妆优先', /眼唇重点|眼唇优先/.test(query) && '眼唇重点',
     /轻薄|水光|清透/.test(query) && '轻薄', /持妆|长时间/.test(query) && '持妆',
     /遮瑕/.test(query) && '遮瑕', /控油|油皮/.test(query) && '控油',
     /保湿|水光|干皮/.test(query) && '保湿', /快速|通勤/.test(query) && '快速完成',
@@ -103,16 +104,23 @@ function planInput(query, profile, conditions = {}) {
   return {
     userProfile: {
       skinType: ['油皮', '混油皮', '干皮', '混干皮', '敏感肌'].includes(profile.skin) ? profile.skin : 'unknown',
+      ...(conditions.skinValues?.length && !conditions.skin ? {skinPreferences:conditions.skinValues} : {}),
+      ...(conditions.sensitive ? {sensitive:true} : {}),
       skinTypeSource: profile.skin ? 'self_reported' : 'unknown',
       undertone: ['冷调', '暖调', '中性调'].includes(profile.tone) ? profile.tone : 'unknown',
-      finishPreferences: [profile.finish || '自然光泽'], concerns: [], budgetTotal: conditions.totalBudget ?? conditions.budget ?? profile.budget ?? 0,
-      skillLevel: '新手', excludedBrands: conditions.excludedBrands || [], sensitivities: require('../../../src/data/product-policy.js').ingredientExclusion(query) ? ['成分排除需核对完整配方'] : [], city: profile.city || '',
+      finishMode:'preference', finishPreferences: profile.finish ? [profile.finish] : [], concerns: [],
+      budgetMode:conditions.zeroBudget ? 'limited' : conditions.budgetCleared ? 'unlimited' : 'legacy',
+      ...(conditions.baseBudget!==undefined?{baseBudget:conditions.baseBudget}:{}),
+      ...(conditions.itemBudget!==undefined?{itemBudget:conditions.itemBudget}:{}), budgetTotal: conditions.totalBudget ?? conditions.budget ?? profile.budget ?? 0,
+      skillLevel:conditions.skill || (/熟练|进阶/.test(query)?'熟练':'新手'), excludedBrands: conditions.excludedBrands || [], sensitivities: conditions.excludedIngredients?.length || require('../../../src/data/product-policy.js').ingredientExclusion(query) ? ['成分排除需核对完整配方'] : [], city: profile.city || '',
     },
     makeupRequest: {
-      scene: conditions.scene || profile.scene || query.match(/面试|通勤|约会|拍照|夏季|秋冬|长时间带妆|答辩/)?.[0] || '日常',
+      ...(conditions.minutes?{minutes:conditions.minutes}:{}),
+      productsDenied:!!conditions.productsDenied, rejectedActions:conditions.rejectedActions||[], excludedFinishes:conditions.excludedFinishes||[],
+      scene: conditions.scene || profile.scene || query.match(/正式活动|面试|通勤|约会|拍照|夏季|秋冬|长时间带妆|答辩/)?.[0] || '日常',
       // Route preference is request-scoped; never infer or persist gender.
       style: routeStyles[routePreference] || style,
-      wearHours: wear ? Math.min(24, Math.max(1, Number(wear[1]))) : 8,
+      wearHours: wear ? Math.min(24, Math.max(1, Number(wear[1]))) : Math.min(24, Math.max(1, conditions.wearHours || 8)),
       timeOfDay: '白天', photoEnabled: false, priorities: priorities.length ? priorities : ['轻薄'],
     },
     ...(conditions.weatherContext ? { weatherContext: conditions.weatherContext } : {}),

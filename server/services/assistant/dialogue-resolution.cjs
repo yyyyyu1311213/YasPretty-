@@ -8,6 +8,7 @@ function effectiveText(text) {
     .trim()
 }
 function contextualIntent(text, state) {
+  if(state?.goal?.intent==='catalog_recommendation' && /^(?:同条件)?换成(?:气垫|粉底液?)|^给我[两二2]款比较|^只留最符合要求的一款/.test(text))return 'catalog_recommendation'
   if (outsideScope(text)) return 'off_topic'
   if (/^(?:你能(?:做|帮我)|这个网站怎么用|我不知道从哪里开始|小Y能)/i.test(text)) return 'greeting_help'
   if (/化妆品.{0,8}召回|召回.{0,8}化妆品/.test(text)) return 'external_research'
@@ -70,6 +71,8 @@ function resolveTurn(text, prepared) {
     return choice ? {query:choice.value} : {control:'没有这个选项，请按当前问题选择。'}
   }
   if (state?.goal?.intent==='catalog_recommendation') {
+    if (/^(?:同条件)?换成(?:气垫|粉底液?)/.test(text)) return {query:'推荐'+text.replace(/^(?:同条件)?换成/,''),direct:true}
+    if (/^给我[两二2]款比较/.test(text))return {query:'推荐两款'+(state.goal.category||'粉底液'),direct:true}
     if (resume && /推荐/.test(text) && /预算|改成|换成/.test(text)) return {query:text.replace(/^.*?推荐[，,]?/,'继续推荐，'),direct:true}
     if (state.pending && /^(?:她是|他是).*(?:干皮|油皮)/.test(text)) return {query:'推荐'+state.goal.category+'，'+text,direct:true}
     if (!state.continuation?.question && changesCatalog(text) && !/推荐|想选|想买|问|帮朋友/.test(text)) return {query:text,direct:true}

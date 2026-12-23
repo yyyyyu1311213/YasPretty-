@@ -5,7 +5,7 @@ import './MakeupWorkbench.css'
 
 const STATE_TEXT = { loading: '生成中', success: '已生成' }
 
-export default function MakeupWorkbench({ form, status, error, update, togglePriority, createPlan }) {
+export default function MakeupWorkbench({ form, status, error, update, togglePriority, createPlan, cancel }) {
   const [open, setOpen] = useState(false)
   const summary = [
     form.skinType !== 'unknown' ? form.skinType : '肤质待定',
@@ -25,8 +25,9 @@ export default function MakeupWorkbench({ form, status, error, update, togglePri
           <h2 id="makeup-workbench-title">妆容条件</h2>
           <span className="makeup-workbench-state">{STATE_TEXT[status] || '可调整'}</span>
         </div>
-        <p className="makeup-panel-hint"><Sparkles size={12} />对话中提到的肤质、妆效和预算会自动填入，也可以直接点卡片调整。</p>
+        <p className="makeup-panel-hint"><Sparkles size={12} />肤质、妆效、场景和预算与小Y对话同步。默认选项仅用于生成方案。</p>
         <MakeupPlanForm form={form} status={status} update={update} togglePriority={togglePriority} createPlan={createPlan} />
+        {status==='loading' && cancel && <button type="button" className="plan-switch" onClick={cancel}>取消请求</button>}
         {status === 'error' && <div className="makeup-plan-error" role="alert"><CircleAlert size={16} />{error}</div>}
       </div>
     </section>

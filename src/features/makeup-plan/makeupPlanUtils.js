@@ -34,6 +34,9 @@ export function legacyToForm(profile = {}) {
 export function toPlanPayload(form) {
   return {
     userProfile: {
+      ...(form.budgetTotal!=='' && Number(form.budgetTotal)===0?{budgetMode:'limited'}:{}),
+      ...(form.baseBudget!==undefined && form.baseBudget!==''?{baseBudget:Number(form.baseBudget)}:{}),
+      ...(form.itemBudget!==undefined && form.itemBudget!==''?{itemBudget:Number(form.itemBudget)}:{}),
       skinType: form.skinType || 'unknown',
       skinTypeSource: form.skinType && form.skinType !== 'unknown' ? 'self_reported' : 'unknown',
       undertone: form.undertone || 'unknown',
@@ -46,6 +49,8 @@ export function toPlanPayload(form) {
       city: '',
     },
     makeupRequest: {
+      ...(form.minutes ? {minutes:Number(form.minutes)} : {}),
+      ...(form.noLiner ? {rejectedActions:['眼线']} : {}),
       scene: form.scene,
       style: form.style,
       wearHours: Number(form.wearHours),

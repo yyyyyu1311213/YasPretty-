@@ -6,9 +6,8 @@ const {
 const { selectPlanKnowledge, applyPlanKnowledge } = require('../knowledge/plan-knowledge.cjs')
 const { formatKnowledgeContext, isCurrentEntry } = require('../knowledge/beauty-knowledge.cjs')
 
-const { PLAN_STEPS, matchesHardConditions: productMatchesHardConditions, primaryIds,
+const { PLAN_STEPS, primaryIds,
   totalCents, fitsBudget, validatePlanBusiness, modelCandidateSnapshot } = require('./makeup-plan-rules.cjs')
-const { applicable, candidateContext } = require('../../src/data/product-policy.js')
 const BASE_CATEGORIES = new Set(PLAN_STEPS.base.products)
 const EYE_CATEGORIES = new Set(PLAN_STEPS['eyes-brows'].products)
 
@@ -16,75 +15,15 @@ function unique(values) {
   return [...new Set(values.filter(Boolean))]
 }
 
-function scoreCandidate(product, profile, request) {
-  let score = 44
-  const matchedConditions = []
-  const tradeoffs = []
-
-  if (applicable(product,'skins') && profile.skinType !== 'unknown' && product.skins.includes(profile.skinType)) {
-    score += 20
-    matchedConditions.push(`适合自述肤质：${profile.skinType}`)
-  }
-  if (applicable(product,'finish') && profile.finishPreferences.includes(product.finish)) {
-    score += 16
-    matchedConditions.push(`符合妆效偏好：${product.finish}`)
-  }
-  if (request.scene && product.scenes.includes(request.scene)) {
-    score += 10
-    matchedConditions.push(`资料标注场景包含：${request.scene}`)
-  } else if (request.scene) {
-    tradeoffs.push(`资料未标注“${request.scene}”场景，需自行观察持妆表现`)
-  }
-  const hasWear = applicable(product,'wear') && Number.isFinite(product.wear)
-  if (hasWear && request.wearHours && product.wear >= request.wearHours) {
-    score += 7
-    matchedConditions.push(`参考持妆 ${product.wear} 小时，达到 ${request.wearHours} 小时目标`)
-  } else if (hasWear && request.wearHours) {
-    tradeoffs.push(`参考持妆 ${product.wear} 小时，低于 ${request.wearHours} 小时目标`)
-  }
-  if (profile.budgetTotal > 0) {
-    const budgetRatio = Math.max(0, 1 - product.price / profile.budgetTotal)
-    score += Math.round(budgetRatio * 5)
-    matchedConditions.push(`单件历史参考价 ${product.price} 元，整套另行合计校验`)
-  }
-  if (product.shadeRecommendationReady === true && profile.undertone !== 'unknown' && product.shades.some((shade) => shade.tone === profile.undertone)) {
-    score += 5
-    matchedConditions.push(`有${profile.undertone}代表色号`)
-  }
-  if (product.cautions?.length) tradeoffs.push(product.cautions[0])
-  if (product.rating && product.rating >= 4.5) tradeoffs.push('页面评分为编辑示例维度，不代表真实用户统计')
-
-  return {
-    ...candidateContext(product, unique(matchedConditions).slice(0, 8)),
-    excludedConditions: profile.excludedBrands.map(b=>'排除品牌 '+b),
-    unmatchedConditions: hasWear && request.wearHours && product.wear<request.wearHours ? ['参考时长低于目标'] : [],
-    score: Math.min(100, Math.max(0, score)),
-    matchedConditions: unique(matchedConditions).slice(0, 8),
-    tradeoffs: unique(tradeoffs).slice(0, 8),
-  }
-}
-
 function selectCandidates(userProfileInput, makeupRequestInput, products) {
-  const userProfile = userProfileSchema.parse(userProfileInput || {})
-  const makeupRequest = makeupRequestSchema.parse(makeupRequestInput || {})
-  const candidates = products
-    .filter((product) => productMatchesHardConditions(product, userProfile))
-    .map((product) => ({
-      product,
-      evidence: scoreCandidate(product, userProfile, makeupRequest),
-    }))
-    .sort((left, right) => right.evidence.score - left.evidence.score)
-
-  const selection = {
-    userProfile,
-    makeupRequest,
-    candidates,
-    candidateEvidence: candidates.slice(0, 12).map(({ product, evidence }) => ({
-      productId: product.id,
-      ...evidence,
-    })),
-  }
-  selection.modelCandidates = Object.freeze(modelCandidateSnapshot(selection).map((item) => Object.freeze(structuredClone(item))))
+  const userProfile=userProfileSchema.parse(userProfileInput || {})
+  const makeupRequest=makeupRequestSchema.parse(makeupRequestInput || {})
+  const {rankCandidates}=require('../../src/features/recommendation/engine.js')
+  const {planConditions}=require('./makeup-plan-rules.cjs')
+  const ranked=rankCandidates(products,planConditions(userProfile,makeupRequest),'','plan')
+  const candidates=ranked.ranked.map(({product,evidence:_,role,...evidence})=>({product,evidence}))
+  const selection={userProfile,makeupRequest,candidates,candidateEvidence:candidates.map(x=>({productId:x.product.id,...x.evidence})),filterTrace:ranked.trace.map(x=>({id:x.product.id,reasons:x.reasons}))}
+  selection.modelCandidates=Object.freeze(modelCandidateSnapshot(selection).map(x=>Object.freeze(structuredClone(x))))
   return selection
 }
 
@@ -97,19 +36,14 @@ function colorDirection(profile, request) {
 
 function buildSteps(selection) {
   const { userProfile: profile, makeupRequest: request, candidates } = selection
-  const chosen = []
-  // Preserve established step priority and choose the highest-scoring affordable item.
-  const choose = (predicate) => {
-    const product = candidates.find(({ product }) => predicate(product) && fitsBudget([...chosen, { primaryProductId: product.id }], candidates.map((item) => item.product), profile))?.product || null
-    if (product) chosen.push({ primaryProductId: product.id })
-    return product
-  }
-  const base = choose((product) => BASE_CATEGORIES.has(product.category))
-  const concealer = choose((product) => product.category === '遮瑕')
-  const powder = choose((product) => product.category === '散粉')
-  const eyeProduct = choose((product) => EYE_CATEGORIES.has(product.category))
-  const cheeks = choose((product) => product.category === '腮红')
-  const lips = choose((product) => product.category === '唇妆')
+  const groups=Object.entries(PLAN_STEPS).filter(([,r])=>r.products.length).map(([id,r])=>({id,
+    priority:request.priorities.some(v=>id==='base' && /底妆|遮瑕/.test(v) || id==='eyes-brows' && /眼/.test(v) || id==='lips' && /唇/.test(v))?2:id==='base'?1:0,
+    candidates:candidates.filter(x=>r.products.includes(x.product.category))}))
+  const result=require('./plan-combination.cjs').chooseCombination(groups,require('./makeup-plan-rules.cjs').budgetCents(profile),{locked:selection.locked || {}})
+  selection.selectionTrace={algorithm:result.algorithm,nodes:result.nodes,truncated:result.truncated,maxNodes:result.maxNodes}
+  if(!result.feasible)throw Object.assign(new Error('无法满足锁定条件和预算。'),{code:'PLAN_LOCK_CONFLICT'})
+  const byStep=id=>candidates.find(x=>x.product.id===result.ids?.[id])?.product || null
+  const base=byStep('base'),concealer=byStep('conceal'),powder=byStep('set'),eyeProduct=byStep('eyes-brows'),cheeks=byStep('cheeks'),lips=byStep('lips')
   const baseReasons = selection.candidateEvidence.find((item) => item.productId === base?.id)?.matchedConditions || []
   const concealerReasons = selection.candidateEvidence.find((item) => item.productId === concealer?.id)?.matchedConditions || []
   const powderReasons = selection.candidateEvidence.find((item) => item.productId === powder?.id)?.matchedConditions || []
@@ -230,7 +164,7 @@ function buildLocalPlan(selection, fallbackReason = '我先按你提供的条件
     '不上传照片也可以完成本方案；本阶段没有进行人脸分析或医疗判断。',
   ]
   const plan = makeupPlanSchema.parse(applyPlanKnowledge({
-    id: `plan-${Date.now().toString(36)}`,
+    id: `plan-${require('node:crypto').randomUUID()}`,
     title: `${makeupRequest.scene}${makeupRequest.style}妆容方案`,
     summary: `根据${userProfile.skinType === 'unknown' ? '当前自述条件' : userProfile.skinType}、${makeupRequest.scene}和${makeupRequest.style}偏好，先用少量底妆建立均匀度，再按需要局部遮瑕、定妆和补足眉眼腮红唇色。`,
     inputsSnapshot: { userProfile, makeupRequest },
@@ -242,8 +176,10 @@ function buildLocalPlan(selection, fallbackReason = '我先按你提供的条件
     limitations,
     sourceMode: 'local',
     createdAt: now.toISOString(),
+    selectionTrace:selection.selectionTrace,
     schemaVersion: 'makeup-plan.v1',
   }, selection.knowledge || selectPlanKnowledge(userProfile, makeupRequest)))
+  applyPlanningConstraints(plan, selection)
   addPlanBoundaries(plan, selection, catalog)
   if (!validatePlanBusiness(plan, selection, catalog)) throw new Error('Invalid local plan')
   return makeupPlanSchema.parse(plan)
@@ -256,11 +192,41 @@ function evidenceForSteps(steps, candidates) {
 
 function addPlanBoundaries(plan, selection, products) {
   const amount = (totalCents(plan.steps, products) / 100).toFixed(2)
-  const limit = selection.userProfile.budgetTotal
-  const gaps = plan.steps.filter((step) => PLAN_STEPS[step.id].products.length && !step.primaryProductId)
-  const notes = [`主选商品去重历史参考价合计 ${amount} 元${limit ? `，整套预算 ${limit} 元` : '，未设置预算上限'}。参考价沿用站内核验日期，不代表实时成交价。备选按单步替换校验，不与主选重复累计。`,
+  const limit = require('./makeup-plan-rules.cjs').budgetCents(selection.userProfile)
+  plan.budgetSummary={totalCents:totalCents(plan.steps,products),limitCents:limit,gapSteps:plan.steps.filter(s=>PLAN_STEPS[s.id].products.length && !s.primaryProductId && s.status!=='skipped').map(s=>s.id),priceDates:[...new Set(products.filter(p=>primaryIds(plan.steps).includes(p.id)).map(p=>p.priceVerifiedAt || null))],label:'历史参考价合计，非实时结算价。备选仅按单步替换校验，多步需重新校验。'}
+  const gaps = plan.steps.filter((step) => PLAN_STEPS[step.id].products.length && !step.primaryProductId && step.status!=='skipped')
+  const notes = [`主选商品去重历史参考价合计 ${amount} 元${limit!==null ? `，整套预算 ${limit/100} 元` : '，未设置预算上限'}。参考价沿用站内核验日期，不代表实时成交价。备选按单步替换校验，不与主选重复累计。`,
     ...(gaps.length ? [`${gaps.map((step) => step.category).join('、')}因预算或受控资料不足未配商品，步骤保留，不需为凑齐而购买。`] : [])]
-  plan.limitations = [...notes, ...plan.limitations]
+  plan.limitations = [...notes, ...plan.limitations].slice(0,12)
+}
+
+function applyPlanningConstraints(plan,selection) {
+  const request=selection.makeupRequest, short=request.minutes && request.minutes<=10
+  for(const step of plan.steps) {
+    const rejected=request.rejectedActions || []
+    step.omittedActions=step.id==='eyes-brows'?rejected.filter(x=>['眉妆','眼影','眼线','睫毛膏'].includes(x)):[]
+    if (rejected.includes(step.category) || step.id==='eyes-brows' && step.omittedActions.length===4) {
+      Object.assign(step,{status:'skipped',goal:'按要求跳过',cautions:[],primaryProductId:null,alternativeProductIds:[],technique:'按你的要求跳过本步骤。',texture:'不使用',colorDirection:'不涉及颜色',reasons:['用户明确跳过。']})
+    } else if(step.id==='eyes-brows' && step.omittedActions.length) {
+      const actions=[['眉妆','用少量颜色填补眉毛空隙。'],['眼影','选择低饱和眼影少量晕开。'],['眼线','按需要轻描睫毛根部。'],['睫毛膏','按需要少量刷涂。']].filter(([name])=>!rejected.includes(name))
+      step.technique=actions.map(x=>x[1]).join('')
+      step.reasons=['仅保留你允许的眉眼操作。',...step.reasons].slice(0,6)
+    }
+    if(step.id==='base' && step.status!=='skipped' && /正式|答辩|面试|婚礼/.test(request.scene))step.technique+=' 重要场合建议先在接近现场的光线下核对面部与颈部边界。'
+    if(step.id==='lips' && step.status!=='skipped' && request.priorities.some(v=>/眼唇/.test(v)))step.technique+=' 眼唇重点时先确定唇色深浅，再检查与眼妆的平衡。'
+    if(step.id==='cheeks' && step.status!=='skipped' && selection.userProfile.skillLevel==='新手')step.technique+=' 新手可先在手背减去余粉，再对照两侧。'
+    if(short && ['base','conceal','cheeks','lips'].includes(step.id) && step.status!=='skipped') step.technique='时间有限时，'+step.technique+' 本步从一层开始，确认需要后再叠加。'
+  }
+  const activeIds=new Set(plan.steps.filter(s=>s.status!=='skipped').map(s=>s.id))
+  if (activeIds.size!==plan.steps.length) {
+    plan.summary='按当前场景和偏好保留以下步骤。已跳过的部分不计入商品清单。'
+    plan.knowledgeEvidence=plan.knowledgeEvidence.map(entry=>({...entry,stepIds:entry.stepIds.filter(id=>activeIds.has(id))})).filter(entry=>entry.stepIds.length)
+  }
+  plan.recommendedProductIds=primaryIds(plan.steps)
+  plan.candidateEvidence=evidenceForSteps(plan.steps,selection.candidates).map(e=>({...e,knowledgeEvidenceIds:(plan.knowledgeEvidence||[]).filter(k=>plan.steps.some(s=>k.stepIds?.includes(s.id)&&[s.primaryProductId,...s.alternativeProductIds].includes(e.productId))).map(k=>k.id)}))
+  if(plan.sourceMode==='model' && !plan.recommendedProductIds.length && selection.candidates.length)plan.limitations.unshift('本次模型没有选定商品，仅提供手法。可在工作台重新生成以核对可用组合。')
+  if(request.minutes) plan.limitations.push('化妆时间 '+request.minutes+' 分钟仅作规划参考，完成速度因熟练度而异。')
+  if(selection.userProfile.skillLevel==='新手') plan.limitations.push('新手建议先练习一侧并核对边界，避免一次堆叠。')
 }
 
 const modelDraftSchema = makeupPlanSchema.pick({
@@ -300,7 +266,7 @@ function buildPlanPrompt(selection) {
   return `你是 YasPretty 的结构化妆容方案编排器。只返回一个 JSON 对象，不要 Markdown，不要解释。
 规则：
 1. 只能使用候选清单中的 product id；不得创造产品、价格、色号、来源或功效事实。
-2. 用户的肤质、预算、妆效偏好和排除品牌是硬条件，不能越过。
+2. 用户的肤质、预算、明确拒绝项和排除品牌是硬条件，妆效偏好用于排序，不能越过。
 3. 方案必须包含妆前、底妆、局部遮瑕、定妆、眉眼、腮红、唇妆 7 个步骤；没有对应产品时 primaryProductId 必须为 null，只写手法和颜色方向。
 4. 不做医疗诊断、敏感属性推断或绝对化承诺；使用“建议”“先试”“受光线影响”等表达。
 5. 不要把编辑示例评分写成真实用户统计。
@@ -313,7 +279,7 @@ ${formatKnowledgeContext((selection.knowledge || selectPlanKnowledge(selection.u
 知识仅支持一般手法，不能改变候选、价格或其他商品事实；必要安全边界必须保留。
 
 使用以下步骤 id/category 映射 ${JSON.stringify(Object.fromEntries(Object.entries(PLAN_STEPS).map(([id, rule]) => [id, rule.category])))}。contour 可选且只提供手法。每步最多两个备选。
-budgetTotal 为整套总预算，0 表示不限。主选去重参考价合计及每个备选单独替换后的合计均不得超过预算。预算不足的步骤留空并说明限制。参考价不是实时成交价。
+budgetTotal 为整套总预算，结合 budgetMode 区分显式0与未填。主选去重参考价合计及每个备选单独替换后的合计均不得超过预算。预算不足的步骤留空并说明限制。参考价不是实时成交价。
 只选择各步骤的主选和备选，按顺序返回 {"choices":[{"id":"步骤id","primaryProductId":null,"alternativeProductIds":[]}]}，包含全部基础步骤。不要输出说明、链接、价格或任何自由文本。手法与限制由服务端绑定。`
 }
 
@@ -368,13 +334,14 @@ function createAssistantPlan(draft, selection, now) {
     ...draft,
     externalContextSummary: selection.weatherContext?.summary || draft.externalContextSummary,
     limitations: [...new Set([...(draft.limitations || []), ...(selection.weatherContext ? [weatherLimit, ...selection.weatherContext.limitations] : [])])].slice(0, 10),
-    id: `plan-${Date.now().toString(36)}`,
+    id: `plan-${require('node:crypto').randomUUID()}`,
     inputsSnapshot: { userProfile: selection.userProfile, makeupRequest: selection.makeupRequest },
     candidateEvidence: evidenceForSteps(draft.steps, selection.modelCandidates),
     sourceMode: 'model',
     createdAt: now.toISOString(),
     schemaVersion: 'makeup-plan.v1',
   }, selection.knowledge || []))
+  applyPlanningConstraints(plan, selection)
   addPlanBoundaries(plan, selection, selection.candidates.map(({ product }) => product))
   if (!validatePlanBusiness(plan, selection, selection.candidates.map(({ product }) => product), selection.modelCandidates)) throw new Error('Invalid model plan')
   return makeupPlanSchema.parse(plan)
@@ -417,6 +384,7 @@ module.exports = {
   buildLocalPlan,
   buildPlanPrompt,
   createMakeupPlanService,
+  evidenceForSteps, addPlanBoundaries, applyPlanningConstraints,
   selectCandidates,
   validateModelDraft,
 }

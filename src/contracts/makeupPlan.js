@@ -4,7 +4,10 @@
  */
 
 /**
+ * @typedef {{sessionId:string,subject:'self'|'other',taskId:string}} PlanContext
  * @typedef {object} PlanStep
+ * @property {'active'|'skipped'} [status]
+ * @property {string[]} [omittedActions]
  * @property {string} id
  * @property {string} category
  * @property {string} goal
@@ -19,6 +22,8 @@
 
 /**
  * @typedef {object} CandidateEvidence
+ * @property {string} [ruleVersion]
+ * @property {Array<{field:string,points:number,evidenceId:string}>} [contributions]
  * @property {string} [variantId]
  * @property {string[]} [unmatchedConditions]
  * @property {string[]} [unknownConditions]
@@ -44,6 +49,11 @@
 
 /**
  * @typedef {object} MakeupPlan
+ * @property {PlanContext} [context]
+ * @property {number} [version]
+ * @property {string|null} [parentPlanId]
+ * @property {{totalCents:number,limitCents:number|null,gapSteps:string[],priceDates:(string|null)[],label:string}} [budgetSummary]
+ * @property {{algorithm:string,nodes:number,truncated:boolean,maxNodes:number}} [selectionTrace]
  * @property {string} id
  * @property {string} title
  * @property {string} summary
@@ -64,6 +74,7 @@
  * POST /api/makeup-plans 的 JSON 请求；省略的对象/字段由服务端 schema 补齐。
  * Partial 只描述请求可缺省性，不放宽已提供字段的类型；budgetTotal 仍须为数字。
  * @typedef {object} MakeupPlanRequest
+ * @property {PlanContext} [context]
  * @property {Partial<import('./userProfile.js').UserProfile>} [userProfile]
  * @property {Partial<import('./makeupRequest.js').MakeupRequest>} [makeupRequest]
  */

@@ -101,7 +101,13 @@ const taskStateSchema = suspendedTaskSchema.extend({
   suspended: suspendedTaskSchema.nullable(),
 }).strict()
 
+const planContextSchema = z.object({
+  sessionId:z.string().min(8).max(120), subject:z.enum(['self','other']).default('self'), taskId:z.string().max(120).default('workbench'),
+}).strict()
+const planReferenceSchema = planContextSchema.extend({id:z.string().min(1).max(120),version:z.number().int().positive()}).strict()
 const assistantRequestSchema = z.object({
+  planContext:planContextSchema.optional(), currentPlan:planReferenceSchema.optional(),
+  lockedPlanSteps:z.array(z.enum(Object.keys(PLAN_STEPS))).max(8).optional(),
   query: z.string().trim().min(1).max(2000),
   messages: z.array(conversationMessageSchema).max(12).default([]),
   profile: profileSchema.default({}),
@@ -223,6 +229,7 @@ const assistantErrorResponseSchema = z.object({
   }).strict(),
 }).strict()
 const assistantResponseSchema = z.object({
+  plan:z.lazy(()=>makeupPlanSchema).optional(), planAdjustment:z.lazy(()=>adjustmentResultSchema).optional(),
   traceId: traceIdSchema.optional(),
   requestId: z.string().min(1).max(120).optional(),
   answer: z.string().trim().min(1).max(20000),
@@ -241,10 +248,17 @@ const assistantResponseSchema = z.object({
 
 const userProfileSchema = z.object({
   skinType: z.enum(['油皮', '混油皮', '干皮', '混干皮', '敏感肌', 'unknown']).default('unknown'),
+  skinPreferences: z.array(z.enum(['油皮','混油皮','干皮','混干皮','敏感肌'])).max(5).optional(),
+  sensitive: z.boolean().optional(),
   skinTypeSource: z.enum(['self_reported', 'unknown']).default('unknown'),
   undertone: z.enum(['冷调', '中性调', '暖调', 'unknown']).default('unknown'),
   finishPreferences: z.array(z.string().trim().min(1).max(20)).max(4).default([]),
   concerns: z.array(z.string().trim().min(1).max(30)).max(6).default([]),
+  budgetMode:z.enum(['legacy','limited','unlimited']).default('legacy'),
+  baseBudget:z.number().finite().nonnegative().max(100000).refine(v=>moneyCents(v)!==null).optional(),
+  itemBudget:z.number().finite().nonnegative().max(100000).refine(v=>moneyCents(v)!==null).optional(),
+  finishMode:z.enum(['legacy','preference']).default('legacy'),
+  requiredFinishes:z.array(z.string().max(20)).max(4).default([]),
   budgetTotal: z.number().finite().min(0).max(100000).refine((value) => moneyCents(value) !== null, '整套预算最多保留两位小数').default(0),
   skillLevel: z.enum(['新手', '熟练', '进阶', 'unknown']).default('unknown'),
   excludedBrands: z.array(z.string().trim().min(1).max(60)).max(12).default([]),
@@ -253,6 +267,10 @@ const userProfileSchema = z.object({
 }).strict()
 
 const makeupRequestSchema = z.object({
+  minutes:z.number().int().min(1).max(240).optional(),
+  rejectedActions:z.array(z.string().max(30)).max(12).default([]),
+  excludedFinishes:z.array(z.string().max(30)).max(12).default([]),
+  productsDenied:z.boolean().default(false),
   scene: z.string().trim().min(1).max(40).default('日常'),
   style: z.string().trim().min(1).max(40).default('自然'),
   wearHours: z.number().int().min(1).max(24).default(8),
@@ -262,6 +280,8 @@ const makeupRequestSchema = z.object({
 }).strict()
 
 const planStepSchema = z.object({
+  status:z.enum(['active','skipped']).default('active'),
+  omittedActions:z.array(z.string().max(30)).max(12).default([]),
   id: z.enum(Object.keys(PLAN_STEPS)),
   category: z.string().trim().min(1).max(30),
   goal: z.string().trim().min(1).max(300),
@@ -275,6 +295,8 @@ const planStepSchema = z.object({
 }).strict()
 
 const candidateEvidenceSchema = z.object({
+  ruleVersion:z.string().max(80).optional(),
+  contributions:z.array(z.object({field:z.string().max(80),points:z.number().finite(),evidenceId:z.string().max(180)}).strict()).max(12).optional(),
   variantId: z.string().max(180).optional(),
   unmatchedConditions: z.array(z.string().max(160)).max(12).optional(),
   excludedConditions: z.array(z.string().max(160)).max(12).optional(),
@@ -297,6 +319,11 @@ const candidateEvidenceSchema = z.object({
 }).strict()
 
 const makeupPlanSchema = z.object({
+  version:z.number().int().positive().default(1),
+  parentPlanId:z.string().max(120).nullable().default(null),
+  context:planContextSchema.optional(),
+  budgetSummary:z.object({totalCents:z.number().int().nonnegative(),limitCents:z.number().int().nonnegative().nullable(),gapSteps:z.array(z.string()).max(8),priceDates:z.array(z.string().nullable()).max(18),label:z.string().max(300)}).strict().optional(),
+  selectionTrace:z.object({algorithm:z.string(),nodes:z.number().int(),truncated:z.boolean(),maxNodes:z.number().int()}).strict().optional(),
   id: z.string().trim().min(1).max(120),
   title: z.string().trim().min(1).max(120),
   summary: z.string().trim().min(1).max(800),
@@ -317,6 +344,7 @@ const makeupPlanSchema = z.object({
 }).strict()
 
 const makeupPlanRequestSchema = z.object({
+  context:planContextSchema.optional(),
   userProfile: userProfileSchema.default({}),
   makeupRequest: makeupRequestSchema.default({}),
   weatherContext: z.object({
@@ -339,7 +367,23 @@ const makeupPlanResponseSchema = z.object({
   plan: makeupPlanSchema,
 }).strict()
 
+const planAdjustmentSchema=z.object({
+  reference:planReferenceSchema,
+  type:z.enum(['replace','cheaper','color','finish','skip','restore','budget','time','actions']),
+  targetStep:z.enum(Object.keys(PLAN_STEPS)).optional(),
+  productId:z.string().max(120).optional(),
+  replacements:z.record(z.string(),z.string().max(120)).optional(),
+  value:z.union([z.string().max(120),z.number().finite().nonnegative().max(100000),z.array(z.string().max(30)).max(12)]).optional(),
+  lockedSteps:z.array(z.enum(Object.keys(PLAN_STEPS))).max(8).default([]),
+}).strict()
+const adjustmentResultSchema=z.object({
+  status:z.enum(['adjusted','unchanged','conflict']),
+  plan:makeupPlanSchema,changes:z.array(z.object({stepId:z.string(),fields:z.array(z.string()).max(20)}).strict()).max(12),
+  preservedSteps:z.array(z.string()).max(8), unmet:z.array(z.string().max(300)).max(12),
+}).strict()
+
 module.exports = {
+  planContextSchema,planReferenceSchema,planAdjustmentSchema,adjustmentResultSchema,
   assistantErrorResponseSchema,
   assistantRequestSchema,
   visualAnalysisSchema,

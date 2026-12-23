@@ -6,8 +6,8 @@ const MAX_TEXT = 240
 const MAX_LIST = 12
 const conditionType = Object.fromEntries(Object.entries({
   list:'categories skinValues excludedBrands rejectedActions excludedFinishes excludedIngredients brands',
-  number:'budget itemBudget totalBudget wearHours minutes',
-  boolean:'zeroBudget budgetCleared skinSkipped sensitive networkDenied weatherDenied visualDenied productsDenied longWear',
+  number:'budget itemBudget baseBudget totalBudget wearHours minutes requestedCount',
+  boolean:'zeroBudget budgetCleared skinCleared toneCleared skinSkipped sensitive networkDenied weatherDenied visualDenied productsDenied longWear',
   string:'skin skinLabel category finish coverage scene tone targetStep preserveStep color skill form period cheek tZone',
 }).flatMap(([type,keys])=>keys.split(' ').map(key=>[key,type])))
 const topicPattern=/化妆刷|粉扑|卸妆|黑眼圈|遮瑕|鼻翼|补妆|眼影|眼线|睫毛|眉毛|眉笔|眉粉|眼妆|口红|唇妆|唇釉|腮红|修容|高光|试色|粉底|定妆|妆前|底妆|奶油肌|肤质|化妆/
@@ -83,9 +83,9 @@ function extractConditionUpdate(text, revision) {
   const update = {}
   const meta = {}
   const set = (key, value) => { update[key] = value; meta[key] = { source: 'explicit', scope: 'task', modifiedRevision: revision } }
-  const finish = String(text).match(/柔雾|哑光|水光|清透|自然光泽|轻薄/)
-  if (finish && !/不要|不喜欢|不想要|避开|不接受/.test(text)) set('finish', finish[0])
-  const scene = String(text).match(/通勤|面试|约会|拍照|日常|婚礼|舞台/)
+  const finish = String(text).match(/柔雾|哑光|水光|清透|自然光泽|奶油肌|轻薄/)
+  if (finish && !/不要|不喜欢|不想要|避开|不接受/.test(text)) set('finish', finish[0] === '水光' ? '自然光泽' : finish[0])
+  const scene = String(text).match(/通勤|面试|约会|拍照|日常|婚礼|舞台|正式活动|夏季|秋冬|答辩|长时间带妆/)
   if (scene) set('scene', scene[0])
   const category = String(text).match(/粉底液|粉底|底妆|气垫|遮瑕|散粉|眉笔|眉粉|眼影|腮红|口红|唇膏/)
   if (category) set('category', category[0])
@@ -101,6 +101,12 @@ function extractConditionUpdate(text, revision) {
   return { update, meta }
 }
 
+export function createTaskState(subject, now = Date.now()) {
+  return { schemaVersion: TASK_STATE_VERSION, taskId: `task-${now}-${Math.random().toString(36).slice(2, 8)}`, revision: 0,
+    status: 'active', subject, goal: { intent: '', category: '' }, conditions: {}, conditionMeta: {}, focusProducts: [], pending: null,
+    progress: { flow: '', step: 0, completed: [] }, continuation: null, suspended: null }
+}
+
 export function transitionTaskState(previousValue, { query, response, validProductIds = [], now = Date.now(), prepared = false } = {}) {
   const previous = normalizeTaskState(previousValue, validProductIds)
   const text = boundedText(query, 2000)
@@ -108,9 +114,7 @@ export function transitionTaskState(previousValue, { query, response, validProdu
   const context = prepared ? { taskState: previous } : prepareTaskContext(previous, text)
   const intent = response?.intent || ''
   const explicitEnd = isTaskEnd(text) || dialogueAct(text,previous)==='cancel' && !previous?.pending
-  const base = context.taskState || { schemaVersion: TASK_STATE_VERSION, taskId: `task-${now}-${Math.random().toString(36).slice(2, 8)}`, revision: 0,
-    status: 'active', subject: 'unknown', goal: { intent: '', category: '' }, conditions: {}, conditionMeta: {}, focusProducts: [], pending: null,
-    progress: { flow: '', step: 0, completed: [] }, continuation: null, suspended: null }
+  const base = context.taskState || createTaskState('unknown', now)
   const scoped = taskQueryForSubject(text,taskSubject(text,base.subject))
   const conditionText = scoped.replace(/(?:，|,|；|;)\s*并?(?:请)?(?:解释|说明|讲讲|告诉我).+$/, '').replace(/^.*(?:什么是|是什么意思|为什么|原理).*$/, '')
   const update = extractConditionUpdate(base.goal.intent === 'catalog_recommendation' && ['beauty_knowledge', 'external_question'].includes(intent) && !/^(?:预算|妆效|场景|肤质|排除)/.test(text) ? '' : conditionText, revision)

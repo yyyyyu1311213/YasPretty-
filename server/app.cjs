@@ -121,8 +121,9 @@ async function buildApp(options = {}) {
     proxyUrl: config.weatherProxyUrl,
   })
   const makeupPlanService = createMakeupPlanService({ zhipuProvider, products })
+  const planSession = require('./services/plan-session.cjs').createPlanSession({products})
   const verificationRecords = options.verificationRecords || (options.products ? {} : await require('./knowledge/product-facts-adapter.cjs').loadVerificationRecords())
-  const assistantService = createAssistantService({ zhipuProvider, weatherProvider, makeupPlanService, products, verificationRecords,
+  const assistantService = createAssistantService({ zhipuProvider, weatherProvider, makeupPlanService, planSession, products, verificationRecords,
     traceSink: options.traceSink || ((event) => app.log.info(event, 'assistant execution')), executionOptions: options.executionOptions })
   const dailyQuota = createDailyQuota(config.aiDailyLimit)
 
@@ -210,7 +211,16 @@ async function buildApp(options = {}) {
     if (zhipuProvider.configured) dailyQuota.consume(request.ip)
     // Browser-supplied summaries have no server tool provenance.
     const plan = await makeupPlanService.create({ userProfile: input.userProfile, makeupRequest: input.makeupRequest })
-    return makeupPlanResponseSchema.parse({ ok: true, plan })
+    return makeupPlanResponseSchema.parse({ ok: true, plan:planSession.save(plan,input.context) })
+  })
+
+  app.post('/api/makeup-plans/:id/adjust', {
+    config: {rateLimit:{max:config.apiRateLimitMax,timeWindow:'1 minute'}},
+  }, async request=>{
+    const input=parseInput(require('./schemas.cjs').planAdjustmentSchema,request.body)
+    if(request.params.id!==input.reference.id)throw new AppError('PLAN_VERSION_CONFLICT','方案标识不一致，请使用当前版本。',409)
+    const adjustment=planSession.adjust(input)
+    return {ok:true,...adjustment}
   })
 
   const faceReconstructionEnabled = config.faceReconstructionEnabled === true

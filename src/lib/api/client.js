@@ -6,9 +6,10 @@
  * @param {unknown} payload
  * @param {(response: Response, data: any) => Error} createHttpError
  */
-export async function postJson(endpoint, payload, createHttpError) {
+export async function postJson(endpoint, payload, createHttpError, signal) {
   const response = await fetch(endpoint, {
     method: 'POST',
+    ...(signal ? {signal} : {}),
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify(payload),
   })

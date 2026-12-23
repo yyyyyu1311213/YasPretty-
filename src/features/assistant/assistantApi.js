@@ -7,7 +7,7 @@ import { formatPlanReply, parseAssistantResult, planPayloadFromConversation, toP
 /**
  * @param {{text: string, messages: import('../../contracts/index.js').AssistantMessage[], profile: import('../../contracts/index.js').AssistantProfile, taskState?: import('../../contracts/index.js').TaskState}} request
  */
-export async function requestAssistant({ text, messages, profile, taskState, visualAnalysis }) {
+export async function requestAssistant({ text, messages, profile, taskState, visualAnalysis, planContext,currentPlan,lockedPlanSteps }) {
   const byteLength = (value) => new TextEncoder().encode(value).length
   const bounded = (value, limit = 3000) => {
     let result = String(value || '')
@@ -16,6 +16,7 @@ export async function requestAssistant({ text, messages, profile, taskState, vis
   }
   const { data } = await postJson(ASSISTANT_ENDPOINT, {
     query: text,
+    ...(planContext?{planContext}:{}),...(currentPlan?{currentPlan,lockedPlanSteps}:{}),
     profile,
     ...(taskState ? { taskState } : {}),
     ...(visualAnalysis ? { visualAnalysis } : {}),
@@ -30,6 +31,7 @@ export async function requestAssistant({ text, messages, profile, taskState, vis
   if (!data?.answer) throw createApiError('这次没有收到回答内容', undefined, data || {})
   return {
     ...parseAssistantResult(data.answer),
+    ...(data.plan?{plan:data.plan,planAdjustment:data.planAdjustment}:{}),
     sources: data.sources || [],
     answerMode: data.answerMode || 'model',
     model: data.model || '',

@@ -92,16 +92,17 @@ function recommendationAnswer(selection, conditions = {}, { concise = false } = 
     return `目前没有找到同时符合“${conditions.skinLabel}”倾向和其他条件的底妆选择。我没有放宽筛选或推断适配；你可以调整条件后再看看。`
   }
   if (!selection.length) return '目前没有找到同时符合这些条件的选择。可以调整预算或品类再看看。'
+  const shortage=conditions.requestedCount>selection.length ? `当前只有 ${selection.length} 款符合全部条件，未补入其他商品。` : ''
   const categoryLabel = conditions.categories?.length ? conditions.categories.join('或') : (conditions.category || '底妆')
   if (concise) {
-    const lines = selection.map(({ product: p }) => {
+    const lines = selection.map(({ product: p, role }) => {
       const reasons = [conditions.budget && '参考价在预算内', conditions.finish === p.finish && `符合${p.finish}偏好`,
         conditions.scene && p.scenes?.includes(conditions.scene) && `可用于${conditions.scene}`].filter(Boolean)
-      return `${p.brand} ${p.name}${reasons.length ? `：${reasons.join('、')}` : ''}。`
+      return `${role==='alternative'?'备选 ':selection.some(x=>x.role==='alternative')?'主选 ':''}${p.brand} ${p.name}${reasons.length ? `：${reasons.join('、')}` : ''}。`
     })
-    return `可以先看看这几款${categoryLabel}：${lines.join(' ')}建议少量试用，并在自然光下试色。\n${productMarkers(selection.map(({ product }) => product))}`
+    return `${shortage}可以先看看这些${categoryLabel}：${lines.join(' ')}建议少量试用，并在自然光下试色。\n${productMarkers(selection.map(({ product }) => product))}`
   }
-  return `按你的条件，可以先看看${selection.map(({ product: p, evidence }) => `${p.brand} ${p.name}：${evidence.join('；') || '符合当前品类条件'}`).join('；')}。建议少量试用，并在自然光下确认颜色。\n${productMarkers(selection.map(({ product }) => product))}`
+  return `${shortage}按你的条件，可以先看看${selection.map(({ product: p, evidence,role }) => `${role==='alternative'?'备选 ':selection.some(x=>x.role==='alternative')?'主选 ':''}${p.brand} ${p.name}：${evidence.join('；') || '符合当前品类条件'}`).join('；')}。建议少量试用，并在自然光下确认颜色。\n${productMarkers(selection.map(({ product }) => product))}`
 }
 
 function tintedMoisturizerTip(conditions = {}) {

@@ -17,7 +17,7 @@ function matchTechnique(entries,text,pool) {
     if (limit !== undefined && (!Number.isFinite(p.price) || p.price>limit)) continue
     const ids=entries.filter(e=>rule.test([e.title,...(e.tags || []),...e.techniques].join(' '))).map(e=>e.id)
     if (ids.length) matches.push({ product:p,...candidateContext(p,['手法所需品类为'+p.category],ids) })
-    if (matches.length===2) break
+    if (matches.length>=Math.min(2,require('../../../src/features/recommendation/engine.js').requestedQuantity(text).primary)) break
   }
   const note=matches.length ? '\n\n按上述手法匹配站内品类，具体妆效需试用：\n'+matches.map(({product:p})=>
     p.category+' · '+p.brand+' '+p.name+' [[PRODUCT:'+p.id+']]').join('\n') : '\n\n暂无符合条件且资料足够的商品，可以先参考上述手法。'

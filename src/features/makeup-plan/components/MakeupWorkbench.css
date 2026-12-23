@@ -102,3 +102,12 @@
 @media (prefers-reduced-motion: reduce) {
   .makeup-plan-submit svg, .condition-card--flash, .makeup-panel-toggle svg { animation: none; transition: none; }
 }
+.plan-overview {padding:16px 0;border-block:1px solid #dfd6ce;margin:18px 0;font-size:14px;line-height:1.65;overflow-wrap:anywhere}
+.plan-adjust-actions {display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:12px 0}
+.plan-adjust-actions button,.plan-switch {display:inline-flex;align-items:center;gap:4px;border:1px solid #a88d80;border-radius:5px;padding:7px 10px;background:#fffaf6;color:#543d34;cursor:pointer;font-size:13px;max-width:100%}
+.plan-adjust-actions button:disabled,.plan-switch:disabled {opacity:.52;cursor:default}
+.plan-adjust-actions button[aria-pressed=true] {background:#543d34;color:white}
+.plan-adjust-actions input {width:90px;max-width:100%;padding:6px;margin-inline-start:6px;border:1px solid #b9aaa0;border-radius:4px}
+.makeup-plan-products>div {min-width:0;overflow-wrap:anywhere;font-size:13px}
+.plan-overview [role=alert] {color:#942f25}
+@media(max-width:480px){.makeup-plan-products{grid-template-columns:minmax(0,1fr)}.plan-adjust-actions label{width:100%}}

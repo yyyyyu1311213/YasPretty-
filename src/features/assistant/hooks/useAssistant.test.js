@@ -684,3 +684,44 @@ describe('R.111-6 客户端提交边界',()=>{
     expect(requestAssistant.mock.calls.at(-1)[0]).toMatchObject({profile:{},messages:[]})
   })
 })
+
+describe('R.111-8 表单与聊天共享当前条件', () => {
+  it('uses explicit edits before the first message, without saving defaults as personal facts', async () => {
+    render().updateCondition('skinType', '油皮')
+    render().updateCondition('budgetTotal', '1000')
+    requestAssistant.mockResolvedValueOnce(answer({intent:'catalog_recommendation'}))
+    await render().sendMessage('排除雅诗兰黛和Dior的产品 给我推荐粉底液')
+    const sent = requestAssistant.mock.calls[0][0]
+    expect(sent.profile).toEqual({skin:'油皮',budget:1000})
+    expect(sent.taskState.conditions).toMatchObject({skin:'油皮',totalBudget:1000})
+    expect(sent.taskState.conditionMeta.skin).toMatchObject({source:'explicit',scope:'task'})
+    expect(saved('profile')).toEqual({})
+  })
+
+  it('keeps edits made during an in-flight answer, even after a remount', async () => {
+    render().updateCondition('skinType', '油皮')
+    const waiting = deferred()
+    requestAssistant.mockReturnValueOnce(waiting.promise)
+    const pending = render().sendMessage('推荐粉底液')
+    render().updateCondition('skinType', '干皮')
+    render().updateCondition('budgetTotal', '0.00')
+    waiting.resolve(answer({intent:'catalog_recommendation'}))
+    await pending
+    expect(render().taskState.conditions).toMatchObject({skin:'干皮',totalBudget:0,zeroBudget:true})
+    mount()
+    expect(render().taskState.conditions).toMatchObject({skin:'干皮',totalBudget:0,zeroBudget:true})
+    expect(render().profile).toEqual({})
+  })
+
+  it('clears old task and profile fallbacks for the next request', async () => {
+    values.set('yaspretty-xiaoy-profile-v1', JSON.stringify({version:1,value:{skin:'干皮',budget:400}}))
+    render().updateCondition('skinType','unknown')
+    render().updateCondition('budgetTotal','')
+    requestAssistant.mockResolvedValueOnce(answer())
+    await render().sendMessage('给我推荐粉底液')
+    expect(requestAssistant.mock.calls[0][0].profile).toEqual({})
+    expect(render().taskState.conditions).toMatchObject({skinCleared:true,budgetCleared:true})
+    render().resetConversation()
+    expect(render().taskState).toBeNull()
+  })
+})

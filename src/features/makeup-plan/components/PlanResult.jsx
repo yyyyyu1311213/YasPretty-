@@ -1,3 +1,4 @@
+import PlanControls, { PlanOverview } from './PlanControls'
 import { useMemo } from 'react'
 import { Check, CircleAlert } from 'lucide-react'
 import { eligible } from '../../../data/product-policy'
@@ -5,7 +6,7 @@ import { publicProducts as products } from '../../../data/products'
 import { publicProductText } from '../../../data/product-public-text'
 import PlanProduct from './PlanProduct'
 
-export default function PlanResult({ plan, onOpenProduct }) {
+export default function PlanResult({ plan, onOpenProduct, controls }) {
   const evidenceProducts = useMemo(() => plan.candidateEvidence
     .map((evidence) => ({ evidence, product: products.find((item) => item.id === evidence.productId) }))
     .filter(({ product }) => eligible(product,'plan')), [plan])
@@ -19,6 +20,7 @@ export default function PlanResult({ plan, onOpenProduct }) {
       <div className="makeup-plan-meta"><span>{plan.sourceMode === 'local' ? '本地方案' : '模型选品 · 站内手法'}</span><span>{plan.inputsSnapshot.makeupRequest.scene} · {plan.inputsSnapshot.makeupRequest.wearHours} 小时带妆</span><span>{plan.externalContextSummary}</span></div>
       {plan.steps.some(s=>[s.primaryProductId,...s.alternativeProductIds].some(id=>id && !eligible(products.find(p=>p.id===id),'plan'))) &&
         <p>部分历史商品已暂停推荐，旧方案合计仅作历史参考。</p>}
+      {controls && <PlanOverview key={plan.id} plan={plan} controls={controls} />}
       <div className="makeup-plan-steps">
         {plan.steps.map((step, index) => (
           <article className="makeup-plan-step" key={step.id}>
@@ -37,7 +39,8 @@ export default function PlanResult({ plan, onOpenProduct }) {
                   </div>)}
               </details>
               <div className="makeup-plan-detail"><span>颜色方向</span><b>{step.colorDirection}</b></div>
-              {step.primaryProductId && <div className="makeup-plan-products"><PlanProduct id={step.primaryProductId} onOpenProduct={onOpenProduct} />{step.alternativeProductIds.map((id) => <PlanProduct key={id} id={id} onOpenProduct={onOpenProduct} />)}</div>}
+              {step.primaryProductId && <div className="makeup-plan-products"><div>主选<PlanProduct id={step.primaryProductId} onOpenProduct={onOpenProduct} /></div>{step.alternativeProductIds.map((id,i) => <div key={id}>备选 {i+1}<PlanProduct id={id} onOpenProduct={onOpenProduct} />{controls && <button className="plan-switch" type="button" disabled={controls.status==='loading'||controls.lockedSteps.includes(step.id)} onClick={()=>controls.adjust({type:'replace',targetStep:step.id,productId:id})}>切换为{step.category}备选 {i+1}</button>}</div>)}</div>}
+              {controls && <PlanControls step={step} controls={controls} />}
               <div className="makeup-plan-reasons"><span>依据</span>{step.reasons.map((reason) => <i key={reason}>{publicProductText(reason)}</i>)}</div>
               {step.cautions.length > 0 && <div className="makeup-plan-cautions"><CircleAlert size={14} />{step.cautions.map(v=>publicProductText(v)).join('；')}</div>}
             </div>
