@@ -763,6 +763,19 @@ describe('R.111-9 记忆与视觉隔离', () => {
     expect(JSON.stringify(request)).not.toMatch(/almond|杏仁眼|productPreferences|油皮|useSiteRules/)
     expect([...values.values()].join('')).not.toContain('杏仁眼')
   })
+  it('R111-10 isolates recall research after personal visual and memory advice', async () => {
+    const visualAnalysis={features:{eyes:{code:'almond',source:'geometry'}}}
+    requestAssistant.mockResolvedValueOnce(answer({text:'合成视觉建议',intent:'beauty_knowledge'}))
+      .mockResolvedValueOnce(answer({text:'合成网页原文',intent:'external_research',answerMode:'search'}))
+      .mockResolvedValueOnce(answer({intent:'beauty_knowledge'}))
+    await render({remembered,visualAnalysis}).sendMessage('眼妆怎么画')
+    await render().sendMessage('现在有哪些化妆品召回公告？')
+    const external=requestAssistant.mock.calls[1][0]
+    expect(JSON.stringify(external)).not.toMatch(/almond|合成视觉建议|productPreferences|油皮|useSiteRules/)
+    expect(external.profile).toEqual({})
+    await render().sendMessage('化妆刷怎么洗')
+    expect(JSON.stringify(requestAssistant.mock.calls[2][0].messages)).not.toContain('合成网页原文')
+  })
   it('keeps feedback out of offline task conditions and storage', async () => {
     vi.stubGlobal('navigator', { onLine:false })
     await render({remembered}).sendMessage('推荐一款粉底液')

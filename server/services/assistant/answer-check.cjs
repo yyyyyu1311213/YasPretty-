@@ -5,11 +5,7 @@ const { projectClaims, excerptClaim } = require('./grounding.cjs')
 
 function safeSource(source) {
   if (source.url === null) return source.kind === 'product'
-  try {
-    const url = new URL(source.url)
-    return ['https:', 'http:'].includes(url.protocol) && !url.username && !url.password
-      && !/^(?:localhost|127\.|0\.|10\.|192\.168\.|169\.254\.|\[::1\])|\.(?:local|internal)$/i.test(url.hostname)
-  } catch { return false }
+  return !!require('../../providers/external-policy.cjs').publicUrl(source.url)
 }
 
 // Only conversational language is permitted without catalog or retrieval evidence.

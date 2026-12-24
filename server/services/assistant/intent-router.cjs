@@ -1,7 +1,7 @@
 const {contextualIntent,effectiveText}=require('./dialogue-resolution.cjs')
 const { BROW_TOPIC } = require('../../knowledge/brow-topic.cjs')
 const { productContext, referencePattern, resolveProducts } = require('./product-resolver.cjs')
-const { isKnownWeatherCity } = require('../../providers/weather-provider.cjs')
+const { isKnownWeatherCity } = require('../../providers/external-provider.cjs')
 const { searchKnowledge } = require('../../knowledge/beauty-knowledge.cjs')
 const { isBeginnerRequest, goalFromText } = require('./beginner-guidance.cjs')
 const { requestsWebSearch } = require('./research-request.cjs')
@@ -63,6 +63,8 @@ function intentRouter(query, products = [], messages = [], knowledgeOptions = {}
   const effective=effectiveText(text)
   if (effective!==text) return effective ? intentRouter(effective,products,messages,knowledgeOptions) : 'clarification'
   if (/快手妆/.test(text)) return 'beauty_knowledge'
+  if (/化妆品|美妆|彩妆|粉底|口红|唇膏|气垫|眼影|防晒/.test(text) && /召回|抽检.{0,8}(?:通报|不合格)|现行.{0,12}法规|有效.{0,8}法规/.test(text)) return 'external_research'
+  if (requestsWebSearch(text) && hasBeautyScope(text) && require('./research-policy.cjs').ordinaryTutorial(text)) return 'beauty_knowledge'
   const contextual=contextualIntent(text,knowledgeOptions.taskState)
   if(contextual) return contextual
   const context = productContext(text, products)

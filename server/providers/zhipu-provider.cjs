@@ -14,17 +14,10 @@ const searchResponseSchema = z.object({
     content: z.string().optional(),
     media: z.string().optional(),
     publish_date: z.string().optional(),
-  }).passthrough()).default([]),
+  }).passthrough()).max(10).default([]),
 }).passthrough()
 
-function safeUrl(value) {
-  try {
-    const url = new URL(value)
-    return ['http:', 'https:'].includes(url.protocol) ? url.toString() : ''
-  } catch {
-    return ''
-  }
-}
+const { readJsonLimited, publicUrl: safeUrl } = require('./external-policy.cjs')
 
 function wait(milliseconds) {
   return new Promise((resolve) => setTimeout(resolve, milliseconds))
@@ -40,7 +33,7 @@ function retryDelay(response, fallbackMs) {
 
 async function upstreamErrorCode(response) {
   try {
-    const body = await response.json()
+    const body = await readJsonLimited(response)
     return String(body?.code || body?.error?.code || '')
   } catch {
     return ''
@@ -82,7 +75,7 @@ function createZhipuProvider({
       const timer = setTimeout(() => controller.abort(), Math.min(requestTimeoutMs, remaining))
       try {
         const response = await fetchImpl(`https://open.bigmodel.cn${pathname}`, {
-          method: 'POST',
+          method: 'POST', redirect: 'error',
           headers: {
             Authorization: `Bearer ${apiKey}`,
             'Content-Type': 'application/json',
@@ -117,7 +110,7 @@ function createZhipuProvider({
 
         let data
         try {
-          data = await response.json()
+          data = await readJsonLimited(response)
         } catch {
           throw new AppError('PROVIDER_INVALID_RESPONSE', '智能服务返回了无法解析的内容。', 502)
         }
@@ -174,6 +167,9 @@ function createZhipuProvider({
     },
 
     async search(query, options = {}) {
+      if (!z.string().trim().min(1).max(70).safeParse(query).success ||
+          !['search_std','search_pro','search_pro_sogou','search_pro_quark'].includes(options.searchEngine || searchEngine))
+        throw new AppError('TOOL_INPUT_INVALID', '检索请求无效。', 400)
       const domains = Array.isArray(options.domains) ? options.domains
         .map((domain) => String(domain || '').toLowerCase().replace(/^www\./, '').trim())
         .filter((domain) => /^[a-z0-9.-]+$/.test(domain) && !domain.startsWith('.') && !domain.endsWith('.'))
@@ -184,24 +180,22 @@ function createZhipuProvider({
         // The assistant router has already decided this is a current-fact query.
         // Skip a second intent gate so explicit weather/news requests are searched.
         search_intent: false,
-        count: options.count || 5,
+        count: Math.max(1, Math.min(10, options.count || 5)),
         search_recency_filter: options.recency || 'noLimit',
         content_size: options.contentSize || 'medium',
         ...(domains.length ? { search_domain_filter: domains.join(',') } : {}),
       }, searchResponseSchema, options)
 
       const seen = new Set()
-      const accessedAt = new Date().toISOString()
+      const accessedAt = new Date(now()).toISOString()
       const results = data.search_result.map((result) => {
         const title = String(result.title || '').replace(/（发布时间[^）]*）\s*$/, '').replace(/[\u0000-\u001f]/g, ' ').trim().slice(0, 300)
         const url = safeUrl(result.link || '')
         const content = String(result.content || '').replace(/[\u0000-\u001f]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 650)
-        let publisher = String(result.media || '').replace(/[\u0000-\u001f]/g, ' ').trim().slice(0, 200)
-        if (!publisher) {
-          try { publisher = new URL(url).hostname.replace(/^www\./, '') } catch { /* filtered below */ }
-        }
+        const publisher = String(result.media || '').replace(/[\u0000-\u001f]/g, ' ').trim().slice(0, 200)
+        const rawUrl = result.link || ''
         const publishDate = String(result.publish_date || '').trim().slice(0, 30)
-        return { title, url, content, publisher, publishDate, accessedAt }
+        return { title, url, rawUrl, content, publisher, publishDate, accessedAt, acquisition: 'search_summary' }
       }).filter((result) => {
         if (!result.title || !result.url || !result.content || seen.has(result.url)) return false
         seen.add(result.url)

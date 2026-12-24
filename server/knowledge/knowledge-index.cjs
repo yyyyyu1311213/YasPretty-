@@ -198,5 +198,20 @@ function createKnowledgeStore(build = buildKnowledgeIndex, clock = Date.now) {
   let prior
   return { rebuild, read: () => !current || clock() >= current.nextChange ? rebuild() : current }
 }
-const knowledgeStore = createKnowledgeStore()
-module.exports = { buildKnowledgeIndex, createKnowledgeStore, knowledgeStore }
+function createPublishedStore(live = require('./release-state.cjs').live, clock = Date.now) {
+  const { catalogFor } = require('./release-state.cjs')
+  let revision
+  const store = createKnowledgeStore(({now}) => {
+    const view = live()
+    const built = buildKnowledgeIndex({...catalogFor(view),now})
+    if (built.manifest.integrity.errors) throw Error('INVALID_RELEASE')
+    revision = view.revision
+    return built
+  },clock)
+  return { rebuild:store.rebuild, read() {
+    try { return revision === live().revision ? store.read() : store.rebuild() }
+    catch { return store.rebuild() }
+  }}
+}
+const knowledgeStore = createPublishedStore()
+module.exports = { buildKnowledgeIndex, createKnowledgeStore, createPublishedStore, knowledgeStore }

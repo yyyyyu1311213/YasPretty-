@@ -51,6 +51,10 @@ function createPlanSession({products,clock=()=>Date.now()}) {
   }
   function adjust(raw) {
     const input=planAdjustmentSchema.parse(raw),base=get(input.reference)
+    const {repository} = require('../knowledge/knowledge-index.cjs').knowledgeStore.read()
+    if (base.knowledgeEvidence.some(item => repository.getDocumentById(item.id)?.version !== item.version ||
+      item.sources.some(s=>!repository.getRelatedSources(item.id).some(r=>r.url===s.url && r.accessedAt===s.accessedAt))))
+      throw new AppError('PLAN_VERSION_CONFLICT','旧方案的依据已更新或撤回，请重新生成。',409)
     const {type,targetStep,value,lockedSteps}=input
     const old=base.steps.find(s=>s.id===targetStep)
     const fail=(msg,status='unchanged')=>result(status,base,[],[msg])

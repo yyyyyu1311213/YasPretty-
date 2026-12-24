@@ -130,6 +130,13 @@ const sourceSchema = z.object({
   url: z.string().url().max(2000),
   publisher: z.string().trim().max(200).default(''),
   accessedAt: z.string().datetime(),
+  detail: z.strictObject({
+    sourceId:z.string().length(64), sourceVersion:z.string().length(64),
+    publishedAt:z.string().max(40).nullable(), eventAt:z.string().max(40).nullable(),
+    type:z.string().max(36), identity:z.enum(['domain_and_publisher','registered','unconfirmed']),
+    scope:z.string().max(40), noticeKind:z.string().max(40).nullable(), cached:z.boolean(),
+    excerpt:z.string().min(1).max(650), expiresAt:z.iso.datetime(),
+  }).optional(),
 }).strict()
 
 const dialogueDecisionSourceSchema = z.object({

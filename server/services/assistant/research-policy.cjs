@@ -16,6 +16,8 @@ function decideResearchPolicy({ query = '', intent = '', weather = false, matche
   if (weather && currentWeatherPattern.test(text)) {
     return { shouldSearch: true, tool: 'weather', freshness: 'current', reason: '用户询问当前或指定日期天气，使用天气 provider。', fallback: 'state_unavailable_without_guessing' }
   }
+  if (ordinaryTutorial(text) || /历史参考价|只看已记录|价格什么时候核验/.test(text))
+    return {shouldSearch:false,tool:'none',freshness:'stable',reason:'仅用站内资料。',fallback:'controlled_knowledge_or_local'}
   const explicitSearch = requestsWebSearch(text)
   const dailyContext = /今天|今日|明天|明日|今晚|明早/.test(text) && !/最新|实时|价格|成分|新品|改版|上市|促销|公告|口碑|测评|配方|销量|排行/.test(text)
     && ['beauty_knowledge','catalog_recommendation','makeup_plan'].includes(intent)
@@ -28,4 +30,8 @@ function decideResearchPolicy({ query = '', intent = '', weather = false, matche
     fallback: 'state_unavailable_without_guessing' }
 }
 
-module.exports = { decideResearchPolicy }
+function ordinaryTutorial(text) {
+  return /教程|怎么洗|怎么清洁|如何清洗|怎么画|怎么涂|怎么用|怎么化|手法|步骤|原理|定义/.test(text)
+    && !/最新|近期研究|趋势|召回|新闻|法规|新品|上市|实时价格|现价|新配方/.test(text)
+}
+module.exports = { decideResearchPolicy, ordinaryTutorial }

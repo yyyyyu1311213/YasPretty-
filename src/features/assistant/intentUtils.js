@@ -34,7 +34,7 @@ function isProductFactQuestion(text, mentioned) {
 
 function needsOnlineResearch(text, intent) {
   if (intent === 'off_topic') return false
-  if (intent === 'external_research') return true
+  if (intent === 'external_research' || /召回|现行法规|有效.{0,8}法规/.test(text)) return true
   if (/(?:联网|上网|网上|网络)(?:搜索|检索|查询|查|搜)|搜索|检索|搜一下|搜一搜/.test(text)) return true
   if (/(?:现在|目前|当前|实时|官网).{0,12}(?:价格|多少钱|售价|到手价|促销|优惠|成分|配方|口碑|市场信息|上市|发售)/.test(text)
     || /(?:价格|多少钱|售价|到手价|促销|优惠|成分|配方|口碑|市场信息|上市|发售).{0,12}(?:现在|目前|当前|实时|官网)/.test(text)) return true

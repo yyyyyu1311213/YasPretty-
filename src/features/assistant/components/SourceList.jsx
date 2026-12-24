@@ -31,6 +31,18 @@ export default function SourceList({ sources }) {
         const title = url ? <a key={`${source.url}-${index}`} href={url} target="_blank" rel="noreferrer">
           <b>[{index + 1}]</b>{label}<ChevronRight size={14} />
         </a> : <span><b>[{index + 1}]</b> {label}（内部记录，无公开链接）</span>
+        const detail = source.detail
+        if (detail) return <div key={index}>{title}
+          <details>
+            <summary>查看{detail.cached ? '缓存' : '检索'}摘要与时间</summary>
+            <p>{source.publisher || '发布方未知'} · {detail.identity === 'registered' ? '已登记来源' :
+              detail.identity === 'domain_and_publisher' ? '机构域名与署名匹配' : '发布方身份未核验'}</p>
+            <p>发布于 {detail.publishedAt || '未知'}{detail.eventAt && ' · 事件日期 ' + detail.eventAt}</p>
+            <p>获取于 {source.accessedAt}</p>
+            <p>{detail.noticeKind && detail.noticeKind + ' · '}仅搜索摘要，未读取完整页面，未独立核验。</p>
+            <blockquote>{detail.excerpt}</blockquote>
+          </details>
+        </div>
         return url ? title : <div key={index}>{title}</div>
       })}
     </div>

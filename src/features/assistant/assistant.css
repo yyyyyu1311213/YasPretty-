@@ -79,7 +79,10 @@
 .xiaoy-product-copy i { overflow: hidden; color: #867b74; font-size: 9px; font-style: normal; text-overflow: ellipsis; white-space: nowrap; }
 .xiaoy-product > svg { color: #9d7b70; }
 .xiaoy-product-action, .xiaoy-sources summary { color: #52645c; font-size: 12px; }
-.xiaoy-sources summary { cursor: pointer; }
+.xiaoy-sources summary { cursor: pointer; padding: 6px 0; }
+.xiaoy-sources > div, .xiaoy-sources details { min-width: 0; overflow-wrap: anywhere; }
+.xiaoy-sources details { font-size: 12px; line-height: 1.65; color: #42574d; }
+.xiaoy-sources blockquote { margin: 6px 0; padding-inline-start: 9px; border-inline-start: 2px solid #98aa9f; }
 .xiaoy-source-note { margin-top: 6px; overflow-wrap: anywhere; font-size: 12px; line-height: 1.5; }
 .xiaoy-retrieval-status { margin: 9px 0 0; border: 1px solid #d8a7a1; padding: 8px 10px; color: #8a4541; background: #faecea; font-size: 10px; line-height: 1.55; list-style: none; }
 .xiaoy-retrieval-status li + li { margin-top: 6px; }

@@ -40,9 +40,9 @@ const definitions = {
       version: z.string().optional(), sku: z.string().nullable().optional(), otherVariant: z.boolean().optional(),
     }).strict() }),
     output: z.object({ productId: text, fields: z.array(factRecordSchema), sources: z.array(assistantProductSourceSchema), mismatch: z.boolean() }).passthrough() },
-  search: { purpose: '取得当轮外部来源', remote: true, retry: 'provider_only', input: text, output: z.array(source.extend({ content: text })).max(10) },
+  search: { purpose: '取得当轮外部来源', remote: true, retry: 'provider_only', input: text.max(70), output: z.array(source.extend({ content: text.max(2000) })).max(10) },
   weather: { purpose: '适配已有天气查询', remote: true, retry: 'provider_only',
-    input: z.object({ city: text, date: z.string().date().optional(), dayOffset: z.number().int().min(0).max(2).optional() }),
+    input: z.object({ city: text.max(52).regex(/^[\p{L} .',-]+$/u).refine(s => !/电话|地址|身份证|小区|街道|宿舍|姓名|住址|不适|过敏|肤质|画像|记忆|邮箱|路口|我叫|姓名|(?:路|街|巷|栋|楼|号)$/.test(s)), date: z.string().date().optional(), dayOffset: z.number().int().min(0).max(2).optional() }),
     output: z.object({ city: text, date: z.string().date(), condition: text, temperature: z.object({ min: z.number().finite(), max: z.number().finite() }),
       wind: z.object({ direction: z.string(), speed: z.number().finite().nullable() }), source: z.object({ url: z.string().url(), publisher: text, retrievedAt: z.string().datetime() }), limitations: z.array(text) }).passthrough() },
   plan: { purpose: '复用既有schema、一次修复及本地方案降级', remote: false, retry: false, input: makeupPlanRequestSchema, output: makeupPlanSchema },
@@ -65,7 +65,8 @@ for (const name of ['plan', 'lesson']) {
   definitions[name].sources = (result) => result.sources || (result.knowledgeEvidence || []).flatMap((item) => item.sources)
 }
 
-function bindProvider(scope, provider, { onSearchAttempt } = {}) {
+function bindProvider(scope, provider, { onSearchAttempt, externalProvider } = {}) {
+  const external = externalProvider || require('../../providers/external-provider.cjs').createExternalProvider({ searchProvider: provider, weatherProvider: {} })
   return { configured: Boolean(provider?.configured), modelName: provider?.modelName, searchEngineName: provider?.searchEngineName,
     chat: (messages, options = {}) => scope.run('model', definitions.model, messages,
       async (control) => {
@@ -77,24 +78,7 @@ function bindProvider(scope, provider, { onSearchAttempt } = {}) {
         }
         return result?.text
       }, { managedAttempts: provider?.executionControls === true, timeoutMs: options.timeoutMs || 20000 }),
-    search: (query, options = {}) => scope.run('search', definitions.search, query,
-      (control) => {
-        const markAttempt = () => {
-          ;(options.onAttempt || onSearchAttempt)?.()
-        }
-        if (provider?.executionControls === true) {
-          return provider.search(query, {
-            ...options,
-            ...control,
-            beforeAttempt: () => {
-              control.beforeAttempt?.()
-              markAttempt()
-            },
-          })
-        }
-        markAttempt()
-        return provider.search(query, { ...options, ...control })
-      }, { managedAttempts: provider?.executionControls === true, timeoutMs: 12000 }),
+    ...external.bind(scope, definitions, onSearchAttempt),
   }
 }
 module.exports = { definitions, bindProvider, sourceKey }

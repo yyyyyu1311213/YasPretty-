@@ -26,19 +26,16 @@ function eligibleExcerpt(result, query, now) {
     || result.validFrom && !(Date.parse(result.validFrom) <= now)
     || result.validUntil && !(Date.parse(result.validUntil) > now)) return false
   if (/召回/.test(query)) {
-    const published = Date.parse(result.publishDate)
+    const published = require('../../providers/external-policy.cjs').dateValue(result.publishDate)
     return /召回/.test(result.content) && /化妆品|彩妆|粉底|唇膏|口红|眼影|气垫/.test(result.content)
-      && Number.isFinite(published) && published <= now && now - published <= 30 * 86400000
+      && Number.isFinite(published) && published <= now
       && Date.parse(result.accessedAt) <= now && now - Date.parse(result.accessedAt) < 86400000
   }
   return true
 }
 
 function conflictingResults(results, query) {
-  if (results.some(r => r.verificationStatus === 'conflict')) return true
-  if (!/召回/.test(query)) return false
-  const negative = /没有召回|未(?:予|被|发布)?召回|无需召回|不召回|撤销召回/
-  return results.some(r => negative.test(r.content)) && results.some(r => !negative.test(r.content))
+  return !!require('./external-source.cjs').conflictPair(results, /召回/.test(query) ? 'recall' : 'general').length
 }
 
 function extractResearch(raw, sources, query = '') {
@@ -48,8 +45,9 @@ function extractResearch(raw, sources, query = '') {
     const item = sources[source - 1]
     if (!item || seen.has(source) || !normalize(item.content).split(/(?<=[。！？])/).map(normalize).includes(normalize(quote))
       && normalize(item.content) !== normalize(quote)
+      || item.sourceVersion && normalize(item.content)!==normalize(quote)
       || /召回/.test(query) && (!quote.includes('召回') || normalize(item.content) !== normalize(quote))
-      || !require('./research-request.cjs').filterTopicalResearchResults([{ content: quote }], query).length) {
+      || !/召回|法规|条例/.test(query) && !require('./research-request.cjs').filterTopicalResearchResults([{ content: quote }], query).length) {
       throw new Error('Unverified search excerpt')
     }
     seen.add(source)
@@ -57,8 +55,8 @@ function extractResearch(raw, sources, query = '') {
   const used = excerpts.map(({ source }) => sources[source - 1])
   const claims = excerpts.map(({ quote }, i) => require('./grounding.cjs').excerptClaim(used[i], normalize(quote)))
   const answer = '以下为本次检索的来源原文摘录：\n\n' + claims.map(({ text }, i) =>
-    used[i].title + '\n' + text + ' [' + (i + 1) + ']\n获取于 ' + used[i].accessedAt).join('\n\n')
-    + '\n\n仅覆盖本次取到的摘录，未独立核验。' + (/召回/.test(query) ? '仅列近30日发布且本次获取的摘录，不能据此判断是否还有其他公告。' : '')
+    used[i].title + '\n' + text + ' [' + (i + 1) + ']\n获取于 ' + used[i].accessedAt + (used[i].publishDate ? ' · 发布于 ' + used[i].publishDate : ' · 发布日期未知')).join('\n\n')
+    + '\n\n仅覆盖本次取到的摘录，未独立核验。'
   return { used, claims, answer }
 }
 

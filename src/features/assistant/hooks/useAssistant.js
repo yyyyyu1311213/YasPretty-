@@ -230,7 +230,7 @@ export function useAssistant({ visualAnalysis = null, onClearVisualAnalysis, pla
       if (globalThis.navigator?.onLine === false) throw new TypeError('浏览器已断网')
       const transport = prepared.changed || otherSubject || prepared.restart || prepared.ended || taskState ? prepared.transportMessages : history
       const result = await requestAssistant({ ...(planContext?{planContext,currentPlan,lockedPlanSteps:currentPlan ? bridge.lockedSteps : []}:{}), text: selectedValue || text,
-        messages: transport.filter(message => !message.sessionOnly), profile: nextProfile,
+        messages: transport.filter(message => !message.sessionOnly && message.answerMode!=='search' && !message.sources?.some(s=>s.kind==='web')), profile: nextProfile,
         signal: requestContext.controller.signal,
         ...(sessionOnly ? { useSiteRules: true } : {}),
         ...(useMemory && remembered.productPreferences.length ? { productPreferences: remembered.productPreferences } : {}),

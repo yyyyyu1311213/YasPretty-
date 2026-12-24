@@ -1,7 +1,7 @@
 // Keep search instructions out of keywords; preserve the requested topic and date.
 function requestsWebSearch(query) {
   const text = String(query || '')
-  if (/(?:不用|不要|无需|不必|别)(?:再)?(?:联网|上网|搜索|检索)/.test(text)) return false
+  if (/(?:不用|不要|无需|不必|别)(?:再)?(?:联网|上网|搜索|检索|搜)/.test(text)) return false
   return /(?:联网|上网|网上|网络)(?:搜索|检索|查询|查|搜)|(?:搜索|检索|搜一下|搜一搜)/.test(text)
 }
 

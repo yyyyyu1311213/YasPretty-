@@ -1,9 +1,9 @@
 const { outsideScope, changesCatalog, planEdit, deniesVisual } = require('../../../src/features/assistant/dialogue-policy.js')
-const { isKnownWeatherCity } = require('../../providers/weather-provider.cjs')
+const { isKnownWeatherCity } = require('../../providers/external-provider.cjs')
 
 function effectiveText(text) {
   return text.replace(/(?:不(?:要|用|必|想|需要)|别|禁止)(?:再)?(?:联网)?(?:查询?|看|参考|搜|考虑|获取)(?:一下)?(?:今天的?)?天气了?[，,；;。 ]*/g,'')
-    .replace(/(?:不(?:要|用|必|想|需要)|别|禁止)(?:再)?(?:联网|上网|搜索|调用外部)[，,；;。 ]*/g,'')
+    .replace(/(?:不(?:要|用|必|想|需要)|别|禁止)(?:再)?(?:联网|上网|搜索|检索|搜|查网络|调用外部)(?:了)?[，,；;。 ]*/g,'')
     .replace(/^(?:不推荐产品了|我不想听产品推荐)[，,]/,'')
     .trim()
 }

@@ -21,6 +21,7 @@ export default function PlanResult({ plan, onOpenProduct, controls, onFeedback }
       <div className="makeup-plan-meta"><span>{plan.sourceMode === 'local' ? '本地方案' : '模型选品 · 站内手法'}</span><span>{plan.inputsSnapshot.makeupRequest.scene} · {plan.inputsSnapshot.makeupRequest.wearHours} 小时带妆</span><span>{plan.externalContextSummary}</span></div>
       {plan.steps.some(s=>[s.primaryProductId,...s.alternativeProductIds].some(id=>id && !eligible(products.find(p=>p.id===id),'plan'))) &&
         <p>部分历史商品已暂停推荐，旧方案合计仅作历史参考。</p>}
+      {!!plan.knowledgeEvidence?.length && <p>方案保留生成时的依据，来源可能已更新或失效。调整时会重新检查。</p>}
       {controls && <PlanOverview key={plan.id} plan={plan} controls={controls} />}
       <div className="makeup-plan-steps">
         {plan.steps.map((step, index) => (

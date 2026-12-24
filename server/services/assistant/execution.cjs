@@ -146,7 +146,7 @@ function createExecution({ id = traceId(), requestId = '', signal, sink = () => 
             timeoutMs: remaining, beforeAttempt })), cancelled])
           check()
           accept(definition, result)
-          finish(name, started, result, null, attempts || 1)
+          finish(name, started, result, null, attempts)
           return result
         } catch (error) { finish(name, started, null, error, attempts); throw error }
         finally {

@@ -15,7 +15,7 @@ const {
   makeupPlanResponseSchema,
 } = require('./schemas.cjs')
 const { createZhipuProvider } = require('./providers/zhipu-provider.cjs')
-const { createWeatherProvider } = require('./providers/weather-provider.cjs')
+const { createExternalProvider } = require('./providers/external-provider.cjs')
 const { createAssistantService } = require('./services/assistant-service.cjs')
 const { traceId } = require('./services/assistant/execution.cjs')
 const { createMakeupPlanService } = require('./services/makeup-plan-service.cjs')
@@ -117,15 +117,16 @@ async function buildApp(options = {}) {
     maxTokens: config.zhipuMaxTokens,
     timeoutMs: config.upstreamTimeoutMs,
   })
-  const weatherProvider = options.providers?.weather || createWeatherProvider({
+  const externalProvider = createExternalProvider({
+    searchProvider: zhipuProvider, weatherProvider: options.providers?.weather,
     timeoutMs: Math.min(config.upstreamTimeoutMs, 8000),
     proxyUrl: config.weatherProxyUrl,
   })
   const makeupPlanService = createMakeupPlanService({ zhipuProvider, products })
   const planSession = require('./services/plan-session.cjs').createPlanSession({products})
   const verificationRecords = options.verificationRecords || (options.products ? {} : await require('./knowledge/product-facts-adapter.cjs').loadVerificationRecords())
-  const assistantService = createAssistantService({ zhipuProvider, weatherProvider, makeupPlanService, planSession, products, verificationRecords,
-    traceSink: options.traceSink || ((event) => app.log.info(event, 'assistant execution')), executionOptions: options.executionOptions })
+  const assistantService = createAssistantService({ zhipuProvider, externalProvider, makeupPlanService, planSession, products, verificationRecords,
+    live: options.researchLive, traceSink: options.traceSink || ((event) => app.log.info(event, 'assistant execution')), executionOptions: options.executionOptions })
   const dailyQuota = createDailyQuota(config.aiDailyLimit)
 
   app.addHook('onSend', async (request, reply, payload) => {
