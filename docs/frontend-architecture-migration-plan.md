@@ -8,6 +8,14 @@
 
 ## 1. 当前执行状态
 
+2026-12-24 北京时间，负责人确认 R.111 阶段 10（S10-01～18）**done / 人工验收通过**，并授权将验收范围上传 GitHub。实现提交 `8c3505942ffbffb14970b59e35c6871ba74f11c7`，回退基线 `f06e4b729fa7539e5c980ba29f3ede68e23bac7f`。阶段 11 为唯一专项 `current / 待开发授权`，尚未实施。本次不创建 ARCH 阶段或标签，不发布真实知识。
+
+实际结构增加 server/providers/external-provider.cjs、external-policy.cjs，server/services/assistant 的 research-plan、external-source、research-run，server/knowledge 的 release-state、updates，以及本地 knowledge-update CLI。主站原入口保留，SourceList 展开元数据与摘要，useAssistant 限制网页回答进入后续模型历史，PlanResult 显示历史依据警示。无新增框架、依赖、存储键、独立天气 API 或管理后台。
+
+[实际链路及十八项盘点](xiaoy-rag-stage-10-external-research.md) · [来源与隐私](xiaoy-rag-stage-10-source-policy.md) · [更新工具](xiaoy-rag-stage-10-knowledge-update.md) · [评测](xiaoy-rag-stage-10-evaluation.md) · [文件、验证及回退](xiaoy-rag-stage-10-validation.md) · [人工验收](xiaoy-rag-stage-10-acceptance.md)
+
+### 阶段九归档快照（保留历史）
+
 2026-12-24 北京时间，负责人确认 R.111 阶段 9（S9-01～07）人工验收通过并授权上传 GitHub。阶段九为 **done / 人工验收通过**，实现提交 `8d3811d594e3d39095802530d30823f307a1c983`，回退基线 `42f7751b0deab709eb167ae6ddd1d6b4b5ab673d`。阶段 10 是唯一专项 `current / 待开发授权`，尚未实施。 ARCH-14 保持 done，无新 ARCH 阶段或标签。见[验证与回退](xiaoy-rag-stage-9-validation.md)。
 
 `src/features/memory/` 负责记忆管理、反馈和过期。存储键统一由 `src/lib/storage/` 管理。App 只传递与清除视觉摘要，主站小Y、聊天与工作台 hooks 负责接入。没有新增框架、依赖或独立页面。
