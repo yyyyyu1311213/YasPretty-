@@ -46,6 +46,7 @@ function createZhipuProvider({
   searchEngine = 'search_std',
   maxTokens = 4096,
   timeoutMs,
+  consumeAttempt = () => {},
   fetchImpl = globalThis.fetch,
   waitImpl = wait,
   now = () => Date.now(),
@@ -69,6 +70,7 @@ function createZhipuProvider({
       const remaining = (requestOptions.deadline || Infinity) - now()
       if (remaining <= 0) throw new AppError('EXECUTION_TIMEOUT', '本轮处理已超时。', 504)
       requestOptions.beforeAttempt?.()
+      consumeAttempt()
       const controller = new AbortController()
       const abort = () => controller.abort()
       requestOptions.signal?.addEventListener('abort', abort, { once: true })
@@ -174,13 +176,18 @@ function createZhipuProvider({
         .map((domain) => String(domain || '').toLowerCase().replace(/^www\./, '').trim())
         .filter((domain) => /^[a-z0-9.-]+$/.test(domain) && !domain.startsWith('.') && !domain.endsWith('.'))
         .slice(0, 8) : []
+      const engine = options.searchEngine || searchEngine
+      if (engine === 'search_pro_quark' && domains.length)
+        throw new AppError('TOOL_INPUT_INVALID', '当前引擎不支持指定搜索范围。', 400)
       const data = await request('/api/paas/v4/web_search', {
         search_query: String(query || '').trim().slice(0, 70),
         search_engine: options.searchEngine || searchEngine,
         // The assistant router has already decided this is a current-fact query.
         // Skip a second intent gate so explicit weather/news requests are searched.
         search_intent: false,
-        count: Math.max(1, Math.min(10, options.count || 5)),
+        ...(engine === 'search_pro_quark' ? {} : {
+          count: engine === 'search_pro_sogou' ? 10 : Math.max(1, Math.min(10, options.count || 5)),
+        }),
         search_recency_filter: options.recency || 'noLimit',
         content_size: options.contentSize || 'medium',
         ...(domains.length ? { search_domain_filter: domains.join(',') } : {}),

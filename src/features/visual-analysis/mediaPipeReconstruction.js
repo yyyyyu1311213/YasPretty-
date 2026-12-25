@@ -17,7 +17,10 @@ function getLandmarker() {
   landmarkerPromise ||= FilesetResolver.forVisionTasks(WASM).then((vision) => FaceLandmarker.createFromOptions(vision, {
     baseOptions: { modelAssetPath: MODEL, delegate: 'CPU' }, runningMode: 'IMAGE', numFaces: 2,
     outputFacialTransformationMatrixes: true,
-  }))
+  })).catch(() => {
+    landmarkerPromise = undefined
+    throw new Error('本地分析引擎未能加载，请重试或继续使用无照片方案。')
+  })
   return landmarkerPromise
 }
 
@@ -25,6 +28,9 @@ function getTopology() {
   topologyPromise ||= fetch(TOPOLOGY).then((response) => {
     if (!response.ok) throw new Error('MediaPipe 网格拓扑资源未准备好。')
     return response.json()
+  }).catch(() => {
+    topologyPromise = undefined
+    throw new Error('本地面部资源加载失败，请重试。')
   })
   return topologyPromise
 }
@@ -36,6 +42,7 @@ export async function reconstructMediaPipeFace(blob, signal) {
   if (signal?.aborted) throw new DOMException('已取消本次分析。', 'AbortError')
   const bitmap = await createImageBitmap(blob)
   try {
+    if (signal?.aborted) throw new DOMException('已取消本次分析。', 'AbortError')
     const output = task.detect(bitmap)
     if (!output.faceLandmarks.length) throw new Error('没有检测到人脸，请换一张清晰的正面照片。')
     if (output.faceLandmarks.length !== 1) throw new Error('检测到多张人脸，请使用只有一人的照片。')

@@ -15,7 +15,7 @@ function unique(values) {
   return [...new Set(values.filter(Boolean))]
 }
 
-function selectCandidates(userProfileInput, makeupRequestInput, products) {
+function selectCandidates(userProfileInput, makeupRequestInput, products, { forModel = true } = {}) {
   const userProfile=userProfileSchema.parse(userProfileInput || {})
   const makeupRequest=makeupRequestSchema.parse(makeupRequestInput || {})
   const {rankCandidates}=require('../../src/features/recommendation/engine.js')
@@ -23,7 +23,7 @@ function selectCandidates(userProfileInput, makeupRequestInput, products) {
   const ranked=rankCandidates(products,planConditions(userProfile,makeupRequest),'','plan')
   const candidates=ranked.ranked.map(({product,evidence:_,role,...evidence})=>({product,evidence}))
   const selection={userProfile,makeupRequest,candidates,candidateEvidence:candidates.map(x=>({productId:x.product.id,...x.evidence})),filterTrace:ranked.trace.map(x=>({id:x.product.id,reasons:x.reasons}))}
-  selection.modelCandidates=Object.freeze(modelCandidateSnapshot(selection).map(x=>Object.freeze(structuredClone(x))))
+  if (forModel) selection.modelCandidates=Object.freeze(modelCandidateSnapshot(selection).map(x=>Object.freeze(structuredClone(x))))
   return selection
 }
 
@@ -350,18 +350,22 @@ function createAssistantPlan(draft, selection, now) {
 function createMakeupPlanService({ zhipuProvider, products, clock = () => new Date() }) {
   return {
     async create(input, context = {}) {
-      const selection = selectCandidates(input.userProfile, input.makeupRequest, products)
+      const provider = context.provider || zhipuProvider
+      const forModel = provider?.configured && !input.userProfile?.productPreferences?.length
+      const selection = selectCandidates(input.userProfile, input.makeupRequest, products, { forModel: Boolean(forModel) })
       selection.weatherContext = input.weatherContext
       selection.knowledge = selectPlanKnowledge(selection.userProfile, selection.makeupRequest, context.knowledgeBudget)
-      const provider = context.provider || zhipuProvider
-      if (!provider?.configured || selection.userProfile.productPreferences?.length) return buildLocalPlan(selection, undefined, clock())
+      if (!forModel) return buildLocalPlan(selection, undefined, clock())
 
       try {
         const prompt = buildPlanPrompt(selection)
         const stillCurrent = () => selection.knowledge.every(({ entry }) => isCurrentEntry(entry))
           && selection.modelCandidates.every(({ product }) => require('node:util').isDeepStrictEqual(product, products.find(p => p.id === product.id)))
         const generate = async content => {
-          const raw = await provider.chat([{ role: 'system', content }], { maxAttempts: 1 })
+          if (context.signal?.aborted || Date.now() >= context.deadline) throw new Error('Plan request expired')
+          const raw = await provider.chat([{ role: 'system', content }], {
+            maxAttempts: 1, signal:context.signal, deadline:context.deadline,
+          })
           return stillCurrent() ? materializeChoices(extractJson(raw), selection, products) : null
         }
         let draft = await generate(prompt)
@@ -372,7 +376,7 @@ function createMakeupPlanService({ zhipuProvider, products, clock = () => new Da
       } catch {
         // Provider errors intentionally degrade to the deterministic local plan.
       }
-      const current = selectCandidates(input.userProfile, input.makeupRequest, products)
+      const current = selectCandidates(input.userProfile, input.makeupRequest, products, { forModel: false })
       current.knowledge = selection.knowledge.filter(({ entry }) => isCurrentEntry(entry))
       current.weatherContext = selection.weatherContext
       return buildLocalPlan(current, '完整方案服务暂时不可用，我先按现有条件整理一版。', clock())

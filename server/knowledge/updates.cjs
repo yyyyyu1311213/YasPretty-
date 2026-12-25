@@ -34,7 +34,14 @@ function atomic(file,data) {
     ensure(Buffer.byteLength(bytes)<=8*1024*1024,'STATE_TOO_LARGE')
     fs.writeFileSync(fd,bytes); fs.fsyncSync(fd)
   } finally { fs.closeSync(fd) }
-  fs.renameSync(tmp,file)
+  // Windows may briefly hold the target open. Never unlink the active pointer.
+  for (let attempt=0; ; attempt++) {
+    try { fs.renameSync(tmp,file); break }
+    catch (error) {
+      if (process.platform!=='win32' || !['EPERM','EBUSY'].includes(error.code) || attempt>=3) throw error
+      Atomics.wait(new Int32Array(new SharedArrayBuffer(4)),0,0,20*(attempt+1))
+    }
+  }
 }
 function diffOf(input,view) {
   const {entries,sites} = catalogFor(view)
@@ -181,9 +188,9 @@ function createUpdates({dir=root,clock=Date.now,write=atomic}={}) {
   }
   return (command,args={},execute=false)=>{
     if (!execute) return run(command,args,false)
-    fs.mkdirSync(dir,{recursive:true})
+    fs.mkdirSync(dir,{recursive:true,mode:0o700})
     const lock=path.join(dir,'writer.lock')
-    const fd=fs.openSync(lock,'wx')
+    const fd=fs.openSync(lock,'wx',0o600)
     try { return run(command,args,true) } finally { fs.closeSync(fd); fs.unlinkSync(lock) }
   }
 }

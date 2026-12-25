@@ -40,9 +40,10 @@ export async function reconstructFace(blob, signal, engine = 'MEDIAPIPE_FACE_GEO
   return { ...body.result, requestMs: Math.round(performance.now() - started) }
 }
 
-export async function getLocalFaceEngineStatus() {
+export async function getLocalFaceEngineStatus(signal) {
+  if (import.meta.env.PROD && !__YAS_LOCAL_VISION__) return false
   try {
-    const response = await fetch('/models/mediapipe/face_landmarker.task', { method: 'HEAD', cache: 'no-store' })
+    const response = await fetch('/models/mediapipe/face_landmarker.task', { method: 'HEAD', cache: 'no-store', signal })
     return response.ok
   } catch { return false }
 }

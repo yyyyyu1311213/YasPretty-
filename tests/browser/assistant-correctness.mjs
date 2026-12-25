@@ -31,6 +31,7 @@ try {
     const menu = page.getByRole('button', { name: '打开导航', exact: true })
     if (await menu.isVisible()) await menu.click()
     await page.getByRole('button', { name: '小Y智能选妆', exact: true }).filter({ visible: true }).click()
+    await page.getByLabel('向小Y描述你的需求').waitFor()
     if (await page.locator('.makeup-panel-toggle').isVisible()) await page.locator('.makeup-panel-toggle').click()
     const budget = page.getByLabel('整套总预算（元）')
     const verifyPlan = (plan, amount) => {

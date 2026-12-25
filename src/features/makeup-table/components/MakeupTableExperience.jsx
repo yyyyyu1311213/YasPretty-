@@ -16,7 +16,7 @@ function canUseWebGL() {
 
 export default function MakeupTableExperience({ openingReady = false, onOpenProduct, onViewCategory, onSearch }) {
   const frameRef = useRef(null)
-  const [webGLAvailable] = useState(canUseWebGL)
+  const [webGLAvailable, setWebGLAvailable] = useState(null)
   const [stage, setStage] = useState('loading')
   const [failed, setFailed] = useState(false)
   const [scrollProgress, setScrollProgress] = useState(0)
@@ -93,11 +93,22 @@ export default function MakeupTableExperience({ openingReady = false, onOpenProd
   }
 
   if (!webGLAvailable || failed) {
-    return <LegacyMakeupTable openingReady={openingReady} onOpenProduct={onOpenProduct} onViewCategory={onViewCategory} />
+    return <>
+      {webGLAvailable === null
+        ? <button className="beauty-shop-open" type="button" onClick={() => setWebGLAvailable(canUseWebGL())}>进入 3D 美妆店</button>
+        : <p role="status" className="beauty-shop-notice">3D 暂不可用，可以继续使用下方化妆桌。</p>}
+      <LegacyMakeupTable openingReady={openingReady} onOpenProduct={onOpenProduct} onViewCategory={onViewCategory} />
+    </>
   }
 
   return (
     <section className="beauty-shop-section content-section" aria-label="YasPretty 美妆店">
+      <button type="button" className="beauty-shop-open" onClick={() => {
+        setStage('loading')
+        scrollProgressRef.current = 0
+        setScrollProgress(0)
+        setWebGLAvailable(null)
+      }}>返回二维化妆桌</button>
       <div className="beauty-shop-scroll-shell" style={transitionStyle}>
         <div className={`beauty-shop-scroll-underlay${scrollProgress > 0.005 ? ' is-active' : ''}`} aria-hidden="true">
           <img src="/assets/logo/yaspretty-wordmark-light.svg" alt="" />

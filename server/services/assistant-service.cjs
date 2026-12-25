@@ -562,10 +562,10 @@ function createAssistantService({ zhipuProvider: provider, weatherProvider, exte
         })
       const createPlan = async (input) => {
         const result = await scope.run('plan', definitions.plan, input,
-          () => plans.create(input, { provider: zhipuProvider, knowledgeBudget: context.budget }), { timeoutMs: 44000 })
+          ({signal, deadline}) => plans.create(input, { provider: zhipuProvider, knowledgeBudget: context.budget, signal, deadline }), { timeoutMs: 44000 })
         const { selectCandidates } = require('./makeup-plan-service.cjs')
         const { validatePlanBusiness } = require('./makeup-plan-rules.cjs')
-        const selection = selectCandidates(input.userProfile, input.makeupRequest, products)
+        const selection = selectCandidates(input.userProfile, input.makeupRequest, products, {forModel:result.sourceMode === 'model'})
         const candidates = selection.candidates.map(({ product }) => product)
         const ids = [...result.recommendedProductIds, ...result.candidateEvidence.map((item) => item.productId),
           ...result.steps.flatMap((s) => [s.primaryProductId, ...s.alternativeProductIds])].filter(Boolean)

@@ -77,7 +77,7 @@ function createPlanSession({products,clock=()=>Date.now()}) {
     }
     if(type==='skip') request.rejectedActions=[...new Set([...request.rejectedActions,old.category,...PLAN_STEPS[old.id].products])]
     if(type==='restore') request.rejectedActions=request.rejectedActions.filter(v=>v!==old.category&&!PLAN_STEPS[old.id].products.includes(v))
-    const selection=selectCandidates(profile,request,products)
+    const selection=selectCandidates(profile,request,products,{forModel:false})
     for(const evidence of base.candidateEvidence){
       const current=products.find(p=>p.id===evidence.productId)
       if(!current || evidence.priceRecord && (moneyCents(current.price)!==moneyCents(evidence.priceRecord.amount)

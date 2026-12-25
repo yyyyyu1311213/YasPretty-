@@ -29,7 +29,7 @@ export default function ProductDetailSources({ product }) {
         <div><dt>权利人 / 发布方</dt><dd>{publicProductText(source?.rightsholder, '暂未记录')}</dd></div>
       </dl>
       <p className="detail-source-notice">{productImageNotice}</p>
-      <a className="source-contact-link" href={imageRightsContactUrl} target="_blank" rel="noopener noreferrer">权利人联系删除 <ChevronRight size={15} /></a>
+      <a className="source-contact-link" href={imageRightsContactUrl} target="_blank" rel="noopener noreferrer">权利人联系删除（GitHub 公开议题，请勿填写个人资料） <ChevronRight size={15} /></a>
       {(sources.length > 0 || source?.note) && <details className="detail-source-records">
         <summary>资料来源与图片备注</summary>
         {source?.note && <p>{publicProductText(source.note)}</p>}

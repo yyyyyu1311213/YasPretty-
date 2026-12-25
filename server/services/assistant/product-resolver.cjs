@@ -11,7 +11,23 @@ function brandAliases(brand) {
   const aliases = brandNames.find((group) => group.includes(name) || normalize(group.join('')) === name)
   return [...new Set([name, ...(aliases || [])])].filter(Boolean)
 }
-const mentionsBrand = (text, product) => brandAliases(product.brand).some((alias) => normalize(text).includes(alias))
+// Only catalog-derived terms are cached. A product edit invalidates the entry.
+const vocabulary = new WeakMap()
+function termsFor(product) {
+  const prior = vocabulary.get(product)
+  const alias = product.archive?.alias
+  if (prior && prior.raw === product.name && prior.brand === product.brand && prior.alias === alias) return prior
+  const variants = productNameVariants(product).map(normalize)
+  const version = String(product.name).match(/[（(]([^）)]+)[）)]/)?.[1]
+  const base = withoutCategory(normalize(String(product.name).replace(/[（(][^）)]+[）)]/g, '')))
+  const aliases = version ? [base, base.replace(/[a-z0-9]+/g, '')].filter(value =>
+    value.length >= 2 && !/^(?:哑光|水光|柔雾|亮泽|持妆|柔光|透明)$/.test(value)) : []
+  const terms = { raw:product.name, brand:product.brand, alias, brands:brandAliases(product.brand),
+    variants, stems:variants.map(withoutCategory), aliases, version, name:normalize(product.name) }
+  vocabulary.set(product,terms)
+  return terms
+}
+const mentionsBrand = (text, product) => termsFor(product).brands.some((alias) => normalize(text).includes(alias))
 function productAliasMatches(text, product) {
   const aliases = productAliases[product.id] || []
   const normalizedText = normalize(text)
@@ -117,26 +133,21 @@ function namedProducts(query, products) {
   const hits = clauses.flatMap((clause) => {
     const text = normalize(clause)
     const compact = withoutCategory(text)
-    const brands = products.filter((p) => mentionsBrand(text, p))
+    const brands = products.filter(p => termsFor(p).brands.some(alias=>text.includes(alias)))
     const clauseOffset = offset
     offset += text.length + 1
     const exact = /对比|比较|区别|哪个好|哪个更/.test(query)
       ? products.filter(p=>text.includes(normalize(p.name)) && !genericName.test(normalize(p.name)) && (!brands.length || mentionsBrand(text,p))) : []
     const matches = (exact.length ? exact : products).flatMap((product) => {
-      const name = normalize(product.name)
-      const branded = mentionsBrand(text, product)
+      const { name, brands: brandTerms, variants, stems, aliases, version } = termsFor(product)
+      const branded = brandTerms.some(alias=>text.includes(alias))
       if (brands.length && !branded) return []
-      const variants = productNameVariants(product).map(normalize)
-      const version = String(product.name).match(/[（(]([^）)]+)[）)]/)?.[1]
-      const base = withoutCategory(normalize(String(product.name).replace(/[（(][^）)]+[）)]/g, '')))
-      // Short names are derived from the controlled name, never from generated aliases.
-      const aliases = version ? [base, base.replace(/[a-z0-9]+/g, '')].filter((alias) => alias.length >= 2 && !/^(?:哑光|水光|柔雾|亮泽|持妆|柔光|透明)$/.test(alias)) : []
       const statedVersion = clause.match(/哑光|水光|柔雾|亮泽/)?.[0]
       const shortAlias = version && (!statedVersion || normalize(version).includes(normalize(statedVersion)))
         ? aliases.find((alias) => compact.includes(alias)) : null
       const variant = variants.find((value) => value && text.includes(value) && (branded || !genericName.test(value)))
       const alias = productAliasMatches(text, product) && (branded || !productAliases[product.id]?.some((value) => normalize(value) === 'dw'))
-      const stem = variants.map(withoutCategory).find((value) => value.length > 2 && compact.includes(value))
+      const stem = stems.find((value) => value.length > 2 && compact.includes(value))
       const matchedAlias = alias ? productAliases[product.id].map(normalize).find((value) => text.includes(value)) : null
       const matched = variant || stem || shortAlias || matchedAlias
       const index = variant ? withoutCategory(text.slice(0, text.indexOf(variant))).length

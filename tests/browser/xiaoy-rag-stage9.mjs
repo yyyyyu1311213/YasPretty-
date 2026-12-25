@@ -60,6 +60,7 @@ try {
     const button = name => page.getByRole('button', { name, exact: true }).filter({ visible: true }).first()
     if (await button('打开导航').isVisible()) await button('打开导航').click()
     await button('小Y智能选妆').click()
+    await page.getByLabel('向小Y描述你的需求').waitFor()
     if (await page.locator('.makeup-panel-toggle').isVisible()) await page.locator('.makeup-panel-toggle').click()
     const input = page.getByLabel('向小Y描述你的需求')
     const answer = page.locator('.xiaoy-message.assistant:not(.loading)').last()

@@ -2,7 +2,7 @@ import { Component, lazy, Suspense, useEffect, useState } from 'react'
 import AppShell from './features/app-shell/components/AppShell'
 import { currentNavigationEntry, useAppNavigation } from './features/app-shell/hooks/useAppNavigation'
 import BrandOpening from './features/app-shell/components/BrandOpening'
-import XiaoYAssistant from './features/assistant/components/XiaoYAssistant'
+const XiaoYAssistant = lazy(() => import('./features/assistant/components/XiaoYAssistant'))
 import HomeView from './features/home/components/HomeView'
 import CultureView from './features/guide-culture/components/CultureView'
 
@@ -111,9 +111,11 @@ function App() {
           onRemoveFavorite={removeFavorite}
         />
       )}
-      {view === 'assistant' && (visualAnalysis
+      {view === 'assistant' && <EnhancementBoundary fallback={<p role="alert">小Y加载失败，请重新进入或刷新页面。</p>}>
+        <Suspense fallback={<p role="status">正在准备小Y…</p>}>{visualAnalysis
         ? <XiaoYAssistant onOpenProduct={openProductDrawer} visualAnalysis={visualAnalysis} onClearVisualAnalysis={() => setVisualAnalysis(null)} onCorrectVisual={(id, code) => setVisualAnalysis(current => correctVisualFeature(current, id, code))} />
-        : <XiaoYAssistant onOpenProduct={openProductDrawer} />)}
+        : <XiaoYAssistant onOpenProduct={openProductDrawer} />}</Suspense>
+      </EnhancementBoundary>}
       {view === 'face-study' && <EnhancementBoundary fallback={<p role="alert">面部分析页面暂时无法加载，请刷新重试。</p>}><Suspense fallback={<p role="status">正在准备面部分析…</p>}><FaceStudy onBack={() => navigate('home')} onOpenProduct={openProductDrawer} onAskAssistant={(context) => { setVisualAnalysis(context); navigate('assistant') }} /></Suspense></EnhancementBoundary>}
       {view === 'culture' && <CultureView onNavigate={navigate} />}
       {view === 'favorites' && (

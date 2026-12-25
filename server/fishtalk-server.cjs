@@ -7,6 +7,12 @@ async function start() {
 
   try {
     const address = await app.listen({ host: config.host, port: config.port })
+    const shutdown = async () => {
+      try { await app.close() }
+      catch { process.exitCode = 1 }
+    }
+    process.once('SIGTERM',shutdown)
+    process.once('SIGINT',shutdown)
     app.log.info({ address }, 'YasPretty API gateway started')
     console.log(`YasPretty API 网关已启动：${address}`)
     console.log(`智谱服务：${config.zhipuApiKey ? '已由服务端配置' : '未配置（本地推荐与天气仍可用）'}`)
@@ -21,6 +27,9 @@ async function start() {
   }
 }
 
-if (require.main === module) start()
+if (require.main === module) start().catch(() => {
+  console.error('YasPretty 启动失败，请核对服务配置与资源。')
+  process.exitCode = 1
+})
 
 module.exports = { start }

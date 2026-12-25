@@ -4,6 +4,8 @@ const { extractSpendingLimit } = require('../../../src/features/assistant/profil
 // Editorial vocabulary derived from the catalog's conditions and method text.
 // Each rule reads only the original clause. A symptom is a search hint, never a diagnosis.
 const rules = [
+  [/新手|初学|零基础/, /哪一步|从哪开始|怎么入门/, '化妆基础', 'near'],
+  [/鼻子|鼻部/, /修饰|画鼻影/, '鼻翼修容教程', 'related'],
   [/点遮|点涂遮盖/, /刷|工具|痘印/, '遮瑕刷', 'near'],
   [/眉眼距离|眉眼间距|眼影/, /研究|实验|错觉/, '视觉研究', 'related'],
   [/约会妆|暖调妆|冷调妆|低饱和妆/, /配色|颜色|搭配|画法/, '妆容', 'near'],

@@ -103,8 +103,10 @@ export default function XiaoYAssistant({ onOpenProduct, visualAnalysis, onClearV
   }
 
   useEffect(() => {
-    if (plan && planStatus === 'success') {
-      planSectionRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+    // Leave the current control in place during local edits.
+    if (plan?.version === 1 && planStatus === 'success') {
+      const reduce = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
+      planSectionRef.current?.scrollIntoView({ behavior: reduce ? 'instant' : 'smooth', block: 'start' })
     }
   }, [plan, planStatus])
 

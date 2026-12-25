@@ -132,6 +132,7 @@ try {
     await nav('我的收藏')
     await verify('历史收藏',(await page.locator('.favorites-page').innerText()).includes('原记录已保留'))
     await nav('小Y智能选妆')
+    await page.getByLabel('向小Y描述你的需求').waitFor()
     if(await page.locator('.makeup-panel-toggle').isVisible()) await page.locator('.makeup-panel-toggle').click()
     const chat=page.locator('.xiaoy-messages')
     await verify('旧对话',!(await chat.innerText()).includes('Fenty') && !await chat.locator('a,.xiaoy-product').count())

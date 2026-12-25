@@ -47,7 +47,7 @@ function createDailyQuota(limit) {
         counts.clear()
       }
       const next = (counts.get(identifier) || 0) + 1
-      if (next > limit) {
+      if (next > limit || (next === 1 && counts.size >= 10000)) {
         throw new AppError('DAILY_QUOTA_EXCEEDED', '今日智能服务额度已用完，请明天再试。', 429)
       }
       counts.set(identifier, next)
@@ -65,6 +65,7 @@ async function buildApp(options = {}) {
   const config = options.config || loadConfig()
   const logger = options.logger === undefined ? {
     level: 'info',
+    base: null,
     redact: {
       paths: ['req.headers.authorization', 'headers.authorization', 'ZHIPU_API_KEY', 'zhipuApiKey'],
       censor: '[REDACTED]',
@@ -74,7 +75,9 @@ async function buildApp(options = {}) {
   const app = Fastify({
     logger,
     bodyLimit: 64 * 1024,
-    trustProxy: config.trustProxy,
+    trustProxy: config.trustProxy === true
+      ? (ip, hop) => hop === 0 && ['127.0.0.1', '::1', '::ffff:127.0.0.1'].includes(ip)
+      : false,
     logController: new LogController({ disableRequestLogging: true }),
   })
   app.decorateRequest('traceId', '')
@@ -87,14 +90,14 @@ async function buildApp(options = {}) {
         defaultSrc: ["'self'"],
         baseUri: ["'self'"],
         connectSrc: ["'self'"],
-        fontSrc: ["'self'", 'https://fonts.gstatic.com'],
+        fontSrc: ["'self'"],
         frameAncestors: ["'self'"],
         imgSrc: ["'self'", 'data:', 'blob:', 'https://images.unsplash.com'],
         mediaSrc: ["'self'", 'blob:'],
         objectSrc: ["'none'"],
         // MediaPipe compiles the bundled WebAssembly locally. JS eval remains disabled.
         scriptSrc: ["'self'", "'wasm-unsafe-eval'"],
-        styleSrc: ["'self'", "'unsafe-inline'", 'https://fonts.googleapis.com'],
+        styleSrc: ["'self'", "'unsafe-inline'"],
         upgradeInsecureRequests: null,
       },
     },
@@ -109,9 +112,22 @@ async function buildApp(options = {}) {
     ),
   })
 
+  const apiLimit = app.createRateLimit({ max:config.globalApiRateLimitMax ?? 240, timeWindow:'1 minute' })
+  app.addHook('onRequest', async (request, reply) => {
+    if (!request.url.startsWith('/api/')) return
+    reply.header('Cache-Control', 'no-store')
+    if ((await apiLimit(request)).isExceeded) throw new AppError('RATE_LIMITED','请求过于频繁，请稍后再试。',429)
+    const origin = request.headers.origin
+    if (config.nodeEnv === 'production' && origin !== undefined) {
+      const expected = config.publicOrigin || 'http://' + request.raw.headers.host
+      if (origin !== expected) throw new AppError('ORIGIN_DENIED','请从本站访问。',403)
+    }
+  })
+  const providerQuota = createDailyQuota(config.providerDailyLimit ?? 500)
   const products = options.products || await loadProducts()
   const zhipuProvider = options.providers?.zhipu || createZhipuProvider({
     apiKey: config.zhipuApiKey,
+    consumeAttempt: () => providerQuota.consume('zhipu'),
     model: config.zhipuModel,
     searchEngine: config.zhipuSearchEngine,
     maxTokens: config.zhipuMaxTokens,
@@ -130,7 +146,7 @@ async function buildApp(options = {}) {
   const dailyQuota = createDailyQuota(config.aiDailyLimit)
 
   app.addHook('onSend', async (request, reply, payload) => {
-    if (request.url.startsWith('/api/') || request.url.startsWith('/proxy/') || request.url.startsWith('/memory')) {
+    if (reply.statusCode >= 400 || request.url.startsWith('/api/') || request.url.startsWith('/proxy/') || request.url.startsWith('/memory')) {
       reply.header('Cache-Control', 'no-store')
     }
     return payload
@@ -161,6 +177,10 @@ async function buildApp(options = {}) {
       code = error.code
       message = error.message
       details = error.details
+    } else if (error.statusCode === 415) {
+      statusCode = 415
+      code = 'UNSUPPORTED_MEDIA_TYPE'
+      message = '不支持此请求格式。'
     } else if (error.statusCode === 429) {
       statusCode = 429
       code = 'RATE_LIMITED'
@@ -208,16 +228,24 @@ async function buildApp(options = {}) {
 
   app.post('/api/makeup-plans', {
     config: { rateLimit: { max: config.apiRateLimitMax, timeWindow: '1 minute' } },
-  }, async (request) => {
+  }, async (request, reply) => {
     const input = parseInput(makeupPlanRequestSchema, request.body)
     const userProfile = input.context?.subject === 'other'
       ? { ...input.userProfile, productPreferences: [] } : input.userProfile
     const siteOnly = input.useSiteRules || userProfile.productPreferences?.length
     if (!siteOnly && zhipuProvider.configured) dailyQuota.consume(request.ip)
     const payload = { userProfile, makeupRequest: input.makeupRequest }
-    const plan = siteOnly ? await makeupPlanService.create(payload, { provider: { configured: false } })
-      : await makeupPlanService.create(payload)
-    return makeupPlanResponseSchema.parse({ ok: true, plan:planSession.save(plan,input.context) })
+    const controller = new AbortController()
+    const close = () => { if (!reply.raw.writableEnded) controller.abort() }
+    reply.raw.once('close',close)
+    try {
+      const plan = await makeupPlanService.create(payload, {
+        provider: siteOnly ? { configured:false } : zhipuProvider,
+        signal: controller.signal, deadline: Date.now() + Math.min(44000, config.upstreamTimeoutMs * 2),
+      })
+      if (controller.signal.aborted) throw new AppError('EXECUTION_CANCELLED','本次请求已取消。',499)
+      return makeupPlanResponseSchema.parse({ ok: true, plan:planSession.save(plan,input.context) })
+    } finally { reply.raw.removeListener('close',close) }
   })
 
   app.post('/api/makeup-plans/:id/adjust', {
@@ -251,14 +279,20 @@ async function buildApp(options = {}) {
     app.addHook('onRequest',async (request,reply)=>{
       if (restrictedImage(request.url)) return reply.code(404).send()
     })
-    await app.register(fastifyStatic, { root: DIST, prefix: '/' })
+    await app.register(fastifyStatic, { root: DIST, prefix: '/', dotfiles:'deny',
+      setHeaders(res,file) {
+        const hashed = /-[\w-]{8}\.(?:js|css)$/.test(file)
+        res.header('Cache-Control',hashed?'public, max-age=31536000, immutable':'no-cache')
+      },
+    })
     // Product IDs also name image directories. Serve the SPA explicitly so
     // directory handling cannot finish a product deep link with an empty body.
     app.get('/products/:id', (request, reply) => reply.sendFile('index.html'))
   }
 
   app.setNotFoundHandler((request, reply) => {
-    if (serveStatic && request.method === 'GET' && !request.url.startsWith('/api/')) {
+    if (serveStatic && request.method === 'GET' && !/^\/(?:api|models|assets|verification|server|src|\.runtime)\//.test(request.url)
+      && !request.url.split('?')[0].includes('.')) {
       return reply.sendFile('index.html')
     }
     return reply.status(404).send(publicError(404, 'NOT_FOUND', '接口不存在。', request.id))

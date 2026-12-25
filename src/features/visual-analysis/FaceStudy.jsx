@@ -74,7 +74,7 @@ export default function FaceStudy({ onBack, onOpenProduct, onAskAssistant }) {
 
   useEffect(() => {
     const controller = new AbortController()
-    getLocalFaceEngineStatus().then(setMediaPipeAvailable).catch(() => setMediaPipeAvailable(false))
+    getLocalFaceEngineStatus(controller.signal).then(available => { if (!controller.signal.aborted) setMediaPipeAvailable(available) })
     fetch('/api/face-reconstruction/status', { signal: controller.signal, cache: 'no-store' })
       .then((r) => r.json()).then((data) => setPrnetAvailable(Boolean(data.ok && data.available)))
       .catch(() => { if (!controller.signal.aborted) setPrnetAvailable(false) })
@@ -136,7 +136,7 @@ export default function FaceStudy({ onBack, onOpenProduct, onAskAssistant }) {
     setEngine(nextEngine); setError(''); setShowPhoto(false)
     setConsented(false)
     clearTimeout(timerRef.current)
-    if (!photoRef.current) return
+    stopCamera()
     sequenceRef.current++
     controllerRef.current?.abort()
     setResult(null); setPhase('idle')
@@ -184,7 +184,7 @@ export default function FaceStudy({ onBack, onOpenProduct, onAskAssistant }) {
     <header className="face-heading"><p className="eyebrow">YASPRETTY · FACE STUDY</p><h1 id="face-study-title">看见自己的面部轮廓</h1></header>
     <div className="face-comparison"><div className="face-actions face-engine-options" role="group" aria-label="识别模型">
       {ENGINE_OPTIONS.map(([id, label]) => <button key={id} className="face-button" aria-pressed={engine === id} disabled={busy} onClick={() => switchEngine(id)}>{label}</button>)}
-    </div>{mediaPipeAvailable === false && <p role="status">MediaPipe 资源未准备好，请运行 `npm run setup:face-engines` 并重新加载页面。</p>}{prnetAvailable === false && <p role="status">PRNet 权重和 Python 推理环境未准备好；选择后可查看未就绪状态，暂不能运行该模型。</p>}</div>
+    </div>{mediaPipeAvailable === false && <p role="status">本次部署未启用本地面部分析，或资源暂时不可用。你可以直接进入小Y创建无照片方案。</p>}{prnetAvailable === false && <p role="status">PRNet 服务暂不可用。</p>}</div>
     <div className="face-privacy"><p>{engine === 'MEDIAPIPE_FACE_GEOMETRY' ? '照片与模型仅在当前浏览器内处理，不会发送到服务器。取消或删除后清除本次结果与预览。' : '照片会发送到 YasPretty 面部分析服务用于本次处理，不发送第三方、不写入日志或持久保存。处理结束后释放照片；删除或离开页面会清除预览和结果，并取消未完成请求。'}</p>
       <label><input type="checkbox" checked={consented} disabled={!ready} onChange={(event) => {
         const accepted = event.target.checked
@@ -193,7 +193,6 @@ export default function FaceStudy({ onBack, onOpenProduct, onAskAssistant }) {
         else if (photoRef.current) runCurrentEngine(photoRef.current)
       }} />{engine === 'MEDIAPIPE_FACE_GEOMETRY' ? '我同意在当前浏览器本地进行本次面部分析' : '我同意将照片交由 YasPretty 面部分析服务临时处理'}</label>
     </div>
-    {ready === false && <p className="face-error" role="status">{engine === 'PRNET' ? 'PRNet 服务尚未准备好，暂时无法开始分析。' : 'MediaPipe 浏览器资源尚未准备好，请运行资源准备命令后重新加载。'}</p>}
     <div className="face-actions">
       <label className={`face-button${!consented || !ready ? ' is-disabled' : ''}`}><ImagePlus size={17} />选择照片<input aria-label="选择人脸照片" type="file" accept="image/jpeg,image/png,image/webp" disabled={!consented || !ready} onChange={(event) => { const file = event.target.files?.[0]; if (file) selectFile(file); event.target.value = '' }} /></label>
       <button className="face-button" type="button" disabled={!consented || !ready} onClick={openCamera}><Camera size={17} />打开相机</button>

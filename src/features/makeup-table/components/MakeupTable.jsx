@@ -224,7 +224,7 @@ export default function MakeupTable({ openingReady = false, onOpenProduct, onVie
           <p className="eyebrow"><Palette size={14} aria-hidden="true" /> 化妆桌 / 按品类浏览</p>
           <h2 id="makeup-table-title">化妆桌</h2>
         </div>
-        <p className="makeup-table-heading-note">从桌面品类进入真实产品资料。后续的产品展示和品牌文案会在这里展开。</p>
+        <p className="makeup-table-heading-note">选择桌上的彩妆品类，查看产品资料和参考价。</p>
       </div>
 
       <div className="makeup-table-stage" onClick={handleStageClick}>

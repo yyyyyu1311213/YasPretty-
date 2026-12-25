@@ -7,7 +7,9 @@ dotenv.config({ path: path.resolve(__dirname, '..', '.env'), quiet: true })
 const booleanFromEnv = z.preprocess((value) => {
   if (typeof value === 'boolean') return value
   if (typeof value !== 'string') return value
-  return ['1', 'true', 'yes', 'on'].includes(value.toLowerCase())
+  if (['1','true','yes','on'].includes(value.toLowerCase())) return true
+  if (['0','false','no','off'].includes(value.toLowerCase())) return false
+  return value
 }, z.boolean())
 
 const envSchema = z.object({
@@ -25,6 +27,13 @@ const envSchema = z.object({
   AI_DAILY_LIMIT: z.coerce.number().int().min(1).max(100000).default(200),
   FACE_RECONSTRUCTION_ENABLED: booleanFromEnv.optional(),
   TRUST_PROXY: booleanFromEnv.default(false),
+  PUBLIC_ORIGIN: z.string().refine(value => {
+    if (!value) return true
+    try { const url = new URL(value); return url.protocol === 'https:' && url.origin === value }
+    catch { return false }
+  }).default(''),
+  GLOBAL_API_RATE_LIMIT_MAX: z.coerce.number().int().min(1).max(100000).default(240),
+  PROVIDER_DAILY_LIMIT: z.coerce.number().int().min(1).max(100000).default(500),
 }).passthrough()
 
 function loadConfig(overrides = {}) {
@@ -35,7 +44,13 @@ function loadConfig(overrides = {}) {
   }
 
   const env = result.data
+  if (env.TRUST_PROXY && (!['127.0.0.1','::1'].includes(env.YASPRETTY_HOST) || !env.PUBLIC_ORIGIN)) {
+    throw new Error('TRUST_PROXY 仅支持绑定本机回环地址并配置 PUBLIC_ORIGIN 的同机代理。')
+  }
   return {
+    publicOrigin: env.PUBLIC_ORIGIN,
+    globalApiRateLimitMax: env.GLOBAL_API_RATE_LIMIT_MAX,
+    providerDailyLimit: env.PROVIDER_DAILY_LIMIT,
     nodeEnv: env.NODE_ENV,
     host: env.YASPRETTY_HOST,
     port: env.FISHTALK_PORT,

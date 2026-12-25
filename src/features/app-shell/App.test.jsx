@@ -6,7 +6,7 @@ import LibraryView from '../catalog/components/LibraryView'
 import CultureView from '../guide-culture/components/CultureView'
 import CollectionView from '../collection/components/CollectionView'
 import ProductProfile from '../catalog/components/ProductProfile'
-import XiaoYAssistant from '../assistant/components/XiaoYAssistant'
+import { Suspense } from 'react'
 import { useCatalog } from '../catalog/hooks/useCatalog'
 import { useCollection } from '../collection/hooks/useCollection'
 import { productById } from '../catalog/catalogService'
@@ -29,7 +29,7 @@ beforeEach(() => {
 })
 
 describe('App domain composition', () => {
-  it.each([['home', HomeView], ['library', LibraryView], ['assistant', XiaoYAssistant], ['culture', CultureView], ['favorites', CollectionView], ['product', ProductProfile]])('only supplies the existing %s page', (view, type) => {
+  it.each([['home', HomeView], ['library', LibraryView], ['culture', CultureView], ['favorites', CollectionView], ['product', ProductProfile]])('only supplies the existing %s page', (view, type) => {
     const tree = render(view)
     expect(tree.type).toBe(AppShell)
     expect(tree.props.children.filter(Boolean)).toHaveLength(1)
@@ -37,6 +37,16 @@ describe('App domain composition', () => {
     expect(tree.props.activeView).toBe(view === 'product' ? 'library' : view)
     expect(useCatalog).toHaveBeenCalledOnce()
     expect(useCollection).toHaveBeenCalledOnce()
+  })
+
+  it('loads the assistant inside its own loading and error boundary', () => {
+    const tree = render('assistant')
+    expect(tree.props.activeView).toBe('assistant')
+    expect(tree.props.children.filter(Boolean)).toHaveLength(1)
+    const boundary = page(tree)
+    expect(boundary.props.fallback.props.role).toBe('alert')
+    expect(boundary.props.children.type).toBe(Suspense)
+    expect(boundary.props.children.props.children.props.onOpenProduct).toBe(h.navigation.openProductDrawer)
   })
 
   it('shares the same collection object/actions across pages and overlay status slots', () => {
@@ -75,7 +85,7 @@ describe('App domain composition', () => {
     expect(library.props.sort).toBe('price-asc')
     library.props.onToggleFilterPanel()
     expect(h.catalog.setFilterPanelOpen.mock.calls[0][0](false)).toBe(true)
-    const assistant = page(render('assistant'))
+    const assistant = page(render('assistant')).props.children.props.children
     expect(assistant.props.onOpenProduct).toBe(h.navigation.openProductDrawer)
     expect(Object.keys(assistant.props)).toEqual(['onOpenProduct'])
   })

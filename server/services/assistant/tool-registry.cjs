@@ -70,7 +70,8 @@ function bindProvider(scope, provider, { onSearchAttempt, externalProvider } = {
   return { configured: Boolean(provider?.configured), modelName: provider?.modelName, searchEngineName: provider?.searchEngineName,
     chat: (messages, options = {}) => scope.run('model', definitions.model, messages,
       async (control) => {
-        const result = await provider.chat(messages, { ...options, ...control, maxAttempts: options.maxAttempts || 2, includeMetadata: true })
+        const signal = options.signal ? AbortSignal.any([options.signal,control.signal]) : control.signal
+        const result = await provider.chat(messages, { ...options, ...control, signal, maxAttempts: options.maxAttempts || 2, includeMetadata: true })
         if (typeof result === 'string') return result // Legacy/mock providers remain supported.
         if (result?.finishReason && !['stop'].includes(result.finishReason)) {
           const { AppError } = require('../../errors.cjs')

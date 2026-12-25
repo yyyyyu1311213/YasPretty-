@@ -1,4 +1,3 @@
-@import url('https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Noto+Sans+SC:wght@400;500;600;700&family=Noto+Serif+SC:wght@500;600;700&display=swap');
 
 :root {
   --yp-paper: #fbf7f2;
@@ -427,3 +426,7 @@ button, input, select { transition: color var(--yp-motion-base) var(--yp-ease-st
 .favorite-button svg { transition: transform 180ms var(--yp-ease-standard), fill 180ms var(--yp-ease-standard); }
 .favorite-button:hover svg, .favorite-button:focus-visible svg { transform: scale(1.14); }
 .dialog-close:hover, .xiaoy-settings-heading > button:hover { transform: rotate(6deg); }
+
+.footer-information { max-width: 590px; min-width: 0; }
+.footer-information summary { cursor: pointer; font-size: 13px; padding-block: 8px; text-decoration: underline; text-underline-offset: 3px; }
+.footer-information details p { font-size: 13px; line-height: 1.8; margin-bottom: 8px; }

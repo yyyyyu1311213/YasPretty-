@@ -1,35 +1,40 @@
-import fs from 'node:fs/promises'
-import path from 'node:path'
+import { createHash, randomUUID } from 'node:crypto'
+import { readFile, writeFile, rename, mkdir, rm, lstat } from 'node:fs/promises'
+import { resolve, dirname } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
-const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
-const destination = path.join(root, 'public/models/mediapipe')
-const taskUrl = 'https://storage.googleapis.com/mediapipe-models/face_landmarker/face_landmarker/float16/1/face_landmarker.task'
-const meshUrl = 'https://raw.githubusercontent.com/google-ai-edge/mediapipe/master/mediapipe/modules/face_geometry/data/canonical_face_model.obj'
-await fs.mkdir(path.join(destination, 'wasm'), { recursive: true })
-const taskPath = path.join(destination, 'face_landmarker.task')
-const meshPath = path.join(destination, 'face_geometry_topology.json')
-const taskInfo = await fs.stat(taskPath).catch(() => null)
-if (!taskInfo || taskInfo.size < 1_000_000) {
-  const task = await fetch(taskUrl)
-  if (!task.ok) throw new Error(`MediaPipe task download failed: ${task.status}`)
-  await fs.writeFile(taskPath, Buffer.from(await task.arrayBuffer()))
+// Offline only. Pins identify the previously prepared development files, not a licence.
+const root = fileURLToPath(new URL('../', import.meta.url))
+const dir = resolve(root,'public/models/mediapipe')
+export const pins = {
+  'face_landmarker.task':'64184E229B263107BC2B804C6625DB1341FF2BB731874B0BCC2FE6544E0BC9FF',
+  'face_geometry_topology.json':'D77741BCC160828854FC8381B73FE750728FA1E9A60CA079A5D574E089202CC6',
+  'wasm/vision_wasm_internal.js':'33A4125F825B343D2D9773951A73692F40BEE368C9B591AF8FF652FD501AF90B',
+  'wasm/vision_wasm_internal.wasm':'C88CF472DD5CAB0A3954B071E5F442102DED3701DCCCC987A7A02EE8F54AAE85',
+  'wasm/vision_wasm_nosimd_internal.js':'4E8D07DCF8CBB55B343CD76B7FC30D4303220F049D5529D6412F6F93296726A8',
+  'wasm/vision_wasm_nosimd_internal.wasm':'F840F69D7229F89DEDAED39C7AC7A52F0964A7CEC02D6CB1AC9EFF891DB86DC2',
 }
-for (const file of ['vision_wasm_internal.js', 'vision_wasm_internal.wasm',
-  'vision_wasm_nosimd_internal.js', 'vision_wasm_nosimd_internal.wasm']) {
-  await fs.copyFile(path.join(root, 'node_modules/@mediapipe/tasks-vision/wasm', file), path.join(destination, 'wasm', file))
+export async function prepare(destination=dir) {
+  const files = []
+  for (const [name, hash] of Object.entries(pins)) {
+    const source=resolve(name.startsWith('wasm/') ? resolve(root,'node_modules/@mediapipe/tasks-vision') : dir,name)
+    const info=await lstat(source).catch(()=>null)
+    if(!info?.isFile() || info.size>16000000) throw Error('缺少或无效的本机视觉资源 '+name+'，可改用默认无模型构建。')
+    const bytes=await readFile(source)
+    if(createHash('sha256').update(bytes).digest('hex').toUpperCase()!==hash)throw Error('视觉资源校验失败 '+name)
+    if(resolve(destination,name)!==source)files.push([name,bytes])
+  }
+  for(const [name,bytes] of files){
+    const target=resolve(destination,name)
+    const tmp=target+'.'+randomUUID()+'.tmp'
+    await mkdir(dirname(target),{recursive:true})
+    try {
+      await writeFile(tmp,bytes,{flag:'wx'})
+      await rename(tmp,target)
+    } finally { await rm(tmp,{force:true}) }
+  }
 }
-let topology = await fs.readFile(meshPath, 'utf8').then(JSON.parse).catch(() => null)
-const validTopology = (value) => Array.isArray(value?.triangles) && value.triangles.length >= 800
-  && value.triangles.every((face) => Array.isArray(face) && face.length === 3 && face.every((index) => Number.isInteger(index) && index >= 0 && index < 468))
-if (!validTopology(topology)) {
-  const response = await fetch(meshUrl)
-  if (!response.ok) throw new Error(`MediaPipe topology download failed: ${response.status}`)
-  const triangles = (await response.text()).split(/\r?\n/).filter((line) => line.startsWith('f '))
-    .map((line) => line.slice(2).trim().split(/\s+/).map((token) => Number(token.split('/')[0]) - 1))
-  topology = { triangles }
-  if (!validTopology(topology)) throw new Error('Invalid MediaPipe canonical topology.')
-  await fs.writeFile(meshPath, JSON.stringify(topology))
+if (process.argv[1] && resolve(process.argv[1])===fileURLToPath(import.meta.url)) {
+  await prepare()
+  console.log('本机视觉资源已离线校验，仅供已获许可的环境使用。')
 }
-await fs.writeFile(path.join(destination, 'SOURCE.txt'), `MediaPipe Face Landmarker task: ${taskUrl}\nCanonical face topology (Apache-2.0): ${meshUrl}\nJS package: @mediapipe/tasks-vision 0.10.17 (Apache-2.0)\n`)
-console.log('MediaPipe task, WASM and mesh resources prepared under public/models/mediapipe.')
