@@ -4765,3 +4765,27 @@ seal 复测默认与四 worker 各 1591/1591，构建成功。seal-browser 的�
 20:54:28、20:56:44 北京时间重新 fetch，核对 dev 与 origin/dev 同指上述回退基线。暂存检查发现两个新增脚本末行混用换行符，已统一为 LF 并通过语法及差异检查。实现提交包含 37 个路径，另以 12 份文档记录验收。此前待验收状态及首次失败保留为历史。实际归档提交和远端 SHA 以推送后核验回执为准。
 
 本阶段无新增核验，继承上一条结论。沿用验收前专项 160/160、全量和四 worker 各 1591/1591、双端 36/36、构建通过的记录。冻结 244/250、阶段五 b4、阶段六 19 轮及旧页面 16/18 差异继续保留。人工验收不构成真实供应商、页面语义、真机、公网或商品资料及图片许可的独立核验。
+
+## 2026-12-24 北京时间 · R.111 阶段 11 · S11-01～15 · current / 待人工验收
+
+dev 基线及 origin/dev 均为 75fc93e25e4c815c9c8f6104384f09ed230faa25，21:02:29 启动核对，21:49:54 再核一致。阶段十实现 8c3505942ffbffb14970b59e35c6871ba74f11c7。本轮本地未暂存、未提交、未推送，无新 SHA 或 tag，未发布。原 ARCH 历史不动。[阶段结论](xiaoy-rag-stage-11-acceptance.md) · [验收矩阵](xiaoy-rag-stage-11-acceptance-matrix.md) · [复验和首次失败](xiaoy-rag-stage-11-validation.md)。
+
+目的为确认小Y的完整业务链路、交付性能、用户控制和实际恢复能力。首页进入小Y，无图无逐项记忆创建七步，查看真实商品与来源，修改总预算，锁底妆后改唇色，冲突时保留原版。页脚查看第三方和删除提示。默认关闭视觉模型，3D 按需开启，旧浏览器首屏门禁已调整。
+
+- 网关和 API 涉及 .env.example、server/{app,config,fishtalk-server}.cjs、server/providers/zhipu-provider.cjs。保持 /api/health、/api/assistant、/api/makeup-plans 和按 ID 调整路径，收紧配置、Origin、转发、额度、日志和失效处理。未新增用户字段或开放知识写接口。
+- 服务和数据边界涉及 server/knowledge/{retrieval/query,updates}.cjs，server/services/{assistant-service,assistant/product-resolver,assistant/tool-registry,makeup-plan-service,plan-combination,plan-session}.cjs。口语召回、可失效词表、避免重复组合、取消和原子切换。
+- 构建与主站涉及 package.json、vite.config.js、scripts/setup-face-engines.mjs、src/App.jsx、src/styles.css，以及[迁移记录](frontend-architecture-migration-plan.md)本节同日所列的 9 个前端实现文件。没有改锁文件、商业数据、视觉权重、正式知识或旧版存档。
+- 验证新增 scripts/{xiaoy-rag-stage11,stage11-performance,stage11-rollback}.mjs、server/stage11.test.js、src/features/visual-analysis/resourceRecovery.test.js、tests/browser/xiaoy-rag-stage11.mjs。同步 src/features/app-shell/App.test.jsx 和 tests/browser/{assistant-correctness,xiaoy-rag-audit,xiaoy-rag-stage3～10}.mjs。README、上线边界、阶段九隐私、专项计划、架构记录、累计两表和 docs/xiaoy-rag-stage-11-* 为本轮文档范围。
+- 实跑知识四项、商品三项、冻结及 3、5～10 专项，npm test 与 npm test -- --maxWorkers=4 最终各 90 文件 1598/1598，npm run build 1900 模块，git diff --check 通过。浏览器正确性 24/24，旧审计 16/18，阶段 3～10 依次 32/32、104/104、24/24、30/30、22/22、76/76、48/48、36/36，三引擎核心 77/77。单元初次 1590/1591、移动入口超时、WebKit 再核算、静态响应 500、Windows 发布指针 EPERM 和限流干扰均已保留复现及复测。阶段 11 all 116/117，R20 无 Key 503。冻结 246/250、b4 缺一、原多轮 441/460 及独立审核见[逐项评测](xiaoy-rag-stage-11-evaluation.md)。
+- 本机组合 P95 622.8 → 11.3 ms，小Y冷开变慢，大包告警和内存长稳待办。候选、重启、旧版、恢复均成功，跨进程引用拒绝。无图核心可验，合成视觉及 30 天记忆同意、隔离、删除和失败路径通过。本机删除无法撤回第三方数据。旧版会重新提供模型，实际回退先确认外层限制与永久撤回记录。见[回退演练](xiaoy-rag-stage-11-deployment-runbook.md)。
+- [安全与许可](xiaoy-rag-stage-11-security-privacy.md)记录费用、隐私与来源。模型、图片和项目授权未闭环，未做真实付费查询、实体手机或公网测试。对外 NO-GO。无新增视频或参赛材料，既有材料仅为历史，未重新逐帧核对，不能用来证明本轮上线。项目目标和协作规则不变，未变更 AGENTS.md 或 FINAL-PROMPT.md。
+
+本阶段无新增核验，继承上一条结论。该句限商品事实及授权，公开网页抽查另记。
+
+## 2026-12-25 北京时间 · R.111 阶段 11 · S11-01～15 · done / 人工验收通过
+
+负责人确认“人工验收完毕，上传到github”，授权将本阶段代码与文档归档至 dev。08:36:48 核对 HEAD 与远端 dev 均为 `75fc93e25e4c815c9c8f6104384f09ed230faa25`，08:38:11 提交前复核一致。实现提交 `b8f359d7996f59dd7ff3c263045aa2b10e513051`。R.111 专项无新的 current 阶段，不新增阶段十二，不创建 ARCH 或专项标签。最终归档提交及远端核对以推送回执为准。
+
+归档复验使用独立目录 .qa/r111-11/archive-1225。587 项构建输入与验收清单一致。npm test 和 npm test -- --maxWorkers=4 各 1598/1598，npm run build 通过并保留大包提示。node scripts/xiaoy-rag-stage11.mjs 本地 115/116，R20 仍为 PROVIDER_NOT_CONFIGURED，退出 1。隔离回退再次通过，rollback.json 与原验收记录逐字节一致。保留原 all 116/117、冻结 246/250 和三引擎 77/77 的原始范围。本次未重跑全部浏览器或扩大外部验证。
+
+整体验收未提供逐项人工结果或独立语义审核结论。继续跟进 R20、b4、历史标签、首次打开耗时、内存长稳、供应商费用与权限、真机验证和素材许可。公网仍为 NO-GO，未发布。 本阶段无新增核验，继承上一条结论。

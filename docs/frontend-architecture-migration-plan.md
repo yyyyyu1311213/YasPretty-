@@ -2300,3 +2300,15 @@ ARCH-14 保持 done。主站组件实际路径在 src/features/assistant/compone
 ## 2026-12-23 · R.111 阶段 8 人工验收与归档授权
 
 17:54（北京时间），项目负责人确认人工核验完毕并授权上传 GitHub。R.111 阶段 8 为 **done / 人工验收通过**，阶段 9 仅登记为 R.111 下一唯一 `current / 待开发授权`。本次没有建立或改变 ARCH 阶段：ARCH-14 继续 done，无新的 ARCH `current` 或标签。主站路径、共享组件边界及既有架构历史均保留；不发布、不删除分支、不强推。实现提交和远端 SHA 由推送回执记录。
+
+## 2026-12-24 北京时间 · R.111 阶段 11 · S11-01～15 · current / 待人工验收
+
+dev 基线及 origin/dev 均为 75fc93e25e4c815c9c8f6104384f09ed230faa25，21:02:29 启动核对，21:49:54 再核一致。阶段十实现 8c3505942ffbffb14970b59e35c6871ba74f11c7。本轮本地未暂存、未提交、未推送，无新 SHA 或 tag，未发布。原 ARCH 历史不动。[阶段结论](xiaoy-rag-stage-11-acceptance.md) · [验收矩阵](xiaoy-rag-stage-11-acceptance-matrix.md) · [复验和首次失败](xiaoy-rag-stage-11-validation.md)。
+
+本次为 R.111 收尾，不启动新的 ARCH 迁移。src/App.jsx 以 React.lazy 加载 features/assistant/components/XiaoYAssistant.jsx，保留主站边界。局部修改不滚动重定位。app-shell/components/AppShell.jsx 和 catalog/components/ProductDetailSources.jsx 补充删除与服务说明。makeup-table/components/MakeupTableExperience.jsx 和同名 CSS 先用 MakeupTable.jsx，明确操作后进入独立 3D iframe，可返回二维。visual-analysis/FaceStudy.jsx、mediaPipeReconstruction.js、reconstructionApi.js 管理资源可用状态、切换和解码取消。src/styles.css 去除外部字体请求，vite.config.js 筛选静态产物。默认无权重或 WASM。旧浏览器脚本等待输入就绪后再判断窄屏面板。现有效果、三内核和未覆盖项见[性能记录](xiaoy-rag-stage-11-performance.md)及验收报告。
+
+## 2026-12-25 北京时间 · R.111 阶段 11 · S11-01～15 · done / 人工验收通过
+
+负责人确认“人工验收完毕，上传到github”，授权将本阶段代码与文档归档至 dev。08:36:48 核对 HEAD 与远端 dev 均为 `75fc93e25e4c815c9c8f6104384f09ed230faa25`，08:38:11 提交前复核一致。实现提交 `b8f359d7996f59dd7ff3c263045aa2b10e513051`。R.111 专项无新的 current 阶段，不新增阶段十二，不创建 ARCH 或专项标签。最终归档提交及远端核对以推送回执为准。
+
+本次仅记录已验收的主站结构，未启动新的架构迁移。公开边界和复验结果见[阶段十一记录](xiaoy-rag-stage-11-validation.md)。

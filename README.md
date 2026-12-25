@@ -1,6 +1,15 @@
 # YasPretty 小Y
 
-## R.111 阶段 10 联网检索与知识更新机制
+## R.111 阶段 11 · 全链路评测、性能优化与上线验收
+
+2026-12-25 北京时间，负责人确认阶段十一 **done / 人工验收通过**，授权归档至 GitHub 的 `dev`。实现提交 `b8f359d`，回退基线 `75fc93e`。R.111 专项无新的 `current` 阶段。公网结论 **NO-GO**，未发布。下方各阶段说明为各自时点的历史记录。
+
+- 首页进入「小Y智能选妆」，不上传照片、不启用逐项记忆、不配置智谱也可创建七步本地方案，查商品依据、锁定步骤、改预算和唇色。无法确认的问题可能澄清、部分回答或明确不可用。天气为可选外部查询，无 Key 不表示彻底离线。
+- 默认先显示二维化妆桌，主动进入 3D。小Y按需加载。默认生产构建不下载或分发视觉权重和 WASM，PRNet 保持关闭。隐私、删除及第三方服务说明在页脚。可选资源、许可、人工表和授权缺口见[第三方核查](docs/xiaoy-rag-stage-11-security-privacy.md)。
+- 同一 Fastify 服务提供 API 和构建产物。Node 24.18.0 本机两轮 1598/1598，三种桌面内核双视口核心流程通过。冻结 246/250，最终专项 116/117，R20 无 Key 失败。四个旧知识标签、b4、19 轮差异及旧页面 16/18 保留。尚未联测真实供应商、手机或公网。图片权利、来源与费用控制未满足公开要求。
+- [验收结论](docs/xiaoy-rag-stage-11-acceptance.md) · [22 项人工清单](docs/xiaoy-rag-stage-11-acceptance-matrix.md) · [安装与回退](docs/xiaoy-rag-stage-11-deployment-runbook.md) · [验证命令](docs/xiaoy-rag-stage-11-validation.md) · [性能](docs/xiaoy-rag-stage-11-performance.md) · [逐题结果](docs/xiaoy-rag-stage-11-evaluation.md)
+
+## 历史记录 · R.111 阶段 10 联网检索与知识更新机制
 
 2026-12-24 北京时间，负责人确认 R.111 阶段 10（S10-01～18）**done / 人工验收通过**，并授权将验收范围上传 GitHub。实现提交 `8c3505942ffbffb14970b59e35c6871ba74f11c7`，回退基线 `f06e4b729fa7539e5c980ba29f3ede68e23bac7f`。阶段 11 为唯一专项 `current / 待开发授权`，尚未实施。本次不创建 ARCH 阶段或标签，不发布真实知识。
 
@@ -111,7 +120,7 @@ YasPretty 是一个面向普通消费者的个性化美妆决策项目，当前�
 - AI-R02 已归档到 dev。AI-R03 的回答呈现与知识/复合处理提交 `a45fbaa290b9c15419acaa7a11823c6250d2a52a` 已包含在当前 `origin/dev` 历史中；独立人工验收仍以该轮的明确记录为准。“我用粉底总起皮，怎么办？”相关拆分问题及后续修正记录保留。自动验证使用合成provider和隔离存储，不代表真实GLM、实时搜索质量或实体手机已验收。
 - 小Y产品回答直接说明所问事实和缺失信息；商品卡可查看产品资料，产品依据按需展开，正文不展示内部归档行号或逐条“已有核验记录”。负责人于2026-11-21确认产品库收录的都是正装规格；该规则不证明具体店铺套装是否附替换芯或赠品，也不改变商品核验、价格或授权状态。
 - Windows 启动脚本和可通过的 Vite 生产构建。
-- 面部分析入口现由 MediaPipe Face Landmarker + Face Geometry（浏览器本地）与 PRNet（YasPretty 服务端）直接承接，旧 3DDFA_V2 / DECA 不再作为可选引擎或服务端 fallback。照片同意、取消/删除、限流、不落日志及不持久保存边界继续有效；现有 3D 展示、68 点妆容规则和用户纠正交互保留。MediaPipe 不提供旧模型的三庭估算；MediaPipe 关键点按 dlib-68 语义映射供既有规则使用。手法按眉形、眼型、眼距、鼻翼宽度、唇形比例和可选脸型分别提供三种可切换做法，眼型与眼距组合时同步调整眼尾和颜色重心。报告优先展示整体方案，含用户可选的清透日常、柔和氛围、唇色重点三种色彩方向、部位搭配、九步顺序和镜前检查；选择或修正手法会同步更新总方案。脸部比例来自本地规则和照片几何估算，建议未经专业实妆验证，配色不推断肤色或冷暖。PRNet 运行资产在 Git 忽略的本机 `.runtime/prnet`；Python 3.7.9 / TensorFlow 1.15 / dlib HOG 环境已实测。此前使用 PRNet 官方 dlib CNN 检测器导致单图约 98 秒；现改用轻量 HOG 检测，示意图 warm inference 约 0.85 秒，冷启动和其他设备仍需实测。构建按需下载约 3.8 MB task 和 canonical 拓扑资源，从已安装依赖复制 SIMD 和兼容版 WASM 及 JS，合计约 19.3 MB；资源进入 `dist`，适用于 Netlify 静态部署。PRNet 官方代码为 MIT，但权重/训练数据仅有研究用途说明，当前仅供签约机构内部研究；公开提供、再分发或改变用途前仍需核对许可。Netlify Function 不能承载 PRNet 常驻 worker。
+- 面部分析入口现由 MediaPipe Face Landmarker + Face Geometry（浏览器本地）与 PRNet（YasPretty 服务端）直接承接，旧 3DDFA_V2 / DECA 不再作为可选引擎或服务端 fallback。照片同意、取消/删除、限流、不落日志及不持久保存边界继续有效；现有 3D 展示、68 点妆容规则和用户纠正交互保留。MediaPipe 不提供旧模型的三庭估算；MediaPipe 关键点按 dlib-68 语义映射供既有规则使用。手法按眉形、眼型、眼距、鼻翼宽度、唇形比例和可选脸型分别提供三种可切换做法，眼型与眼距组合时同步调整眼尾和颜色重心。报告优先展示整体方案，含用户可选的清透日常、柔和氛围、唇色重点三种色彩方向、部位搭配、九步顺序和镜前检查；选择或修正手法会同步更新总方案。脸部比例来自本地规则和照片几何估算，建议未经专业实妆验证，配色不推断肤色或冷暖。PRNet 运行资产在 Git 忽略的本机 `.runtime/prnet`；Python 3.7.9 / TensorFlow 1.15 / dlib HOG 环境已实测。此前使用 PRNet 官方 dlib CNN 检测器导致单图约 98 秒；现改用轻量 HOG 检测，示意图 warm inference 约 0.85 秒，冷启动和其他设备仍需实测。阶段十一改为离线校验既有 task 和拓扑资源，只有显式启用本机视觉构建时才包含它们及 SIMD、兼容版 WASM 与 JS。PRNet 官方代码为 MIT，但权重/训练数据仅有研究用途说明，当前仅供签约机构内部研究；公开提供、再分发或改变用途前仍需核对许可。Netlify Function 不能承载 PRNet 常驻 worker。
 
 以下能力尚未实现，不能在参赛材料或演示中描述为已完成：
 
@@ -125,7 +134,7 @@ YasPretty 是一个面向普通消费者的个性化美妆决策项目，当前�
 
 新增 76 款的源提交 `95b5f0e` 留有历史核验和推荐标记。公开、推荐、图片、色号和购买入口还要通过当前商品策略。参数色名不证明个人适配，评分仍为 null。扩展图片原清单见 `YasPretty产品图片/扩展产品来源清单-20261120.csv` 第 36–111 行。
 
-产品核验档案将 `产品核验信息/` 中的商品详情、参数和店铺截图同步到 `public/verification/<产品 ID>/`，生成文件清单、原始相对路径、大小和 SHA-256。原 35 款批次中 35/35 条产品具有详情证据、参数证据组和店铺截图，35/35 企业资质文件保持内部索引。`YasPretty-35款产品淘宝人工核验表.xlsx` 的 `淘宝人工核验!A6:S40` 已记录并完成复核：35/35 产品名称、官方或海外旗舰店身份、公司、商品匹配、规格、原价、淘宝商品链接、核验日期和完成状态已导入；工作簿没有店铺首页 URL，代码没有猜测或补造该字段。
+产品核验档案将 `产品核验信息/` 中的商品详情、参数和店铺截图同步到 `public/verification/<产品 ID>/`，生成文件清单、原始相对路径、大小和 SHA-256。阶段十一默认生产构建不复制 verification 原件。原 35 款批次中 35/35 条产品具有详情证据、参数证据组和店铺截图，35/35 企业资质文件保持内部索引。`YasPretty-35款产品淘宝人工核验表.xlsx` 的 `淘宝人工核验!A6:S40` 已记录并完成复核：35/35 产品名称、官方或海外旗舰店身份、公司、商品匹配、规格、原价、淘宝商品链接、核验日期和完成状态已导入；工作簿没有店铺首页 URL，代码没有猜测或补造该字段。
 
 页面中的 `rating` 是编辑示例维度，没有真实用户样本或统计来源，不得表述为用户评分、口碑统计或平台大数据。原 35 款批次中 35/35 条人工核验记录已提供商品原价与规格，34/35 条参数截图可确认产地；SUQQU 参数截图未列产地，因此该字段继续明确显示为未核验。肤质、妆效、遮瑕、持妆、氧化和推荐评价仍是 YasPretty 编辑判断或待独立实测，不得冒充品牌结论或人体测试结果。首页 Hero、字标和手绘装饰来自 `public/assets/` 的项目原创素材集，创建方式与状态记录在 `asset-manifest.json`。
 
@@ -133,7 +142,7 @@ YasPretty 是一个面向普通消费者的个性化美妆决策项目，当前�
 
 ## 本地运行
 
-要求 Node.js 20 或更高版本。
+项目技术目标 Node.js 20+。本轮仅验证 Node.js 24.18.0 和 npm 11.16，请优先使用该组合。
 
 ```bash
 npm ci
@@ -157,10 +166,13 @@ npm run dev:ai
 npm run sync:verification
 ```
 
-生产构建：
+同源生产构建（PowerShell，在无私有配置的新环境中）
 
-```bash
+```powershell
+$env:YAS_BUILD_LOCAL_VISION='0'
 npm run build
+$env:NODE_ENV='production'
+$env:FACE_RECONSTRUCTION_ENABLED='false'
 npm start
 ```
 
@@ -176,9 +188,11 @@ $env:YAS_QA_BROWSER_EXECUTABLE='C:/Program Files/Google/Chrome/Application/chrom
 node tests/browser/assistant-integrated.mjs
 ```
 
-完整六套页面与同环境基线对比命令见[最终报告](docs/xiaoy-agent-final-phase-5.md#5-最终实际验证与复跑)。默认 `npm test` 还发现既有 `.qa/assistant-upload-snapshot` 的826项旧测试，不能计作本轮新增覆盖；不要为测试清理已有快照。浏览器脚本仅关闭自己的进程，不占用或重启原开发服务。
+完整六套页面与同环境基线对比命令见[最终报告](docs/xiaoy-agent-final-phase-5.md#5-最终实际验证与复跑)。当时默认 `npm test` 还发现既有 `.qa/assistant-upload-snapshot` 的826项旧测试，不能计作本轮新增覆盖；不要为测试清理已有快照。浏览器脚本仅关闭自己的进程，不占用或重启原开发服务。
 
-### Netlify 部署
+### Netlify 部署（历史配置）
+
+阶段十一验证的是单实例 Node 同源部署。以下配置未验证当前的跨请求方案、限流和运行知识状态，不作为本阶段上线方案。
 
 正式上线前的可用范围、已验证入口和缺陷边界见[正式上线体验边界](docs/production-readiness-boundary.md)。当前仓库有部署配置，但没有已核验的公网 URL；本机 `5174/8787` 可用不等于公网已上线。
 
@@ -190,7 +204,7 @@ node tests/browser/assistant-integrated.mjs
 
 ## 配置与密钥
 
-`.env.example` 只提供无密钥模板。需要启用智谱能力时，在本机创建被 Git 忽略的 `.env`，由维护者配置 `ZHIPU_API_KEY`；普通用户界面不会显示或接收第三方 Key。历史参赛联调曾使用智谱 Model Code `glm-5.3-flash`；当前模型以运行进程的 `ZHIPU_MODEL` 为准（代码默认 `glm-4-flash`），通过服务端原始 HTTP `POST /api/paas/v4/chat/completions`、Bearer 鉴权和 JSON 请求体调用；`ZHIPU_MAX_TOKENS` 控制受控输出预算。联网检索使用独立 HTTP `POST /api/paas/v4/web_search`，默认 `search_std`。目标 `web-search-pro` 与当前 `search_engine` 枚举的真实映射尚未确认，本阶段只做模拟契约测试，不能通过改名声称升级。模型、超时、每分钟限制和每日额度均由服务端环境变量控制。
+`.env.example` 只提供无密钥模板。需要启用智谱能力时，在本机创建被 Git 忽略的 `.env`，由维护者配置 `ZHIPU_API_KEY`；普通用户界面不会显示或接收第三方 Key。历史参赛联调曾使用智谱 Model Code `glm-5.3-flash`；当前模型以运行进程的 `ZHIPU_MODEL` 为准（代码默认 `glm-4-flash`），通过服务端原始 HTTP `POST /api/paas/v4/chat/completions`、Bearer 鉴权和 JSON 请求体调用；`ZHIPU_MAX_TOKENS` 控制受控输出预算。联网检索使用独立 HTTP `POST /api/paas/v4/web_search`，默认 `search_std`。官方文档将智谱高阶版列作 `search_pro`。项目目标名称 `web-search-pro` 不能直接作为参数，实际账户权限与费用未联测。模型、超时、每分钟限制和每日额度均由服务端环境变量控制。
 
 `server/key.txt` 和浏览器 Authorization 兼容路径已经退出主流程。小Y首次加载时会删除两个旧版本的浏览器 AI 配置键，避免遗留 Key 继续保存在 `localStorage`。没有服务端 Key 时，健康检查会将 AI 标为未配置，产品浏览和本地规则推荐仍可使用；产品库之外的通用问题和联网检索返回明确降级错误。
 
@@ -662,7 +676,7 @@ ARCH-05～ARCH-11 按完整阶段连续实施，只处理唯一 current，不再
 - 首页滚动标题：参考 React Bits `ScrollFloat` 的字符拆分和 GSAP/ScrollTrigger 生命周期（[源码说明](https://reactbits.dev/components/scroll-float)，[上游仓库](https://github.com/DavidHDev/react-bits)，MIT + Commons Clause，检索于 2026-11-05）；`src/components/visual/ScrollFloat.jsx` 仅保留 transform/opacity 滚动进入、语义标签、中文字符拆分和 reduced-motion 处理。
 - 首页产品增强轮播：参考 React Bits `FlexCarousel` 的受控产品项、拖动/键盘/滚轮交互和 OGL 资源清理（[源码说明](https://reactbits.dev/components/flex-carousel)，[上游仓库](https://github.com/DavidHDev/react-bits)，MIT + Commons Clause，检索于 2026-11-05）；`src/components/visual/FlexCarousel.jsx` 使用 YasPretty 本地产品图片，不使用示例远程图片，`ogl@1.0.11` 为 Unlicense，懒加载并在 WebGL/增强层不可用时回退现有 `ProductCard` 网格。
 - 化妆桌幽灵光标：使用 React Bits `GhostCursor` 的 WebGL 烟雾实现（[组件说明与源码](https://reactbits.dev/components/ghost-cursor)，[上游仓库](https://github.com/DavidHDev/react-bits)，[许可证](https://github.com/DavidHDev/react-bits/blob/main/LICENSE.md)，MIT + Commons Clause，代码接入于 2026-11-04）；本地仅调整颜色、粒子预算、移动端性能参数和化妆桌显示生命周期，源码位于 `src/features/makeup-table/makeup-table-3d/GhostCursor.jsx`。
-- 字体：`src/styles.css` 通过 Google Fonts 请求 DM Mono、Noto Sans SC、Noto Serif SC，字体文件由 fonts.gstatic.com 提供；本次环境拒绝这些外部请求，使用回退字体，未改字体或声明许可证/授权核验已完成。完整第三方资源/许可证清单的既有公开门禁仍保留。
+- 字体：阶段十一移除 Google Fonts 请求，不分发字体文件，按本机可用字体回退。完整第三方资源/许可证清单的既有公开门禁仍保留。
 - YasPretty 原创品牌素材：首页 Hero、字标和手绘元素由项目视觉规范衍生并以代码绘制，来源与创建方式见 `public/assets/asset-manifest.json`。
 - 3D 化妆桌视觉参考：项目负责人于 2026-11-04 提供两张粉色手绘妆台/妆具参考图，仅用于构图、品类与色彩方向；原图不进入生产包，不作为产品图片，也不宣称由项目创作或已获再利用授权。
 - 产品封面：23 张来自品牌官网页面、11 张来自零售商页面、1 张来自媒体页面；逐张链接见产品详情，授权状态均为待核验。
@@ -747,7 +761,7 @@ AI-R02 对应 `YAS-2026-0061/0062/0063`。新增 `server/knowledge/product-facts
 15:00:34重新fetch：dev/HEAD/origin/dev/实际远端均为 `c4dbbb763c266dca009eabed8b4a9cd1ec125717`，ahead/behind 0/0、索引为空，20个已跟踪修改+8新增与白名单一致。收尾仅编辑四份文档，24个代码/契约/测试文件以SHA256快照核对保持验收内容。重新运行全量46文件552/552、构建1873模块、桌面1440×900和360×900的AI-R02页面42/42、AI-R01回归82/82、原规格追问8/8，全部通过；证据位于忽略目录 `.qa/ai-r02/archive-20261121/`。仍用合成provider和隔离数据，未读取真实Key或用户数据，未验证真实GLM/检索、实体手机与公网部署。原大包、离线未缓存图片及公开风险保留。本阶段无新增核验，继承上一条结论。
 
 
-面部分析：从首页末尾进入 `/face-study`，或直接访问 `/face-study`。默认使用 MediaPipe 在浏览器本机生成关键点和面部表面；选择 PRNet 前需单独同意将本次照片交由 YasPretty 服务临时处理。两种引擎共用原有 3D 展示、68 点妆容规则、用户纠正交互和站内产品入口；点击「继续问小Y」后，相关提问可向本站发送有限的结构化特征摘要，不发送照片、原始关键点或网格。可手动纠正、清除摘要或离开小Y结束本次使用。运行 `npm run dev` 可体验。生产构建会先运行 `npm run setup:face-engines` 准备 MediaPipe 静态资源。PRNet 需 Python 3.7、旧版 TensorFlow 和独立可运行 worker；本机环境使用 `.runtime/prnet/venv`，不随 Git 部署。Netlify Function 不能执行其 Python worker。旧实验说明保留为历史记录，不代表当前可在 Netlify 上运行。
+面部分析：从首页末尾进入 `/face-study`，或直接访问 `/face-study`。仅在已启用资源的环境可使用 MediaPipe 在浏览器本机生成关键点和面部表面；选择 PRNet 前需单独同意将本次照片交由 YasPretty 服务临时处理。两种引擎共用原有 3D 展示、68 点妆容规则、用户纠正交互和站内产品入口；点击「继续问小Y」后，相关提问可向本站发送有限的结构化特征摘要，不发送照片、原始关键点或网格。可手动纠正、清除摘要或离开小Y结束本次使用。默认显示资源未启用。仅在已有许可并通过离线校验时设置构建进程变量 `YAS_BUILD_LOCAL_VISION=1`。PRNet 需 Python 3.7、旧版 TensorFlow 和独立可运行 worker；本机环境使用 `.runtime/prnet/venv`，不随 Git 部署。Netlify Function 不能执行其 Python worker。旧实验说明保留为历史记录，不代表当前可在 Netlify 上运行。
 
 
 ### 2026-11-21 AI-R03：知识召回与复合问题（待人工验收）

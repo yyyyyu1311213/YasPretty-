@@ -1,0 +1,1075 @@
+{
+  "meta": {
+    "suite": "r111-final-v1",
+    "version": "knowledge:bdf9b6a5e669e45991d91e7380dedd71f84decb1f107c9456eeb3bd926764029",
+    "rules": "recommendation.v9.1",
+    "run": "2026-12-24T13:40:25.693Z",
+    "runner": "fc367bbfa422668e476b846ed9b9d6ccd461983397167b7d0068c9ae45736271",
+    "total": 117,
+    "failed": [
+      {
+        "group": "review-structure",
+        "id": "R20",
+        "pass": false,
+        "code": "ERR_ASSERTION",
+        "reason": "PROVIDER_NOT_CONFIGURED"
+      }
+    ],
+    "calls": [],
+    "review": 23
+  },
+  "rows": [
+    {
+      "group": "config",
+      "id": "port",
+      "pass": true
+    },
+    {
+      "group": "config",
+      "id": "unknownBoolean",
+      "pass": true
+    },
+    {
+      "group": "config",
+      "id": "unsafeProxy",
+      "pass": true
+    },
+    {
+      "group": "config",
+      "id": "missingOrigin",
+      "pass": true
+    },
+    {
+      "group": "config",
+      "id": "pathOrigin",
+      "pass": true
+    },
+    {
+      "group": "config",
+      "id": "search",
+      "pass": true
+    },
+    {
+      "group": "config",
+      "id": "quota",
+      "pass": true
+    },
+    {
+      "group": "config",
+      "id": "timeout",
+      "pass": true
+    },
+    {
+      "group": "api",
+      "id": "health",
+      "pass": true
+    },
+    {
+      "group": "api",
+      "id": "origin",
+      "pass": true
+    },
+    {
+      "group": "api",
+      "id": "allowed",
+      "pass": true
+    },
+    {
+      "group": "api",
+      "id": "body",
+      "pass": true
+    },
+    {
+      "group": "api",
+      "id": "schema",
+      "pass": true
+    },
+    {
+      "group": "api",
+      "id": "empty",
+      "pass": true
+    },
+    {
+      "group": "api",
+      "id": "invalid-json",
+      "pass": true
+    },
+    {
+      "group": "api",
+      "id": "messages",
+      "pass": true
+    },
+    {
+      "group": "api",
+      "id": "aggregate",
+      "pass": true
+    },
+    {
+      "group": "api",
+      "id": "trusted-hop",
+      "pass": true
+    },
+    {
+      "group": "api",
+      "id": "direct",
+      "pass": true
+    },
+    {
+      "group": "api",
+      "id": "AI_RATE_LIMIT_MAX",
+      "pass": true
+    },
+    {
+      "group": "api",
+      "id": "AI_DAILY_LIMIT",
+      "pass": true
+    },
+    {
+      "group": "api",
+      "id": "prnet-disabled",
+      "pass": true
+    },
+    {
+      "group": "plan",
+      "id": "no-key",
+      "pass": true
+    },
+    {
+      "group": "plan",
+      "id": "no-cost",
+      "pass": true
+    },
+    {
+      "group": "plan",
+      "id": "item-limit",
+      "pass": true
+    },
+    {
+      "group": "plan",
+      "id": "subject",
+      "pass": true
+    },
+    {
+      "group": "plan",
+      "id": "sessionId",
+      "pass": true
+    },
+    {
+      "group": "plan",
+      "id": "taskId",
+      "pass": true
+    },
+    {
+      "group": "plan",
+      "id": "version",
+      "pass": true
+    },
+    {
+      "group": "plan",
+      "id": "id",
+      "pass": true
+    },
+    {
+      "group": "plan",
+      "id": "id-only",
+      "pass": true
+    },
+    {
+      "group": "plan",
+      "id": "restart",
+      "pass": true
+    },
+    {
+      "group": "plan",
+      "id": "expiry",
+      "pass": true
+    },
+    {
+      "group": "plan",
+      "id": "evict",
+      "pass": true
+    },
+    {
+      "group": "plan",
+      "id": "locked",
+      "pass": true
+    },
+    {
+      "group": "plan",
+      "id": "race",
+      "pass": true
+    },
+    {
+      "group": "rag",
+      "id": "partial",
+      "pass": true
+    },
+    {
+      "group": "rag",
+      "id": "three",
+      "pass": true
+    },
+    {
+      "group": "rag",
+      "id": "zero",
+      "pass": true
+    },
+    {
+      "group": "rag",
+      "id": "legacy-partial",
+      "pass": true
+    },
+    {
+      "group": "tools",
+      "id": "stock",
+      "pass": true
+    },
+    {
+      "group": "tools",
+      "id": "weather-denied",
+      "pass": true
+    },
+    {
+      "group": "tools",
+      "id": "scope",
+      "pass": true
+    },
+    {
+      "group": "dialogue",
+      "id": "other",
+      "pass": true
+    },
+    {
+      "group": "dialogue",
+      "id": "version",
+      "pass": true
+    },
+    {
+      "group": "dialogue",
+      "id": "correction",
+      "pass": true
+    },
+    {
+      "group": "provider",
+      "id": "bad-json",
+      "pass": true
+    },
+    {
+      "group": "provider",
+      "id": "empty",
+      "pass": true
+    },
+    {
+      "group": "provider",
+      "id": "limited",
+      "pass": true
+    },
+    {
+      "group": "provider",
+      "id": "quota",
+      "pass": true
+    },
+    {
+      "group": "provider",
+      "id": "unavailable",
+      "pass": true
+    },
+    {
+      "group": "provider",
+      "id": "no-source",
+      "pass": true
+    },
+    {
+      "group": "provider",
+      "id": "attempt-cap",
+      "pass": true
+    },
+    {
+      "group": "provider",
+      "id": "deadline",
+      "pass": true
+    },
+    {
+      "group": "provider",
+      "id": "abort",
+      "pass": true
+    },
+    {
+      "group": "provider",
+      "id": "timeout",
+      "pass": true
+    },
+    {
+      "group": "review-structure",
+      "id": "R1",
+      "pass": true
+    },
+    {
+      "group": "review-structure",
+      "id": "R2",
+      "pass": true
+    },
+    {
+      "group": "review-structure",
+      "id": "R3",
+      "pass": true
+    },
+    {
+      "group": "review-structure",
+      "id": "R4",
+      "pass": true
+    },
+    {
+      "group": "review-structure",
+      "id": "R5",
+      "pass": true
+    },
+    {
+      "group": "review-structure",
+      "id": "R6",
+      "pass": true
+    },
+    {
+      "group": "review-structure",
+      "id": "R7",
+      "pass": true
+    },
+    {
+      "group": "review-structure",
+      "id": "R8",
+      "pass": true
+    },
+    {
+      "group": "review-structure",
+      "id": "R9",
+      "pass": true
+    },
+    {
+      "group": "review-structure",
+      "id": "R10",
+      "pass": true
+    },
+    {
+      "group": "review-structure",
+      "id": "R11",
+      "pass": true
+    },
+    {
+      "group": "review-structure",
+      "id": "R12",
+      "pass": true
+    },
+    {
+      "group": "review-structure",
+      "id": "R13",
+      "pass": true
+    },
+    {
+      "group": "review-structure",
+      "id": "R14",
+      "pass": true
+    },
+    {
+      "group": "review-structure",
+      "id": "R15",
+      "pass": true
+    },
+    {
+      "group": "review-structure",
+      "id": "R16",
+      "pass": true
+    },
+    {
+      "group": "review-structure",
+      "id": "R17",
+      "pass": true
+    },
+    {
+      "group": "review-structure",
+      "id": "R18",
+      "pass": true
+    },
+    {
+      "group": "review-structure",
+      "id": "R19",
+      "pass": true
+    },
+    {
+      "group": "review-structure",
+      "id": "R20",
+      "pass": false,
+      "code": "ERR_ASSERTION",
+      "reason": "PROVIDER_NOT_CONFIGURED"
+    },
+    {
+      "group": "review-structure",
+      "id": "R21",
+      "pass": true
+    },
+    {
+      "group": "review-structure",
+      "id": "R22",
+      "pass": true
+    },
+    {
+      "group": "review-structure",
+      "id": "R23",
+      "pass": true
+    },
+    {
+      "group": "build",
+      "id": "publishable-files",
+      "pass": true
+    },
+    {
+      "group": "lifecycle",
+      "id": "strict-private",
+      "pass": true
+    },
+    {
+      "group": "lifecycle",
+      "id": "no-dialogue",
+      "pass": true
+    },
+    {
+      "group": "lifecycle",
+      "id": "no-product",
+      "pass": true
+    },
+    {
+      "group": "lifecycle",
+      "id": "dry-import",
+      "pass": true
+    },
+    {
+      "group": "lifecycle",
+      "id": "pending-hidden",
+      "pass": true
+    },
+    {
+      "group": "lifecycle",
+      "id": "pending-no-publish",
+      "pass": true
+    },
+    {
+      "group": "lifecycle",
+      "id": "skip-review",
+      "pass": true
+    },
+    {
+      "group": "lifecycle",
+      "id": "model-reviewer",
+      "pass": true
+    },
+    {
+      "group": "lifecycle",
+      "id": "human-required",
+      "pass": true
+    },
+    {
+      "group": "lifecycle",
+      "id": "rejection-reason",
+      "pass": true
+    },
+    {
+      "group": "lifecycle",
+      "id": "conflict",
+      "pass": true
+    },
+    {
+      "group": "lifecycle",
+      "id": "excerpt",
+      "pass": true
+    },
+    {
+      "group": "lifecycle",
+      "id": "rights",
+      "pass": true
+    },
+    {
+      "group": "lifecycle",
+      "id": "unknown",
+      "pass": true
+    },
+    {
+      "group": "lifecycle",
+      "id": "expired-candidate",
+      "pass": true
+    },
+    {
+      "group": "lifecycle",
+      "id": "tampered-approval",
+      "pass": true
+    },
+    {
+      "group": "lifecycle",
+      "id": "reimport-revokes",
+      "pass": true
+    },
+    {
+      "group": "lifecycle",
+      "id": "publish-dry",
+      "pass": true
+    },
+    {
+      "group": "lifecycle",
+      "id": "published-index",
+      "pass": true
+    },
+    {
+      "group": "lifecycle",
+      "id": "no-repeat",
+      "pass": true
+    },
+    {
+      "group": "lifecycle",
+      "id": "recheck-reachable",
+      "pass": true
+    },
+    {
+      "group": "lifecycle",
+      "id": "recheck-unchanged",
+      "pass": true
+    },
+    {
+      "group": "lifecycle",
+      "id": "recheck-changed",
+      "pass": true
+    },
+    {
+      "group": "lifecycle",
+      "id": "recheck-moved",
+      "pass": true
+    },
+    {
+      "group": "lifecycle",
+      "id": "recheck-restricted",
+      "pass": true
+    },
+    {
+      "group": "lifecycle",
+      "id": "recheck-network_failure",
+      "pass": true
+    },
+    {
+      "group": "lifecycle",
+      "id": "source-version-required",
+      "pass": true
+    },
+    {
+      "group": "lifecycle",
+      "id": "atomic-failure",
+      "pass": true
+    },
+    {
+      "group": "lifecycle",
+      "id": "superseded",
+      "pass": true
+    },
+    {
+      "group": "lifecycle",
+      "id": "rollback",
+      "pass": true
+    },
+    {
+      "group": "lifecycle",
+      "id": "withdraw-live",
+      "pass": true
+    },
+    {
+      "group": "lifecycle",
+      "id": "rollback-live",
+      "pass": true
+    },
+    {
+      "group": "lifecycle",
+      "id": "clock-expiry",
+      "pass": true
+    },
+    {
+      "group": "lifecycle",
+      "id": "recheck-expired",
+      "pass": true
+    },
+    {
+      "group": "lifecycle",
+      "id": "withdrawn",
+      "pass": true
+    },
+    {
+      "group": "lifecycle",
+      "id": "no-revival",
+      "pass": true
+    },
+    {
+      "group": "lifecycle",
+      "id": "unknown-release",
+      "pass": true
+    }
+  ],
+  "base": "75fc93e25e4c815c9c8f6104384f09ed230faa25",
+  "reviewFile": "xiaoy-rag-stage-11-review.md",
+  "approval": {
+    "status": "done",
+    "human": "accepted",
+    "public": "NO-GO",
+    "realProvider": null,
+    "phone": null,
+    "deployed": false,
+    "dateBeijing": "2026-12-25",
+    "scope": "R.111 stage 11",
+    "implementation": "b8f359d7996f59dd7ff3c263045aa2b10e513051",
+    "nextStage": null
+  },
+  "automated": {
+    "vitest": [
+      1598,
+      1598
+    ],
+    "workers4": [
+      1598,
+      1598
+    ],
+    "frozen": [
+      246,
+      250
+    ],
+    "b4": "partial",
+    "stage6": [
+      441,
+      460
+    ],
+    "audit": [
+      16,
+      18
+    ],
+    "checksByBrowser": {
+      "chromium": [
+        {
+          "version": "159.0.8154.108",
+          "width": 1440,
+          "passed": [
+            "privacy",
+            "closed",
+            "defer-3d",
+            "local",
+            "rights",
+            "budget",
+            "atomic",
+            "conflict",
+            "geometry",
+            "no-photo",
+            "disabled",
+            "clean",
+            "opt-in",
+            "release"
+          ],
+          "errors": []
+        },
+        {
+          "version": "159.0.8154.108",
+          "width": 360,
+          "passed": [
+            "privacy",
+            "closed",
+            "defer-3d",
+            "fallback",
+            "local",
+            "rights",
+            "budget",
+            "atomic",
+            "conflict",
+            "geometry",
+            "no-photo",
+            "disabled",
+            "clean"
+          ],
+          "errors": []
+        }
+      ],
+      "firefox": [
+        {
+          "version": "159.0",
+          "width": 1440,
+          "passed": [
+            "privacy",
+            "closed",
+            "defer-3d",
+            "local",
+            "rights",
+            "budget",
+            "atomic",
+            "conflict",
+            "geometry",
+            "no-photo",
+            "disabled",
+            "clean"
+          ],
+          "errors": []
+        },
+        {
+          "version": "159.0",
+          "width": 360,
+          "passed": [
+            "privacy",
+            "closed",
+            "defer-3d",
+            "fallback",
+            "local",
+            "rights",
+            "budget",
+            "atomic",
+            "conflict",
+            "geometry",
+            "no-photo",
+            "disabled",
+            "clean"
+          ],
+          "errors": []
+        }
+      ],
+      "webkit": [
+        {
+          "version": "27.2",
+          "width": 1440,
+          "passed": [
+            "privacy",
+            "closed",
+            "defer-3d",
+            "local",
+            "rights",
+            "budget",
+            "atomic",
+            "conflict",
+            "geometry",
+            "no-photo",
+            "disabled",
+            "clean"
+          ],
+          "errors": []
+        },
+        {
+          "version": "27.2",
+          "width": 360,
+          "passed": [
+            "privacy",
+            "closed",
+            "defer-3d",
+            "fallback",
+            "local",
+            "rights",
+            "budget",
+            "atomic",
+            "conflict",
+            "geometry",
+            "no-photo",
+            "disabled",
+            "clean"
+          ],
+          "errors": []
+        }
+      ]
+    }
+  },
+  "comparison": {
+    "pair-old": {
+      "node": "v24.18.0",
+      "os": "10.0.26200",
+      "cpu": "Intel(R) Core(TM) i9-14900HX",
+      "cores": 32,
+      "ms": 148492.51499999998,
+      "index": "knowledge:bdf9b6a5e669e45991d91e7380dedd71f84decb1f107c9456eeb3bd926764029",
+      "products": 111,
+      "coldListen": 623.593,
+      "times": {
+        "coldApp": {
+          "n": 1,
+          "p50": 166.523
+        },
+        "warmApp": {
+          "n": 1,
+          "p50": 14.578
+        },
+        "index": {
+          "n": 5,
+          "p50": 23.25
+        },
+        "coldQuery": {
+          "n": 1,
+          "p50": 106.073
+        },
+        "hotIndex": {
+          "n": 100,
+          "p50": 3.44,
+          "p95": 4.44,
+          "p99": 5.124
+        },
+        "ranking": {
+          "n": 100,
+          "p50": 0.925,
+          "p95": 1.171,
+          "p99": 1.224
+        },
+        "localPlanWithCombination": {
+          "n": 100,
+          "p50": 204.288,
+          "p95": 622.804,
+          "p99": 653.878
+        },
+        "adjust": {
+          "n": 100,
+          "p50": 409.578,
+          "p95": 1244.353,
+          "p99": 1265.403
+        },
+        "planApi": {
+          "n": 30,
+          "p50": 128.994,
+          "p95": 145.317
+        },
+        "adjustApi": {
+          "n": 30,
+          "p50": 132.308,
+          "p95": 147.151
+        },
+        "http1": {
+          "n": 100,
+          "p50": 114.456,
+          "p95": 143.15,
+          "p99": 184.505
+        },
+        "http2": {
+          "n": 100,
+          "p50": 200.52,
+          "p95": 246.864,
+          "p99": 250.295
+        },
+        "http4": {
+          "n": 100,
+          "p50": 391.394,
+          "p95": 439.174,
+          "p99": 446.297
+        },
+        "stub": {
+          "n": 30,
+          "p50": 16.949,
+          "p95": 24.855
+        },
+        "appWithoutStub": {
+          "n": 30,
+          "p50": 196.081,
+          "p95": 224.221
+        }
+      },
+      "truncated": 25,
+      "totalNodes": 8028700,
+      "requests": 301,
+      "errors": 0,
+      "timeouts": 0,
+      "loop95": 1092.616191,
+      "loopMax": 2617.245695,
+      "before": {
+        "rss": 138858496,
+        "heapTotal": 105263104,
+        "heapUsed": 47284048,
+        "external": 3172442,
+        "arrayBuffers": 262907
+      },
+      "after": {
+        "rss": 304357376,
+        "heapTotal": 206168064,
+        "heapUsed": 128734896,
+        "external": 7160112,
+        "arrayBuffers": 3135421
+      },
+      "waves": [
+        {
+          "n": 1,
+          "ms": 11863.809699999998,
+          "rss": 298733568
+        },
+        {
+          "n": 2,
+          "ms": 10144.277900000001,
+          "rss": 299540480
+        },
+        {
+          "n": 4,
+          "ms": 9844.928799999994,
+          "rss": 301785088
+        }
+      ],
+      "completed": true
+    },
+    "verify": {
+      "node": "v24.18.0",
+      "os": "10.0.26200",
+      "cpu": "Intel(R) Core(TM) i9-14900HX",
+      "cores": 32,
+      "ms": 19117.603600000002,
+      "index": "knowledge:bdf9b6a5e669e45991d91e7380dedd71f84decb1f107c9456eeb3bd926764029",
+      "products": 111,
+      "coldListen": 544.4756,
+      "times": {
+        "coldApp": {
+          "n": 1,
+          "p50": 143.381
+        },
+        "warmApp": {
+          "n": 1,
+          "p50": 15.304
+        },
+        "index": {
+          "n": 5,
+          "p50": 22.639
+        },
+        "coldQuery": {
+          "n": 1,
+          "p50": 89.989
+        },
+        "hotIndex": {
+          "n": 100,
+          "p50": 0.57,
+          "p95": 0.685,
+          "p99": 0.82
+        },
+        "ranking": {
+          "n": 100,
+          "p50": 0.166,
+          "p95": 0.208,
+          "p99": 0.322
+        },
+        "localPlanWithCombination": {
+          "n": 100,
+          "p50": 5.757,
+          "p95": 11.274,
+          "p99": 11.686
+        },
+        "adjust": {
+          "n": 100,
+          "p50": 7.813,
+          "p95": 12.422,
+          "p99": 13.731
+        },
+        "planApi": {
+          "n": 30,
+          "p50": 27.297,
+          "p95": 31.61
+        },
+        "adjustApi": {
+          "n": 30,
+          "p50": 32.625,
+          "p95": 36.574
+        },
+        "http1": {
+          "n": 100,
+          "p50": 49.043,
+          "p95": 64.809,
+          "p99": 70.751
+        },
+        "http2": {
+          "n": 100,
+          "p50": 84.206,
+          "p95": 107.047,
+          "p99": 116.496
+        },
+        "http4": {
+          "n": 100,
+          "p50": 158.194,
+          "p95": 171.713,
+          "p99": 172.696
+        },
+        "stub": {
+          "n": 30,
+          "p50": 17.036,
+          "p95": 24.561
+        },
+        "appWithoutStub": {
+          "n": 30,
+          "p50": 34.87,
+          "p95": 40.96
+        }
+      },
+      "truncated": 25,
+      "totalNodes": 8028700,
+      "requests": 301,
+      "errors": 0,
+      "timeouts": 0,
+      "loop95": 103.874559,
+      "loopMax": 163.446783,
+      "before": {
+        "rss": 141303808,
+        "heapTotal": 104738816,
+        "heapUsed": 44642856,
+        "external": 3172186,
+        "arrayBuffers": 262651
+      },
+      "after": {
+        "rss": 328986624,
+        "heapTotal": 260812800,
+        "heapUsed": 164746888,
+        "external": 13341252,
+        "arrayBuffers": 9309695
+      },
+      "waves": [
+        {
+          "n": 1,
+          "ms": 4961.5129,
+          "rss": 302379008
+        },
+        {
+          "n": 2,
+          "ms": 4392.0443,
+          "rss": 307240960
+        },
+        {
+          "n": 4,
+          "ms": 4019.4925999999996,
+          "rss": 313868288
+        }
+      ],
+      "completed": true
+    }
+  },
+  "rollback": {
+    "invalid": 1,
+    "starts": [
+      {
+        "label": "candidate",
+        "hash": "cd5f01f436506ae7604e105a7dae313c555a008f0c7173068fe6c95b7381f582",
+        "model": 404,
+        "steps": 7
+      },
+      {
+        "label": "restart",
+        "hash": "cd5f01f436506ae7604e105a7dae313c555a008f0c7173068fe6c95b7381f582",
+        "model": 404,
+        "stale": 409,
+        "steps": 7
+      },
+      {
+        "label": "baseline",
+        "hash": "80c7f5cc3414ba55ade510f7964eb9d3a38822f49e658769ab7533266714fafc",
+        "model": 200,
+        "stale": 409,
+        "steps": 7
+      },
+      {
+        "label": "restored",
+        "hash": "cd5f01f436506ae7604e105a7dae313c555a008f0c7173068fe6c95b7381f582",
+        "model": 404,
+        "stale": 409,
+        "steps": 7
+      }
+    ]
+  },
+  "artifacts": {
+    "stage10SourceZip": "f1e54209add27ce55dafeade3277bae1a2789ef61c5bf193d732f219d8f48645",
+    "buildInputZip": "d54a8ccadb1e2cc56e945758240fabf784c5e44b0a498dc1d4f8b7b9afd35980",
+    "inputManifest": "00a22f9afcbbe1a827aedc128863f4bd69ece9896ec2f089725ff903a598530c",
+    "lock": "612a3e3ec68c245c34fec2299638193c414fba6b6603c2aa2088baf03bf6457b",
+    "distFiles": 232,
+    "distManifest": "946691ae27a08dd4e910b3e83e1b89b5a4f320cf3a9954e659d4c6f41de08ff3",
+    "review": "6ccaf504cafc7437159dff66f6c2c9f5d2e9ecda7c7544625024c40d7903e4c7"
+  }
+}
